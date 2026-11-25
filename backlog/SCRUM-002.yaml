@@ -1,0 +1,25 @@
+id: SCRUM-002
+title: "docs/ticket-schema.json, YAML validator CLI, and PostgreSQL seed script"
+type: chore
+phase: 0
+estimate: M
+assignee: "@dev"
+depends_on: [SCRUM-001]
+files_touched:
+  - docs/ticket-schema.json
+  - scripts/validate_yaml.py
+  - scripts/seed.py
+  - api/tests/test_yaml_tools.py
+acceptance_criteria:
+  - desc: "A well-formed ticket YAML passes validate_yaml.py without errors"
+    runner: pytest
+    target: "api/tests/test_yaml_tools.py::test_valid_ticket_passes_schema"
+  - desc: "A YAML missing acceptance_criteria is rejected with a descriptive error"
+    runner: pytest
+    target: "api/tests/test_yaml_tools.py::test_missing_ac_rejected"
+  - desc: "A criterion target containing shell operators (;, &&, |, $()) fails validation"
+    runner: pytest
+    target: "api/tests/test_yaml_tools.py::test_shell_operator_in_target_rejected"
+  - desc: "seed.py ingests a valid ticket YAML into PostgreSQL and returns the inserted row id"
+    runner: pytest
+    target: "api/tests/test_yaml_tools.py::test_seed_inserts_ticket_to_db"

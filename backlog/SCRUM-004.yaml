@@ -1,0 +1,17 @@
+id: SCRUM-004
+title: "AGENTS.md with operational rules for all four Scrum agent roles"
+type: chore
+phase: 0
+estimate: S
+assignee: "@dev"
+depends_on: []
+files_touched:
+  - AGENTS.md
+  - api/tests/test_agents_md.py
+acceptance_criteria:
+  - desc: "AGENTS.md defines all four roles (@po, @dev, @qa, @sm) with responsibilities and prohibitions"
+    runner: pytest
+    target: "api/tests/test_agents_md.py::test_all_four_roles_defined"
+  - desc: "AGENTS.md contains the six reglas inquebrantables from brief section 5"
+    runner: pytest
+    target: "api/tests/test_agents_md.py::test_six_rules_present"

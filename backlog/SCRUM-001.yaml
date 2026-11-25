@@ -1,0 +1,36 @@
+id: SCRUM-001
+title: "Monorepo skeleton, Dockerfiles, and docker-compose.yml"
+type: chore
+phase: 0
+estimate: M
+assignee: "@dev"
+depends_on: []
+files_touched:
+  - docker-compose.yml
+  - .env.example
+  - .gitignore
+  - frontend/Dockerfile
+  - frontend/package.json
+  - frontend/next.config.ts
+  - frontend/tsconfig.json
+  - frontend/app/page.tsx
+  - frontend/app/layout.tsx
+  - api/Dockerfile
+  - api/pyproject.toml
+  - api/app/__init__.py
+  - api/app/main.py
+  - api/tests/__init__.py
+  - api/tests/test_bootstrap.py
+acceptance_criteria:
+  - desc: "API /health endpoint responds 200 after docker compose up"
+    runner: http_probe
+    target: "http://localhost:8000/health"
+  - desc: "Frontend root page serves HTML after docker compose up"
+    runner: http_probe
+    target: "http://localhost:3000"
+  - desc: ".env.example declares DB_URL, REDIS_URL and SECRET_KEY"
+    runner: pytest
+    target: "api/tests/test_bootstrap.py::test_env_example_has_required_vars"
+  - desc: "Top-level directories match brief section 2 (api/, frontend/, scripts/, backlog/, docs/, mcp-server/)"
+    runner: pytest
+    target: "api/tests/test_bootstrap.py::test_monorepo_directory_structure"

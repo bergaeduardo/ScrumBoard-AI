@@ -1,0 +1,21 @@
+id: SCRUM-003
+title: "scripts/worktree.sh and dynamic port assigner"
+type: chore
+phase: 0
+estimate: S
+assignee: "@dev"
+depends_on: [SCRUM-001]
+files_touched:
+  - scripts/worktree.sh
+  - scripts/port_assigner.py
+  - api/tests/test_scripts.py
+acceptance_criteria:
+  - desc: "worktree.sh creates a git worktree at ../wt/<TICKET_ID> on branch feat/<TICKET_ID>-<slug>"
+    runner: pytest
+    target: "api/tests/test_scripts.py::test_worktree_creates_branch_and_dir"
+  - desc: "port_assigner.py returns a free TCP port in range 9000-9999"
+    runner: pytest
+    target: "api/tests/test_scripts.py::test_port_assigner_returns_free_port"
+  - desc: "port_assigner.py does not return the same port on two consecutive calls without explicit release"
+    runner: pytest
+    target: "api/tests/test_scripts.py::test_port_assigner_no_collision"

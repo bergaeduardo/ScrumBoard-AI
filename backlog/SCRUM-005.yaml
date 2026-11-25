@@ -1,0 +1,26 @@
+id: SCRUM-005
+title: "Alembic initial migration (9-table schema) and GitHub Actions CI pipeline"
+type: chore
+phase: 0
+estimate: M
+assignee: "@dev"
+depends_on: [SCRUM-001]
+files_touched:
+  - api/alembic.ini
+  - api/alembic/env.py
+  - api/alembic/versions/0001_initial_schema.py
+  - .github/workflows/ci.yml
+  - api/tests/test_migrations.py
+acceptance_criteria:
+  - desc: "alembic upgrade head applies without errors on a fresh PostgreSQL instance"
+    runner: pytest
+    target: "api/tests/test_migrations.py::test_upgrade_head_clean_db"
+  - desc: "All 9 tables from brief section 3 exist in the database after upgrade head"
+    runner: pytest
+    target: "api/tests/test_migrations.py::test_all_section3_tables_exist"
+  - desc: "alembic downgrade base reverts schema cleanly leaving no application tables"
+    runner: pytest
+    target: "api/tests/test_migrations.py::test_downgrade_base_leaves_empty_schema"
+  - desc: ".github/workflows/ci.yml contains jobs for lint, pytest, yaml-validate and docker-build"
+    runner: pytest
+    target: "api/tests/test_migrations.py::test_ci_yml_has_required_jobs"
