@@ -1,0 +1,21 @@
+id: SCRUM-012
+title: "Server-Sent Events stream and Redis Pub/Sub for real-time ticket events"
+type: feat
+phase: 1
+estimate: M
+assignee: "@dev"
+depends_on: [SCRUM-010]
+files_touched:
+  - api/app/adapters/pubsub.py
+  - api/app/http/routes/stream.py
+  - api/tests/test_stream.py
+acceptance_criteria:
+  - desc: "GET /stream returns Content-Type: text/event-stream and keeps connection open"
+    runner: pytest
+    target: "api/tests/test_stream.py::test_sse_endpoint_content_type"
+  - desc: "A ticket state transition publishes a JSON event to Redis and the SSE client receives it within 2 seconds"
+    runner: pytest
+    target: "api/tests/test_stream.py::test_state_change_publishes_to_sse"
+  - desc: "Redis connection failure degrades gracefully (SSE stream stays open, error logged, no 500)"
+    runner: pytest
+    target: "api/tests/test_stream.py::test_redis_failure_graceful_degradation"

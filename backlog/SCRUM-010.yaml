@@ -1,0 +1,25 @@
+id: SCRUM-010
+title: "YAML import/export endpoints, Idempotency-Key middleware, and events audit log"
+type: feat
+phase: 1
+estimate: M
+assignee: "@dev"
+depends_on: [SCRUM-009]
+files_touched:
+  - api/app/usecases/import_export.py
+  - api/app/http/routes/import_export.py
+  - api/app/adapters/idempotency.py
+  - api/tests/test_import_export.py
+acceptance_criteria:
+  - desc: "POST /import accepts a valid YAML, creates the ticket and its acceptance_criteria rows atomically"
+    runner: pytest
+    target: "api/tests/test_import_export.py::test_import_yaml_creates_ticket_and_criteria"
+  - desc: "POST /import with same Idempotency-Key twice returns 200 on second call without duplicate rows"
+    runner: pytest
+    target: "api/tests/test_import_export.py::test_idempotency_key_deduplication"
+  - desc: "GET /tickets/{id}/export returns a YAML snapshot without the status field"
+    runner: pytest
+    target: "api/tests/test_import_export.py::test_export_yaml_excludes_status"
+  - desc: "Every state transition writes an immutable event row with actor_id, type, and payload"
+    runner: pytest
+    target: "api/tests/test_import_export.py::test_state_transition_writes_event"

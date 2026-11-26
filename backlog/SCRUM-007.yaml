@@ -1,0 +1,24 @@
+id: SCRUM-007
+title: "Ticket state machine, DAG dependency validator, and review gate rules"
+type: feat
+phase: 1
+estimate: M
+assignee: "@dev"
+depends_on: [SCRUM-006]
+files_touched:
+  - api/app/domain/state_machine.py
+  - api/app/domain/rules.py
+  - api/tests/test_domain.py
+acceptance_criteria:
+  - desc: "Valid transitions (todo→in-progress, in-progress→in-review, in-review→done/blocked) are accepted; invalid transitions raise DomainError"
+    runner: pytest
+    target: "api/tests/test_domain.py::test_valid_and_invalid_transitions"
+  - desc: "Review gate: reject transition if actor_id == ticket.assignee_id"
+    runner: pytest
+    target: "api/tests/test_domain.py::test_review_gate_rejects_self_approval"
+  - desc: "Third reject increments rework_count to 3 and transitions ticket to blocked"
+    runner: pytest
+    target: "api/tests/test_domain.py::test_third_reject_blocks_ticket"
+  - desc: "DAG validator raises CyclicDependencyError when a ticket would form a cycle"
+    runner: pytest
+    target: "api/tests/test_domain.py::test_dag_rejects_cycle"

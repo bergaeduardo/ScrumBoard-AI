@@ -1,0 +1,25 @@
+id: SCRUM-009
+title: "Ticket CRUD and lifecycle endpoints: claim, submit_review, complete, reject, block"
+type: feat
+phase: 1
+estimate: L
+assignee: "@dev"
+depends_on: [SCRUM-007, SCRUM-008]
+files_touched:
+  - api/app/usecases/tickets.py
+  - api/app/domain/collision.py
+  - api/app/http/routes/tickets.py
+  - api/tests/test_tickets.py
+acceptance_criteria:
+  - desc: "POST /tickets/{id}/claim succeeds when files_touched has no overlap with in-progress tickets; returns 409 on collision"
+    runner: pytest
+    target: "api/tests/test_tickets.py::test_claim_collision_detection"
+  - desc: "POST /tickets/{id}/submit_review transitions to in-review and records commit_sha"
+    runner: pytest
+    target: "api/tests/test_tickets.py::test_submit_review_records_commit_sha"
+  - desc: "POST /tickets/{id}/complete enforces review gate (actor != assignee)"
+    runner: pytest
+    target: "api/tests/test_tickets.py::test_complete_review_gate"
+  - desc: "POST /tickets/{id}/reject increments rework_count; third rejection auto-transitions to blocked"
+    runner: pytest
+    target: "api/tests/test_tickets.py::test_reject_auto_blocks_at_third"

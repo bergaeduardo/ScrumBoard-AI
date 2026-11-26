@@ -1,0 +1,27 @@
+id: SCRUM-006
+title: "SQLAlchemy ORM models and Bearer token authentication middleware"
+type: feat
+phase: 1
+estimate: M
+assignee: "@dev"
+depends_on: [SCRUM-005]
+files_touched:
+  - api/app/adapters/db.py
+  - api/app/domain/models.py
+  - api/app/http/middleware/auth.py
+  - api/app/http/routes/agents.py
+  - api/app/main.py
+  - api/tests/test_auth.py
+acceptance_criteria:
+  - desc: "POST /agents creates an agent and returns a hashed token (token_hash stored, raw token returned once)"
+    runner: pytest
+    target: "api/tests/test_auth.py::test_create_agent_returns_token"
+  - desc: "GET /boards with valid Bearer token returns 200; with missing token returns 401"
+    runner: pytest
+    target: "api/tests/test_auth.py::test_bearer_auth_required"
+  - desc: "Token hash in DB matches SHA-256 of the raw token"
+    runner: pytest
+    target: "api/tests/test_auth.py::test_token_hash_stored_correctly"
+  - desc: "SQLAlchemy ORM models cover all 9 tables from the initial migration"
+    runner: pytest
+    target: "api/tests/test_auth.py::test_orm_models_cover_all_tables"

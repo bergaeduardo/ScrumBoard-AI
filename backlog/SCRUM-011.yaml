@@ -1,0 +1,20 @@
+id: SCRUM-011
+title: "Secure acceptance criteria executor with runner whitelist and output_digest"
+type: feat
+phase: 1
+estimate: S
+assignee: "@dev"
+depends_on: [SCRUM-009]
+files_touched:
+  - api/app/adapters/criterion_executor.py
+  - api/tests/test_criterion_executor.py
+acceptance_criteria:
+  - desc: "pytest runner executes a valid target path and returns passed=True with SHA-256 output_digest"
+    runner: pytest
+    target: "api/tests/test_criterion_executor.py::test_pytest_runner_pass"
+  - desc: "http_probe runner returns passed=True for a reachable URL and passed=False for a 404"
+    runner: pytest
+    target: "api/tests/test_criterion_executor.py::test_http_probe_runner"
+  - desc: "Runner not in whitelist (shell, bash, etc.) raises ForbiddenRunnerError"
+    runner: pytest
+    target: "api/tests/test_criterion_executor.py::test_forbidden_runner_raises"

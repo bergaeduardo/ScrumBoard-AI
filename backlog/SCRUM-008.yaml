@@ -1,0 +1,26 @@
+id: SCRUM-008
+title: "CRUD REST endpoints for boards and sprints"
+type: feat
+phase: 1
+estimate: M
+assignee: "@dev"
+depends_on: [SCRUM-006]
+files_touched:
+  - api/app/usecases/boards.py
+  - api/app/usecases/sprints.py
+  - api/app/http/routes/boards.py
+  - api/app/http/routes/sprints.py
+  - api/tests/test_boards.py
+acceptance_criteria:
+  - desc: "POST /boards and GET /boards return 201 and 200 respectively with correct JSON schema"
+    runner: pytest
+    target: "api/tests/test_boards.py::test_board_crud"
+  - desc: "POST /boards/{id}/sprints creates a sprint with status=planned and capacity_points derived from estimates"
+    runner: pytest
+    target: "api/tests/test_boards.py::test_create_sprint"
+  - desc: "GET /boards/{id}/sprints/{sprint_id} returns sprint with active ticket count and consumed budget"
+    runner: pytest
+    target: "api/tests/test_boards.py::test_get_sprint_metrics"
+  - desc: "OpenAPI spec is auto-generated and validates via fastapi.testclient"
+    runner: pytest
+    target: "api/tests/test_boards.py::test_openapi_schema_valid"
