@@ -5,11 +5,11 @@
 
 | id        | status      | assignee | branch                               | commit_sha | rework_count | cost_usd |
 |-----------|-------------|----------|--------------------------------------|------------|--------------|----------|
-| SCRUM-001 | in-progress | @dev     | feat/SCRUM-001-monorepo-docker       | —          | 0            | —        |
-| SCRUM-002 | todo        | @dev     | feat/SCRUM-002-yaml-schema-seed      | —          | 0            | —        |
-| SCRUM-003 | todo        | @dev     | feat/SCRUM-003-worktree-ports        | —          | 0            | —        |
-| SCRUM-004 | todo        | @dev     | feat/SCRUM-004-agents-md             | —          | 0            | —        |
-| SCRUM-005 | todo        | @dev     | feat/SCRUM-005-alembic-ci            | —          | 0            | —        |
+| SCRUM-001 | complete    | @dev     | feat/SCRUM-001-monorepo-docker       | e475248    | 0            | —        |
+| SCRUM-002 | complete    | @dev     | feat/SCRUM-002-yaml-schema-seed      | b8b1e27    | 0            | —        |
+| SCRUM-003 | complete    | @dev     | feat/SCRUM-003-worktree-ports        | c930dd9    | 0            | —        |
+| SCRUM-004 | complete    | @dev     | feat/SCRUM-004-agents-md             | 23fdc84    | 0            | —        |
+| SCRUM-005 | complete    | @dev     | feat/SCRUM-005-alembic-ci            | 82b1e57    | 0            | —        |
 
 ## Collision check (parallelism after SCRUM-001)
 
