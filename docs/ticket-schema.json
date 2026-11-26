@@ -1,0 +1,94 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "ticket-schema",
+  "title": "ScrumBoard-AI Ticket",
+  "type": "object",
+  "required": [
+    "id",
+    "title",
+    "type",
+    "phase",
+    "estimate",
+    "assignee",
+    "depends_on",
+    "files_touched",
+    "acceptance_criteria"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^SCRUM-\\d+$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "type": "string",
+      "enum": ["feature", "bug", "chore"]
+    },
+    "phase": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5
+    },
+    "estimate": {
+      "type": "string",
+      "enum": ["S", "M", "L"]
+    },
+    "assignee": {
+      "type": "string",
+      "minLength": 1
+    },
+    "depends_on": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^SCRUM-\\d+$"
+      }
+    },
+    "files_touched": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "acceptance_criteria": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/criterion"
+      },
+      "minItems": 1,
+      "maxItems": 4
+    },
+    "blocked_by": {
+      "type": "string"
+    },
+    "rfc": {
+      "type": "string"
+    }
+  },
+  "definitions": {
+    "criterion": {
+      "type": "object",
+      "required": ["desc", "runner", "target"],
+      "additionalProperties": false,
+      "properties": {
+        "desc": {
+          "type": "string",
+          "minLength": 1
+        },
+        "runner": {
+          "type": "string",
+          "enum": ["pytest", "http_probe", "playwright", "vitest"]
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}
