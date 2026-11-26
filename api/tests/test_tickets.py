@@ -1,0 +1,160 @@
+import uuid
+
+import psycopg2
+import pytest_asyncio
+from httpx import ASGITransport, AsyncClient
+
+from app.adapters.db import DATABASE_URL
+from app.main import app
+
+_SYNC_DSN = DATABASE_URL.replace("postgresql+asyncpg://", "postgresql://")
+
+
+def _db_cleanup() -> None:
+    conn = psycopg2.connect(_SYNC_DSN)
+    try:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM events")
+            cur.execute("DELETE FROM tickets WHERE id LIKE 'tkt-tst-%'")
+            cur.execute("DELETE FROM sprints")
+            cur.execute("DELETE FROM boards")
+            cur.execute("DELETE FROM agents WHERE name LIKE 'tkt-tst-%'")
+            cur.execute("DELETE FROM users  WHERE email LIKE 'agent.tkt-tst-%'")
+        conn.commit()
+    finally:
+        conn.close()
+
+
+@pytest_asyncio.fixture
+async def client():
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+        yield c
+
+
+@pytest_asyncio.fixture
+async def tokens(client):
+    _db_cleanup()
+    tokens = []
+    for _ in range(2):
+        name = f"tkt-tst-{uuid.uuid4().hex[:8]}"
+        resp = await client.post(
+            "/agents",
+            json={"name": name, "role_scrum": "dev", "max_budget_usd": 1.0},
+        )
+        assert resp.status_code == 201
+        tokens.append(resp.json()["token"])
+    yield tokens
+    _db_cleanup()
+
+
+def _hdrs(token: str) -> dict:
+    return {"Authorization": f"Bearer {token}"}
+
+
+async def _create_ticket(client, token: str, ticket_id: str, files_touched: list[str] | None = None) -> dict:
+    payload = {
+        "id": ticket_id,
+        "type": "story",
+        "title": f"Ticket {ticket_id}",
+        "files_touched": files_touched or [],
+    }
+    resp = await client.post("/tickets", json=payload, headers=_hdrs(token))
+    assert resp.status_code == 201, resp.text
+    return resp.json()
+
+
+async def test_claim_collision_detection(client, tokens):
+    tok_a, tok_b = tokens
+    tid_a = f"tkt-tst-{uuid.uuid4().hex[:8]}"
+    tid_b = f"tkt-tst-{uuid.uuid4().hex[:8]}"
+
+    await _create_ticket(client, tok_a, tid_a, ["api/app/main.py", "api/app/models.py"])
+    await _create_ticket(client, tok_a, tid_b, ["api/app/main.py", "api/app/other.py"])
+
+    r1 = await client.post(f"/tickets/{tid_a}/claim", headers=_hdrs(tok_a))
+    assert r1.status_code == 200, r1.text
+    assert r1.json()["status"] == "in_progress"
+
+    r2 = await client.post(f"/tickets/{tid_b}/claim", headers=_hdrs(tok_b))
+    assert r2.status_code == 409, r2.text
+
+
+async def test_submit_review_records_commit_sha(client, tokens):
+    tok_a, _ = tokens
+    tid = f"tkt-tst-{uuid.uuid4().hex[:8]}"
+
+    await _create_ticket(client, tok_a, tid, [])
+
+    r1 = await client.post(f"/tickets/{tid}/claim", headers=_hdrs(tok_a))
+    assert r1.status_code == 200, r1.text
+
+    sha = "abc1234def5678901234567890123456789012ab"
+    r2 = await client.post(
+        f"/tickets/{tid}/submit_review",
+        json={"commit_sha": sha},
+        headers=_hdrs(tok_a),
+    )
+    assert r2.status_code == 200, r2.text
+    data = r2.json()
+    assert data["status"] == "in_review"
+    assert data["commit_sha"] == sha
+
+
+async def test_complete_review_gate(client, tokens):
+    tok_a, tok_b = tokens
+    tid = f"tkt-tst-{uuid.uuid4().hex[:8]}"
+
+    await _create_ticket(client, tok_a, tid, [])
+
+    r1 = await client.post(f"/tickets/{tid}/claim", headers=_hdrs(tok_a))
+    assert r1.status_code == 200, r1.text
+
+    r2 = await client.post(
+        f"/tickets/{tid}/submit_review",
+        json={"commit_sha": "deadbeef" * 5},
+        headers=_hdrs(tok_a),
+    )
+    assert r2.status_code == 200, r2.text
+
+    r3 = await client.post(f"/tickets/{tid}/complete", headers=_hdrs(tok_a))
+    assert r3.status_code == 422, r3.text
+
+    r4 = await client.post(f"/tickets/{tid}/complete", headers=_hdrs(tok_b))
+    assert r4.status_code == 200, r4.text
+    assert r4.json()["status"] == "done"
+
+
+async def test_reject_auto_blocks_at_third(client, tokens):
+    tok_a, tok_b = tokens
+    tid = f"tkt-tst-{uuid.uuid4().hex[:8]}"
+
+    await _create_ticket(client, tok_a, tid, [])
+
+    # Cycle 1: todo -> in_progress (claim) -> in_review (submit)
+    r = await client.post(f"/tickets/{tid}/claim", headers=_hdrs(tok_a))
+    assert r.status_code == 200, r.text
+    r = await client.post(f"/tickets/{tid}/submit_review", json={"commit_sha": "cafebabe" * 5}, headers=_hdrs(tok_a))
+    assert r.status_code == 200, r.text
+
+    r = await client.post(f"/tickets/{tid}/reject", json={"comment": "not good"}, headers=_hdrs(tok_b))
+    assert r.status_code == 200, r.text
+    assert r.json()["rework_count"] == 1
+    assert r.json()["status"] == "in_progress"
+
+    # Cycle 2: already in_progress, just submit_review
+    r = await client.post(f"/tickets/{tid}/submit_review", json={"commit_sha": "cafebabe" * 5}, headers=_hdrs(tok_a))
+    assert r.status_code == 200, r.text
+
+    r = await client.post(f"/tickets/{tid}/reject", json={"comment": "still bad"}, headers=_hdrs(tok_b))
+    assert r.status_code == 200, r.text
+    assert r.json()["rework_count"] == 2
+    assert r.json()["status"] == "in_progress"
+
+    # Cycle 3: third rejection auto-blocks
+    r = await client.post(f"/tickets/{tid}/submit_review", json={"commit_sha": "cafebabe" * 5}, headers=_hdrs(tok_a))
+    assert r.status_code == 200, r.text
+
+    r = await client.post(f"/tickets/{tid}/reject", json={"comment": "blocked"}, headers=_hdrs(tok_b))
+    assert r.status_code == 200, r.text
+    assert r.json()["rework_count"] == 3
+    assert r.json()["status"] == "blocked"
