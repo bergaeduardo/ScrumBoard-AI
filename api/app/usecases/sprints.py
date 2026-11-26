@@ -1,0 +1,75 @@
+from datetime import date
+from decimal import Decimal
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domain.models import Sprint, Ticket
+
+_ESTIMATE_WEIGHTS: dict[str, int] = {"XS": 1, "S": 2, "M": 3, "L": 5, "XL": 8}
+
+
+async def _capacity_for_sprint(db: AsyncSession, sprint_id: int) -> int:
+    result = await db.execute(
+        select(Ticket.estimate).where(Ticket.sprint_id == sprint_id)
+    )
+    return sum(_ESTIMATE_WEIGHTS.get(row, 0) for row in result.scalars().all())
+
+
+async def create_sprint(
+    db: AsyncSession,
+    board_id: int,
+    name: str,
+    start_date: date | None = None,
+    end_date: date | None = None,
+) -> Sprint:
+    sprint = Sprint(
+        board_id=board_id,
+        goal=name,
+        starts_at=start_date,
+        ends_at=end_date,
+        status="planned",
+        capacity_points=0,
+    )
+    db.add(sprint)
+    await db.flush()
+    sprint.capacity_points = await _capacity_for_sprint(db, sprint.id)
+    await db.commit()
+    await db.refresh(sprint)
+    return sprint
+
+
+async def get_sprint_metrics(db: AsyncSession, sprint_id: int) -> dict | None:
+    result = await db.execute(select(Sprint).where(Sprint.id == sprint_id))
+    sprint = result.scalar_one_or_none()
+    if sprint is None:
+        return None
+
+    active_result = await db.execute(
+        select(func.count()).where(
+            Ticket.sprint_id == sprint_id,
+            Ticket.status == "in_progress",
+        )
+    )
+    active_count = active_result.scalar() or 0
+
+    budget_result = await db.execute(
+        select(func.coalesce(func.sum(Ticket.token_cost_usd), 0)).where(
+            Ticket.sprint_id == sprint_id
+        )
+    )
+    consumed_budget = budget_result.scalar() or Decimal("0")
+
+    return {
+        "id": sprint.id,
+        "board_id": sprint.board_id,
+        "goal": sprint.goal,
+        "starts_at": sprint.starts_at,
+        "ends_at": sprint.ends_at,
+        "status": sprint.status,
+        "capacity_points": sprint.capacity_points,
+        "budget_usd": sprint.budget_usd,
+        "created_at": sprint.created_at,
+        "active_ticket_count": active_count,
+        "consumed_budget_usd": float(consumed_budget),
+    }
