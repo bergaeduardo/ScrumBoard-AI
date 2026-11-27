@@ -1,15 +1,30 @@
 "use client"
 import { useState } from "react"
-import { DndContext, type DragEndEvent, closestCorners } from "@dnd-kit/core"
+import {
+  DndContext,
+  type DragEndEvent,
+  closestCorners,
+  PointerSensor,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core"
 import { useTickets } from "@/src/hooks/useTickets"
 import { apiClient } from "@/src/lib/api-client"
 import { KanbanColumn } from "./KanbanColumn"
+import { TicketDetail } from "@/src/components/ticket/TicketDetail"
 
 const COLUMNS = ["todo", "in_progress", "in_review", "blocked", "done"] as const
 
 export function KanbanBoard() {
   const [selectedSprint, setSelectedSprint] = useState<number | "">("")
+  const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null)
   const { tickets, loading, error, updateTicketStatus } = useTickets()
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: { distance: 8 },
+    }),
+  )
 
   const sprintIds = [...new Set(
     tickets.map(t => t.sprint_id).filter((id): id is number => id !== null)
@@ -60,17 +75,25 @@ export function KanbanBoard() {
         </select>
       </div>
 
-      <DndContext onDragEnd={handleDragEnd} collisionDetection={closestCorners}>
+      <DndContext sensors={sensors} onDragEnd={handleDragEnd} collisionDetection={closestCorners}>
         <div style={{ display: "flex", gap: "12px", overflowX: "auto" }}>
           {COLUMNS.map(col => (
             <KanbanColumn
               key={col}
               id={col}
               tickets={visible.filter(t => t.status === col)}
+              onOpenDetail={setSelectedTicketId}
             />
           ))}
         </div>
       </DndContext>
+
+      {selectedTicketId && (
+        <TicketDetail
+          ticketId={selectedTicketId}
+          onClose={() => setSelectedTicketId(null)}
+        />
+      )}
     </div>
   )
 }

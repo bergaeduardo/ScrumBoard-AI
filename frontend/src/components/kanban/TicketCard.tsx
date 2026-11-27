@@ -1,18 +1,44 @@
 "use client"
+import { useRef } from "react"
 import { useDraggable } from "@dnd-kit/core"
 import { CSS } from "@dnd-kit/utilities"
 import type { Ticket } from "@/src/lib/api-client"
 
 interface Props {
   ticket: Ticket
+  onOpenDetail?: (ticketId: string) => void
 }
 
-export function TicketCard({ ticket }: Props) {
+export function TicketCard({ ticket, onOpenDetail }: Props) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: ticket.id,
   })
 
+  // Track pointer-down position to distinguish click from drag.
+  // We use onPointerUp (not onClick) because dnd-kit may call
+  // preventDefault on pointerdown, which suppresses the click event.
+  const pointerDownPos = useRef<{ x: number; y: number } | null>(null)
+
   const style = transform ? { transform: CSS.Translate.toString(transform) } : undefined
+
+  function handlePointerDown(e: React.PointerEvent) {
+    pointerDownPos.current = { x: e.clientX, y: e.clientY }
+    // Forward to dnd-kit's listener
+    ;(listeners as Record<string, (e: React.PointerEvent) => void>).onPointerDown?.(e)
+  }
+
+  function handlePointerUp(e: React.PointerEvent) {
+    if (!pointerDownPos.current) return
+    const dist = Math.hypot(
+      e.clientX - pointerDownPos.current.x,
+      e.clientY - pointerDownPos.current.y,
+    )
+    pointerDownPos.current = null
+    // Only open panel if this was a tap/click, not the end of a drag
+    if (dist < 8 && !isDragging) {
+      onOpenDetail?.(ticket.id)
+    }
+  }
 
   return (
     <div
@@ -32,6 +58,8 @@ export function TicketCard({ ticket }: Props) {
       data-testid={`ticket-${ticket.id}`}
       {...attributes}
       {...listeners}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
     >
       {ticket.status === "blocked" && (
         <span
