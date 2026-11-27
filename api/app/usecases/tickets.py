@@ -35,9 +35,25 @@ async def create_ticket(db: AsyncSession, data: dict) -> Ticket:
     return ticket
 
 
-async def list_tickets(db: AsyncSession) -> list[Ticket]:
-    result = await db.execute(select(Ticket).order_by(Ticket.created_at.desc()))
+async def list_tickets(db: AsyncSession, sprint_id: int | None = None) -> list[Ticket]:
+    q = select(Ticket)
+    if sprint_id is not None:
+        q = q.where(Ticket.sprint_id == sprint_id)
+    result = await db.execute(q.order_by(Ticket.created_at.desc()))
     return list(result.scalars().all())
+
+
+async def transition_ticket(db: AsyncSession, ticket_id: str, new_status_str: str, actor_id: int) -> Ticket:
+    ticket = await _get_ticket_or_404(db, ticket_id)
+    try:
+        new_status = TicketStatus(new_status_str)
+    except ValueError:
+        raise ValueError(f"Invalid status: {new_status_str}")
+    StateMachine().transition(ticket, new_status, actor_id)
+    await _write_event(db, "ticket.transitioned", actor_id, ticket_id, {"new_status": new_status_str})
+    await db.commit()
+    await db.refresh(ticket)
+    return ticket
 
 
 async def get_ticket(db: AsyncSession, ticket_id: str) -> Ticket | None:

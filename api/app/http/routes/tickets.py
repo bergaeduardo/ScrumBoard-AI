@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -28,6 +28,10 @@ class RejectRequest(BaseModel):
     comment: str
 
 
+class TransitionRequest(BaseModel):
+    status: str
+
+
 def _ticket_dict(t) -> dict:
     return {
         "id": t.id,
@@ -55,10 +59,11 @@ async def create_ticket(
 
 @router.get("/tickets")
 async def list_tickets(
+    sprint_id: int | None = Query(default=None),
     db: AsyncSession = Depends(get_db),
     agent=Depends(require_auth),
 ):
-    tickets = await svc.list_tickets(db)
+    tickets = await svc.list_tickets(db, sprint_id=sprint_id)
     return [_ticket_dict(t) for t in tickets]
 
 
@@ -112,6 +117,20 @@ async def complete_ticket(
     try:
         ticket = await svc.complete(db, ticket_id, agent.id)
     except DomainError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    return _ticket_dict(ticket)
+
+
+@router.post("/tickets/{ticket_id}/transition")
+async def transition_ticket(
+    ticket_id: str,
+    body: TransitionRequest,
+    db: AsyncSession = Depends(get_db),
+    agent=Depends(require_auth),
+):
+    try:
+        ticket = await svc.transition_ticket(db, ticket_id, body.status, agent.id)
+    except (DomainError, ValueError) as e:
         raise HTTPException(status_code=422, detail=str(e))
     return _ticket_dict(ticket)
 
