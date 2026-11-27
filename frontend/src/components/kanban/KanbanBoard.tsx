@@ -18,6 +18,7 @@ const COLUMNS = ["todo", "in_progress", "in_review", "blocked", "done"] as const
 export function KanbanBoard() {
   const [selectedSprint, setSelectedSprint] = useState<number | "">("")
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null)
+  const [lastCompleted, setLastCompleted] = useState<string | null>(null)
   const { tickets, loading, error, updateTicketStatus } = useTickets()
 
   const sensors = useSensors(
@@ -43,10 +44,12 @@ export function KanbanBoard() {
     if (!ticket || ticket.status === newStatus) return
 
     updateTicketStatus(ticketId, newStatus)
+    if (newStatus === "done") setLastCompleted(ticketId)
     try {
       await apiClient.transitionTicket(ticketId, newStatus)
     } catch {
       updateTicketStatus(ticketId, ticket.status)
+      if (newStatus === "done") setLastCompleted(null)
     }
   }
 
@@ -93,6 +96,30 @@ export function KanbanBoard() {
           ticketId={selectedTicketId}
           onClose={() => setSelectedTicketId(null)}
         />
+      )}
+
+      {lastCompleted && (
+        <div
+          data-testid="completion-badge"
+          role="status"
+          aria-label={`Ticket ${lastCompleted} completed`}
+          onClick={() => setLastCompleted(null)}
+          style={{
+            position: "fixed",
+            top: "20px",
+            right: "20px",
+            background: "#10b981",
+            color: "white",
+            padding: "12px 20px",
+            borderRadius: "8px",
+            fontWeight: 600,
+            zIndex: 1000,
+            cursor: "pointer",
+            boxShadow: "0 4px 12px rgba(16,185,129,0.4)",
+          }}
+        >
+          🎉 {lastCompleted} done!
+        </div>
       )}
     </div>
   )
