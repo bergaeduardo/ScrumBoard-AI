@@ -1,0 +1,22 @@
+id: SCRUM-016
+title: "Sprint dashboard: goal, capacity points, budget consumed, and burndown chart"
+type: feat
+phase: 2
+estimate: M
+assignee: "@dev"
+depends_on: [SCRUM-014]
+files_touched:
+  - frontend/src/components/sprint/SprintDashboard.tsx
+  - frontend/src/components/sprint/BurndownChart.tsx
+  - frontend/src/hooks/useSprintMetrics.ts
+  - frontend/tests/sprint_dashboard.spec.ts
+acceptance_criteria:
+  - desc: "Sprint dashboard shows goal, capacity_points used vs total, and budget_usd consumed"
+    runner: pytest
+    target: "frontend/tests/sprint_dashboard.spec.ts::dashboard_shows_goal_and_capacity"
+  - desc: "Burndown chart renders with one data point per day from sprint start to today"
+    runner: pytest
+    target: "frontend/tests/sprint_dashboard.spec.ts::burndown_has_daily_datapoints"
+  - desc: "Sprint status badge (planned/active/closed) updates in real-time via SSE"
+    runner: pytest
+    target: "frontend/tests/sprint_dashboard.spec.ts::status_badge_updates_via_sse"

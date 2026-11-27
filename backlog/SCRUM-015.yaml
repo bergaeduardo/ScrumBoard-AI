@@ -1,0 +1,26 @@
+id: SCRUM-015
+title: "Ticket detail side panel with criteria status, event timeline, and append-only comments"
+type: feat
+phase: 2
+estimate: M
+assignee: "@dev"
+depends_on: [SCRUM-014]
+files_touched:
+  - frontend/src/components/ticket/TicketDetail.tsx
+  - frontend/src/components/ticket/CriteriaList.tsx
+  - frontend/src/components/ticket/EventTimeline.tsx
+  - frontend/src/components/ticket/CommentBox.tsx
+  - frontend/tests/ticket_detail.spec.ts
+acceptance_criteria:
+  - desc: "Clicking a ticket card opens the detail panel with title, status, assignee and estimate"
+    runner: pytest
+    target: "frontend/tests/ticket_detail.spec.ts::panel_opens_on_card_click"
+  - desc: "Criteria list shows each criterion with passed/failed badge and output_digest"
+    runner: pytest
+    target: "frontend/tests/ticket_detail.spec.ts::criteria_show_pass_fail_and_digest"
+  - desc: "Event timeline renders events in chronological order with actor and type"
+    runner: pytest
+    target: "frontend/tests/ticket_detail.spec.ts::event_timeline_chronological"
+  - desc: "Comment box POSTs to /tickets/{id}/comments and new comment appears without page reload"
+    runner: pytest
+    target: "frontend/tests/ticket_detail.spec.ts::comment_box_posts_and_appears"

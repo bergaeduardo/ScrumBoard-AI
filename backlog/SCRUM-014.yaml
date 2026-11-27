@@ -1,0 +1,27 @@
+id: SCRUM-014
+title: "Kanban board with drag-and-drop columns (todo, in-progress, in-review, blocked, done)"
+type: feat
+phase: 2
+estimate: L
+assignee: "@dev"
+depends_on: [SCRUM-013]
+files_touched:
+  - frontend/src/components/kanban/KanbanBoard.tsx
+  - frontend/src/components/kanban/KanbanColumn.tsx
+  - frontend/src/components/kanban/TicketCard.tsx
+  - frontend/src/hooks/useTickets.ts
+  - frontend/src/lib/api-client.ts
+  - frontend/tests/kanban.spec.ts
+acceptance_criteria:
+  - desc: "Kanban board renders 5 columns (todo, in-progress, in-review, blocked, done) with ticket cards"
+    runner: pytest
+    target: "frontend/tests/kanban.spec.ts::kanban_renders_all_columns"
+  - desc: "Dragging a ticket card to a new column calls the correct API transition endpoint"
+    runner: pytest
+    target: "frontend/tests/kanban.spec.ts::drag_drop_calls_transition_api"
+  - desc: "Tickets in blocked column show a visual alert badge (red border or icon)"
+    runner: pytest
+    target: "frontend/tests/kanban.spec.ts::blocked_tickets_show_alert_badge"
+  - desc: "Sprint filter dropdown filters visible tickets by sprint_id"
+    runner: pytest
+    target: "frontend/tests/kanban.spec.ts::sprint_filter_works"

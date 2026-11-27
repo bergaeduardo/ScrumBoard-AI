@@ -1,0 +1,23 @@
+id: SCRUM-017
+title: "Playwright E2E test: full flow from ticket creation to approval by a different actor"
+type: test
+phase: 2
+estimate: M
+assignee: "@dev"
+depends_on: [SCRUM-015, SCRUM-016]
+files_touched:
+  - frontend/tests/e2e/full_flow.spec.ts
+  - frontend/playwright.config.ts
+acceptance_criteria:
+  - desc: "Human logs in via Better Auth and sees the Kanban board"
+    runner: pytest
+    target: "frontend/tests/e2e/full_flow.spec.ts::human_login_sees_board"
+  - desc: "Agent @dev claims a ticket, board updates to in-progress in real-time"
+    runner: pytest
+    target: "frontend/tests/e2e/full_flow.spec.ts::dev_claim_updates_board"
+  - desc: "Agent @qa (different actor) approves the ticket; board shows done and confetti/badge"
+    runner: pytest
+    target: "frontend/tests/e2e/full_flow.spec.ts::qa_complete_different_actor"
+  - desc: "Review gate is enforced: @dev cannot approve own ticket (API returns 403)"
+    runner: pytest
+    target: "frontend/tests/e2e/full_flow.spec.ts::review_gate_enforced_e2e"

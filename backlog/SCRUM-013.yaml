@@ -1,0 +1,27 @@
+id: SCRUM-013
+title: "Better Auth integration in Next.js 15 and JWKS token validation in FastAPI"
+type: feat
+phase: 2
+estimate: M
+assignee: "@dev"
+depends_on: [SCRUM-006]
+files_touched:
+  - frontend/src/lib/auth.ts
+  - frontend/src/app/api/auth/[...all]/route.ts
+  - frontend/src/middleware.ts
+  - frontend/src/app/login/page.tsx
+  - api/app/http/middleware/jwks_auth.py
+  - api/tests/test_jwks_auth.py
+acceptance_criteria:
+  - desc: "GET /api/auth/session returns current user when logged in; 401 when not"
+    runner: pytest
+    target: "api/tests/test_jwks_auth.py::test_session_authenticated_and_unauthenticated"
+  - desc: "FastAPI validates a human JWT from Better Auth and extracts user_id from claims"
+    runner: pytest
+    target: "api/tests/test_jwks_auth.py::test_fastapi_validates_human_jwt"
+  - desc: "Human JWT and agent Bearer token coexist: each grants access to protected routes"
+    runner: pytest
+    target: "api/tests/test_jwks_auth.py::test_human_and_agent_tokens_coexist"
+  - desc: "Login page renders and form submits to Better Auth email provider"
+    runner: pytest
+    target: "api/tests/test_jwks_auth.py::test_login_page_renders"
