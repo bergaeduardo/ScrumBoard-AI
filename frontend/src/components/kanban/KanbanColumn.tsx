@@ -14,9 +14,10 @@ const COLUMN_LABELS: Record<string, string> = {
 interface Props {
   id: string
   tickets: Ticket[]
+  onOpenDetail?: (ticketId: string) => void
 }
 
-export function KanbanColumn({ id, tickets }: Props) {
+export function KanbanColumn({ id, tickets, onOpenDetail }: Props) {
   const { setNodeRef, isOver } = useDroppable({ id })
 
   return (
@@ -59,7 +60,7 @@ export function KanbanColumn({ id, tickets }: Props) {
         </span>
       </h3>
       {tickets.map(ticket => (
-        <TicketCard key={ticket.id} ticket={ticket} />
+        <TicketCard key={ticket.id} ticket={ticket} onOpenDetail={onOpenDetail} />
       ))}
     </div>
   )

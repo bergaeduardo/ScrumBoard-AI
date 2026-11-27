@@ -1,8 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
+from sqlalchemy import asc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.db import get_db
+from app.domain.models import AcceptanceCriterion, Comment, Event
 from app.domain.state_machine import DomainError
 from app.http.middleware.auth import require_auth
 from app.usecases import tickets as svc
@@ -32,12 +34,18 @@ class TransitionRequest(BaseModel):
     status: str
 
 
+class CreateCommentRequest(BaseModel):
+    body: str
+
+
 def _ticket_dict(t) -> dict:
     return {
         "id": t.id,
         "sprint_id": t.sprint_id,
         "type": t.type,
         "title": t.title,
+        "body": t.body,
+        "estimate": t.estimate,
         "status": t.status,
         "assignee_id": t.assignee_id,
         "files_touched": t.files_touched,
@@ -147,3 +155,71 @@ async def reject_ticket(
     except DomainError as e:
         raise HTTPException(status_code=422, detail=str(e))
     return _ticket_dict(ticket)
+
+
+@router.get("/tickets/{ticket_id}/criteria")
+async def get_ticket_criteria(
+    ticket_id: str,
+    db: AsyncSession = Depends(get_db),
+    agent=Depends(require_auth),
+):
+    result = await db.execute(
+        select(AcceptanceCriterion).where(AcceptanceCriterion.ticket_id == ticket_id)
+    )
+    return [
+        {
+            "id": c.id,
+            "ticket_id": c.ticket_id,
+            "description": c.description,
+            "runner": c.runner,
+            "target": c.target,
+            "passed": c.passed,
+            "output_digest": c.output_digest,
+            "last_run_at": c.last_run_at,
+        }
+        for c in result.scalars().all()
+    ]
+
+
+@router.get("/tickets/{ticket_id}/events")
+async def get_ticket_events(
+    ticket_id: str,
+    db: AsyncSession = Depends(get_db),
+    agent=Depends(require_auth),
+):
+    result = await db.execute(
+        select(Event)
+        .where(Event.ticket_id == ticket_id)
+        .order_by(asc(Event.created_at))
+    )
+    return [
+        {
+            "id": e.id,
+            "type": e.type,
+            "actor_id": e.actor_id,
+            "ticket_id": e.ticket_id,
+            "payload": e.payload,
+            "created_at": e.created_at,
+        }
+        for e in result.scalars().all()
+    ]
+
+
+@router.post("/tickets/{ticket_id}/comments", status_code=201)
+async def create_comment(
+    ticket_id: str,
+    body: CreateCommentRequest,
+    db: AsyncSession = Depends(get_db),
+    agent=Depends(require_auth),
+):
+    comment = Comment(ticket_id=ticket_id, author_id=agent.id, body=body.body)
+    db.add(comment)
+    await db.commit()
+    await db.refresh(comment)
+    return {
+        "id": comment.id,
+        "ticket_id": comment.ticket_id,
+        "author_id": comment.author_id,
+        "body": comment.body,
+        "created_at": comment.created_at,
+    }
