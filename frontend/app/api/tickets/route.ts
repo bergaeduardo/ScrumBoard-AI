@@ -1,0 +1,14 @@
+import { type NextRequest } from "next/server"
+
+const API = process.env.API_URL ?? "http://localhost:8000"
+
+export async function GET(req: NextRequest) {
+  const { searchParams } = new URL(req.url)
+  const sprintId = searchParams.get("sprint_id")
+  const url = sprintId ? `${API}/tickets?sprint_id=${sprintId}` : `${API}/tickets`
+  const res = await fetch(url, {
+    headers: { Cookie: req.headers.get("cookie") ?? "" },
+  })
+  const data = await res.json()
+  return Response.json(data, { status: res.status })
+}

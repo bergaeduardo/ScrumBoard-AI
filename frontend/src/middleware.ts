@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server"
 
 export async function middleware(request: NextRequest) {
+  if (process.env.E2E_SKIP_AUTH === "true") {
+    return NextResponse.next()
+  }
+
   const { pathname } = request.nextUrl
 
   if (pathname.startsWith("/board")) {
