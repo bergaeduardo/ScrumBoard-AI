@@ -1,0 +1,26 @@
+id: SCRUM-021
+title: "Prometheus /metrics endpoint in FastAPI and structured JSON logging across api and mcp-server"
+type: feat
+phase: 3
+estimate: S
+assignee: "@dev"
+depends_on: [SCRUM-018]
+files_touched:
+  - api/app/http/routes/metrics.py
+  - api/app/main.py
+  - api/app/adapters/logging.py
+  - mcp-server/metrics.py
+  - api/tests/test_metrics.py
+acceptance_criteria:
+  - desc: "GET /metrics returns Content-Type: text/plain; version=0.0.4 with ticket_transitions_total counter"
+    runner: pytest
+    target: "api/tests/test_metrics.py::test_metrics_endpoint_returns_prometheus_format"
+  - desc: "ticket_transitions_total increments by 1 on each POST /tickets/{id}/transition call"
+    runner: pytest
+    target: "api/tests/test_metrics.py::test_transition_counter_increments"
+  - desc: "FastAPI request logs are JSON with fields: method, path, status_code, duration_ms"
+    runner: pytest
+    target: "api/tests/test_metrics.py::test_structured_log_format"
+  - desc: "mcp-server exposes mcp_tool_calls_total counter per tool name"
+    runner: pytest
+    target: "api/tests/test_metrics.py::test_mcp_tool_calls_counter"

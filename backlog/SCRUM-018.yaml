@@ -1,0 +1,26 @@
+id: SCRUM-018
+title: "FastMCP server with tools: list_tickets, claim, submit_review, complete, reject, list_boards"
+type: feat
+phase: 3
+estimate: M
+assignee: "@dev"
+depends_on: [SCRUM-012]
+files_touched:
+  - mcp-server/server.py
+  - mcp-server/tools/tickets.py
+  - mcp-server/tools/boards.py
+  - mcp-server/pyproject.toml
+  - mcp-server/tests/test_mcp_tools.py
+acceptance_criteria:
+  - desc: "MCP server starts without error and lists 6 tools via tools/list"
+    runner: pytest
+    target: "mcp-server/tests/test_mcp_tools.py::test_server_starts_and_lists_tools"
+  - desc: "list_tickets tool returns all tickets for a board filtered by status"
+    runner: pytest
+    target: "mcp-server/tests/test_mcp_tools.py::test_list_tickets_filtered_by_status"
+  - desc: "claim_ticket tool sends POST /tickets/{id}/claim and returns updated ticket JSON"
+    runner: pytest
+    target: "mcp-server/tests/test_mcp_tools.py::test_claim_ticket_calls_api"
+  - desc: "complete_ticket tool is rejected with 403 when actor_id == assignee_id (review gate)"
+    runner: pytest
+    target: "mcp-server/tests/test_mcp_tools.py::test_complete_blocked_by_review_gate"

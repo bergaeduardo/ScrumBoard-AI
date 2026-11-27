@@ -1,0 +1,26 @@
+id: SCRUM-022
+title: "Nginx reverse proxy with TLS termination and docker-compose.prod.yml override"
+type: feat
+phase: 3
+estimate: M
+assignee: "@dev"
+depends_on: [SCRUM-020, SCRUM-021]
+files_touched:
+  - nginx/nginx.conf
+  - nginx/Dockerfile
+  - docker-compose.prod.yml
+  - scripts/gen_selfsigned_cert.sh
+  - api/tests/test_production_stack.py
+acceptance_criteria:
+  - desc: "nginx.conf proxies /api/ to FastAPI on port 8000 and / to Next.js on port 3000"
+    runner: pytest
+    target: "api/tests/test_production_stack.py::test_nginx_proxies_api_and_frontend"
+  - desc: "docker-compose.prod.yml overrides image tags (no build:) and sets restart: unless-stopped on all services"
+    runner: pytest
+    target: "api/tests/test_production_stack.py::test_prod_compose_uses_images_not_build"
+  - desc: "gen_selfsigned_cert.sh generates a self-signed cert valid for 365 days without prompts"
+    runner: pytest
+    target: "api/tests/test_production_stack.py::test_gen_cert_script_produces_valid_cert"
+  - desc: "docker compose -f docker-compose.yml -f docker-compose.prod.yml config exits 0 (valid override)"
+    runner: pytest
+    target: "api/tests/test_production_stack.py::test_compose_override_validates"

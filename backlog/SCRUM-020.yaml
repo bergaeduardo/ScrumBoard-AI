@@ -1,0 +1,26 @@
+id: SCRUM-020
+title: "MCP server stdio transport, Dockerfile, docker-compose service, and CI smoke test"
+type: feat
+phase: 3
+estimate: S
+assignee: "@dev"
+depends_on: [SCRUM-019]
+files_touched:
+  - mcp-server/Dockerfile
+  - mcp-server/transport.py
+  - docker-compose.yml
+  - .github/workflows/ci.yml
+  - mcp-server/tests/test_mcp_transport.py
+acceptance_criteria:
+  - desc: "stdio transport reads a JSON-RPC initialize request from stdin and writes a valid response to stdout"
+    runner: pytest
+    target: "mcp-server/tests/test_mcp_transport.py::test_stdio_initialize_roundtrip"
+  - desc: "mcp-server Docker image builds without error (docker build exits 0)"
+    runner: pytest
+    target: "mcp-server/tests/test_mcp_transport.py::test_dockerfile_builds"
+  - desc: "docker-compose.yml includes mcp-server service with correct depends_on (api) and AGENT_TOKEN env ref"
+    runner: pytest
+    target: "mcp-server/tests/test_mcp_transport.py::test_docker_compose_includes_mcp_service"
+  - desc: "CI workflow includes mcp-server-smoke job that runs pytest on mcp-server/tests/"
+    runner: pytest
+    target: "mcp-server/tests/test_mcp_transport.py::test_ci_includes_mcp_smoke_job"

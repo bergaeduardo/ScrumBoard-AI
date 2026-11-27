@@ -1,0 +1,24 @@
+id: SCRUM-019
+title: "Agent Bearer token auth in MCP server and pgvector semantic duplicate detection tool"
+type: feat
+phase: 3
+estimate: M
+assignee: "@dev"
+depends_on: [SCRUM-018]
+files_touched:
+  - mcp-server/auth.py
+  - mcp-server/tools/duplicates.py
+  - mcp-server/tests/test_mcp_auth.py
+acceptance_criteria:
+  - desc: "MCP server reads AGENT_TOKEN env var and passes it as Bearer header to all API calls"
+    runner: pytest
+    target: "mcp-server/tests/test_mcp_auth.py::test_agent_token_forwarded_as_bearer"
+  - desc: "MCP tool call without valid token returns a structured MCP error response (not a crash)"
+    runner: pytest
+    target: "mcp-server/tests/test_mcp_auth.py::test_missing_token_returns_mcp_error"
+  - desc: "find_duplicates tool embeds the input title via pgvector and returns top-3 similar tickets with cosine similarity"
+    runner: pytest
+    target: "mcp-server/tests/test_mcp_auth.py::test_find_duplicates_returns_top3"
+  - desc: "find_duplicates with no similar tickets (similarity < 0.85) returns an empty list"
+    runner: pytest
+    target: "mcp-server/tests/test_mcp_auth.py::test_find_duplicates_empty_below_threshold"
