@@ -99,6 +99,29 @@ class TicketDependency(Base):
     depends_on_id = Column(String(30), primary_key=True)
 
 
+class Webhook(Base):
+    __tablename__ = "webhooks"
+
+    id = Column(Integer, primary_key=True)
+    url = Column(String(500), nullable=False)
+    secret = Column(String(255), nullable=False)
+    event_filter = Column(String(50), nullable=False, default="ticket.transitioned")
+    created_at = Column(DateTime(timezone=True), default=datetime.utcnow)
+
+
+class WebhookDelivery(Base):
+    __tablename__ = "webhook_deliveries"
+
+    id = Column(Integer, primary_key=True)
+    webhook_id = Column(Integer, nullable=False)
+    event_type = Column(String(50), nullable=False)
+    payload = Column(JSON, nullable=False)
+    status = Column(String(20), nullable=False, default="pending")
+    attempt_count = Column(Integer, default=0)
+    last_error = Column(Text)
+    created_at = Column(DateTime(timezone=True), default=datetime.utcnow)
+
+
 class Comment(Base):
     __tablename__ = "comments"
 
