@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.db import get_db
 from app.http.middleware.auth import require_auth
-from app.usecases.sprints import create_sprint, get_sprint_metrics
+from app.usecases.sprints import create_sprint, get_sprint_metrics, get_sprint_summary
 
 router = APIRouter()
 
@@ -35,6 +35,18 @@ async def create_sprint_endpoint(
         "capacity_points": sprint.capacity_points,
         "created_at": sprint.created_at,
     }
+
+
+@router.get("/sprints/{sprint_id}/summary")
+async def get_sprint_summary_endpoint(
+    sprint_id: int,
+    db: AsyncSession = Depends(get_db),
+    agent=Depends(require_auth),
+):
+    summary = await get_sprint_summary(db, sprint_id)
+    if summary is None:
+        raise HTTPException(status_code=404, detail="Sprint not found")
+    return summary
 
 
 @router.get("/boards/{board_id}/sprints/{sprint_id}")
