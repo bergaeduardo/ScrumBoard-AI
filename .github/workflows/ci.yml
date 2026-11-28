@@ -67,6 +67,21 @@ jobs:
             python scripts/validate_yaml.py "$f"
           done
 
+  mcp-server-smoke:
+    name: mcp-server-smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install mcp-server dependencies
+        working-directory: mcp-server
+        run: pip install -e .
+      - name: Run mcp-server tests
+        working-directory: mcp-server
+        run: python -m pytest tests/ -v
+
   docker-build:
     name: docker-build
     runs-on: ubuntu-latest
