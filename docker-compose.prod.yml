@@ -1,0 +1,32 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  api:
+    image: scrumboard-ai/api:latest
+    restart: unless-stopped
+
+  frontend:
+    image: scrumboard-ai/frontend:latest
+    restart: unless-stopped
+
+  mcp-server:
+    image: scrumboard-ai/mcp-server:latest
+    restart: unless-stopped
+
+  nginx:
+    image: scrumboard-ai/nginx:latest
+    restart: unless-stopped
+    depends_on:
+      - api
+      - frontend
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/certs:/etc/nginx/certs:ro
