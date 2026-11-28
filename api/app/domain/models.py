@@ -1,6 +1,7 @@
 from datetime import datetime
 from sqlalchemy import Boolean, Column, Date, DateTime, Integer, JSON, Numeric, String, Text
 from sqlalchemy.orm import DeclarativeBase
+from pgvector.sqlalchemy import Vector
 
 
 class Base(DeclarativeBase):
@@ -49,6 +50,7 @@ class Sprint(Base):
     status = Column(String(20), default="planned")
     capacity_points = Column(Integer)
     budget_usd = Column(Numeric(10, 4))
+    goal_embedding = Column(Vector(1536), nullable=True)
     created_at = Column(DateTime(timezone=True), default=datetime.utcnow)
 
 
@@ -70,7 +72,7 @@ class Ticket(Base):
     acpx_session_id = Column(String(100))
     rework_count = Column(Integer, default=0)
     token_cost_usd = Column(Numeric(10, 4))
-    # embedding (vector) skipped — pgvector dependency not yet added
+    embedding = Column(Vector(1536), nullable=True)
     created_at = Column(DateTime(timezone=True), default=datetime.utcnow)
 
 
