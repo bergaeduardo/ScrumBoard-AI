@@ -62,5 +62,15 @@ services:
       retries: 5
       start_period: 30s
 
+  mcp-server:
+    build:
+      context: ./mcp-server
+    environment:
+      AGENT_TOKEN: ${AGENT_TOKEN:-}
+      API_BASE_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+
 volumes:
   postgres_data:
