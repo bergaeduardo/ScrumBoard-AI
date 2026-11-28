@@ -69,3 +69,38 @@ async def reject_ticket(ticket_id: str, actor_id: int, comment: str) -> dict:
         )
         r.raise_for_status()
         return r.json()
+
+
+async def create_ticket(
+    ticket_id: str,
+    ticket_type: str,
+    title: str,
+    sprint_id: int | None = None,
+    body: str | None = None,
+    estimate: str | None = None,
+) -> dict:
+    payload: dict = {"id": ticket_id, "type": ticket_type, "title": title}
+    if sprint_id is not None:
+        payload["sprint_id"] = sprint_id
+    if body is not None:
+        payload["body"] = body
+    if estimate is not None:
+        payload["estimate"] = estimate
+    async with _make_client() as client:
+        r = await client.post("/tickets", json=payload)
+        r.raise_for_status()
+        return r.json()
+
+
+async def update_ticket_status(ticket_id: str, status: str, idempotency_key: str | None = None) -> dict:
+    headers: dict = {}
+    if idempotency_key:
+        headers["Idempotency-Key"] = idempotency_key
+    async with _make_client() as client:
+        r = await client.post(
+            f"/tickets/{ticket_id}/transition",
+            json={"status": status},
+            headers=headers,
+        )
+        r.raise_for_status()
+        return r.json()

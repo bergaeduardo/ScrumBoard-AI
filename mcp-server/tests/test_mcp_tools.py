@@ -9,15 +9,15 @@ async def test_server_starts_and_lists_tools():
 
     tools = await mcp.list_tools()
     tool_names = {t.name for t in tools}
-    assert len(tools) == 6
-    assert tool_names == {
+    assert len(tools) == 9
+    assert {
         "list_boards",
         "list_tickets",
         "claim_ticket",
         "submit_review_ticket",
         "complete_ticket",
         "reject_ticket",
-    }
+    }.issubset(tool_names)
 
 
 @pytest.mark.asyncio

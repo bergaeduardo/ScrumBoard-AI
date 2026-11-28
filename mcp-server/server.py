@@ -1,11 +1,14 @@
 from fastmcp import FastMCP
 from tools.boards import list_boards as _list_boards
+from tools.sprints import get_sprint_summary as _get_sprint_summary
 from tools.tickets import (
     list_tickets as _list_tickets,
     claim_ticket as _claim_ticket,
     submit_review_ticket as _submit_review_ticket,
     complete_ticket as _complete_ticket,
     reject_ticket as _reject_ticket,
+    create_ticket as _create_ticket,
+    update_ticket_status as _update_ticket_status,
 )
 
 mcp = FastMCP("ScrumBoard-AI")
@@ -39,6 +42,28 @@ async def complete_ticket(ticket_id: str, actor_id: int) -> dict:
 @mcp.tool()
 async def reject_ticket(ticket_id: str, actor_id: int, comment: str) -> dict:
     return await _reject_ticket(ticket_id, actor_id, comment)
+
+
+@mcp.tool()
+async def create_ticket(
+    ticket_id: str,
+    ticket_type: str,
+    title: str,
+    sprint_id: int | None = None,
+    body: str | None = None,
+    estimate: str | None = None,
+) -> dict:
+    return await _create_ticket(ticket_id, ticket_type, title, sprint_id, body, estimate)
+
+
+@mcp.tool()
+async def update_ticket_status(ticket_id: str, status: str, idempotency_key: str | None = None) -> dict:
+    return await _update_ticket_status(ticket_id, status, idempotency_key)
+
+
+@mcp.tool()
+async def get_sprint_summary(sprint_id: int) -> dict:
+    return await _get_sprint_summary(sprint_id)
 
 
 if __name__ == "__main__":

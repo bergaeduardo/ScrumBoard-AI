@@ -39,6 +39,36 @@ async def create_sprint(
     return sprint
 
 
+async def get_sprint_summary(db: AsyncSession, sprint_id: int) -> dict | None:
+    result = await db.execute(select(Sprint).where(Sprint.id == sprint_id))
+    sprint = result.scalar_one_or_none()
+    if sprint is None:
+        return None
+
+    counts: dict[str, int] = {}
+    for status in ("todo", "in_progress", "in_review", "done", "blocked"):
+        cnt_result = await db.execute(
+            select(func.count()).where(
+                Ticket.sprint_id == sprint_id,
+                Ticket.status == status,
+            )
+        )
+        counts[status] = cnt_result.scalar() or 0
+
+    total = sum(counts.values())
+    return {
+        "sprint_id": sprint.id,
+        "goal": sprint.goal,
+        "status": sprint.status,
+        "total": total,
+        "done": counts["done"],
+        "in_progress": counts["in_progress"],
+        "in_review": counts["in_review"],
+        "todo": counts["todo"],
+        "blocked": counts["blocked"],
+    }
+
+
 async def get_sprint_metrics(db: AsyncSession, sprint_id: int) -> dict | None:
     result = await db.execute(select(Sprint).where(Sprint.id == sprint_id))
     sprint = result.scalar_one_or_none()
