@@ -6,6 +6,7 @@ from app.adapters.logging import RequestLoggingMiddleware
 from app.http.routes.agents import router as agents_router
 from app.http.routes.boards import router as boards_router
 from app.http.routes.metrics import router as metrics_router
+from app.http.routes.sprint_planner import router as sprint_planner_router
 from app.http.routes.sprints import router as sprints_router
 from app.http.routes.stream import router as stream_router
 from app.http.routes.tickets import router as tickets_router
@@ -29,6 +30,7 @@ async def _count_transitions(request: Request, call_next):
 app.include_router(agents_router)
 app.include_router(boards_router)
 app.include_router(metrics_router)
+app.include_router(sprint_planner_router)
 app.include_router(sprints_router)
 app.include_router(stream_router)
 app.include_router(tickets_router)
