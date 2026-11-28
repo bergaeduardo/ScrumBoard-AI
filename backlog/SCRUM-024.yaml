@@ -1,0 +1,26 @@
+id: SCRUM-024
+title: "Webhook system: outbound event delivery on ticket transitions"
+type: feat
+phase: 4
+estimate: L
+assignee: "@dev"
+depends_on: [SCRUM-023]
+files_touched:
+  - api/app/models/webhook.py
+  - api/app/http/routes/webhooks.py
+  - api/app/services/webhook_dispatcher.py
+  - api/alembic/versions/0004_add_webhooks.py
+  - api/tests/test_webhooks.py
+acceptance_criteria:
+  - desc: "POST /webhooks registers a webhook with url, secret and event filter (ticket.transitioned)"
+    runner: pytest
+    target: "api/tests/test_webhooks.py::test_register_webhook"
+  - desc: "On ticket transition, dispatcher sends HMAC-SHA256-signed POST to registered webhook URLs"
+    runner: pytest
+    target: "api/tests/test_webhooks.py::test_dispatch_on_transition"
+  - desc: "Failed delivery is retried up to 3 times with exponential backoff via Redis background task"
+    runner: pytest
+    target: "api/tests/test_webhooks.py::test_retry_on_failure"
+  - desc: "GET /webhooks/{id}/deliveries returns delivery history (status, attempt_count, last_error)"
+    runner: pytest
+    target: "api/tests/test_webhooks.py::test_delivery_history"

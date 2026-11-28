@@ -1,0 +1,25 @@
+id: SCRUM-027
+title: "MCP new tools: create_ticket, update_ticket_status, get_sprint_summary"
+type: feat
+phase: 4
+estimate: M
+assignee: "@dev"
+depends_on: [SCRUM-018, SCRUM-025]
+files_touched:
+  - mcp-server/tools/tickets.py
+  - mcp-server/tools/sprints.py
+  - mcp-server/server.py
+  - mcp-server/tests/test_new_tools.py
+acceptance_criteria:
+  - desc: "create_ticket tool POSTs to /tickets and returns the new ticket dict (id, title, status)"
+    runner: pytest
+    target: "mcp-server/tests/test_new_tools.py::test_create_ticket_tool"
+  - desc: "update_ticket_status tool POSTs to /tickets/{id}/transition with idempotency key and returns updated ticket"
+    runner: pytest
+    target: "mcp-server/tests/test_new_tools.py::test_update_ticket_status_tool"
+  - desc: "get_sprint_summary tool GETs /sprints/{id}/summary and returns total, done, in_progress counts"
+    runner: pytest
+    target: "mcp-server/tests/test_new_tools.py::test_get_sprint_summary_tool"
+  - desc: "All 3 new tools are registered and visible in list_tools response"
+    runner: pytest
+    target: "mcp-server/tests/test_new_tools.py::test_new_tools_registered"

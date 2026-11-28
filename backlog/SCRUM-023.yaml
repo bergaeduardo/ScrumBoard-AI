@@ -1,0 +1,23 @@
+id: SCRUM-023
+title: "GitHub Actions CI pipeline: lint, test, build on push"
+type: chore
+phase: 4
+estimate: M
+assignee: "@dev"
+depends_on: []
+files_touched:
+  - .github/workflows/ci.yml
+  - .github/workflows/docker-build.yml
+acceptance_criteria:
+  - desc: "ci.yml runs api pytest suite on every push to main and feature/* branches"
+    runner: static
+    target: ".github/workflows/ci.yml must include job 'test-api' that runs pytest in api/"
+  - desc: "ci.yml runs frontend lint + type-check (next build --dry-run or tsc --noEmit)"
+    runner: static
+    target: ".github/workflows/ci.yml must include job 'test-frontend'"
+  - desc: "docker-build.yml builds api, frontend and mcp-server images on push to main"
+    runner: static
+    target: ".github/workflows/docker-build.yml must define three build jobs"
+  - desc: "Both workflows are valid YAML parseable by PyYAML"
+    runner: pytest
+    target: "api/tests/test_ci_workflows.py::test_workflows_are_valid_yaml"

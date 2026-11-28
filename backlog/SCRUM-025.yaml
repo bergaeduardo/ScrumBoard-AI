@@ -1,0 +1,24 @@
+id: SCRUM-025
+title: "AI sprint planner: pgvector-based ticket similarity and priority scoring"
+type: feat
+phase: 4
+estimate: L
+assignee: "@dev"
+depends_on: [SCRUM-019]
+files_touched:
+  - api/app/services/sprint_planner.py
+  - api/app/http/routes/sprint_planner.py
+  - api/tests/test_sprint_planner.py
+acceptance_criteria:
+  - desc: "POST /sprints/{id}/suggest-tickets returns top-N unassigned tickets ranked by embedding similarity to sprint goal"
+    runner: pytest
+    target: "api/tests/test_sprint_planner.py::test_suggest_tickets_ranked_by_similarity"
+  - desc: "Each suggestion includes ticket_id, title, similarity_score (0-1) and estimated_points"
+    runner: pytest
+    target: "api/tests/test_sprint_planner.py::test_suggestion_schema"
+  - desc: "POST /tickets/find-related returns tickets with cosine_similarity >= 0.80 to a given ticket_id"
+    runner: pytest
+    target: "api/tests/test_sprint_planner.py::test_find_related_tickets"
+  - desc: "Endpoint returns 404 when sprint_id does not exist"
+    runner: pytest
+    target: "api/tests/test_sprint_planner.py::test_suggest_tickets_sprint_not_found"

@@ -1,0 +1,26 @@
+id: SCRUM-026
+title: "Grafana dashboard: board metrics and MCP tool call rates"
+type: chore
+phase: 4
+estimate: M
+assignee: "@dev"
+depends_on: [SCRUM-021, SCRUM-023]
+files_touched:
+  - monitoring/prometheus.yml
+  - monitoring/grafana/provisioning/datasources/prometheus.yml
+  - monitoring/grafana/dashboards/scrumboard.json
+  - docker-compose.monitoring.yml
+  - api/tests/test_monitoring_stack.py
+acceptance_criteria:
+  - desc: "docker-compose.monitoring.yml adds prometheus and grafana services scraping :8000/metrics and mcp-server metrics"
+    runner: pytest
+    target: "api/tests/test_monitoring_stack.py::test_monitoring_compose_has_prometheus_and_grafana"
+  - desc: "prometheus.yml scrape config targets api:8000 and mcp-server:8001"
+    runner: pytest
+    target: "api/tests/test_monitoring_stack.py::test_prometheus_scrape_targets"
+  - desc: "Grafana dashboard JSON defines panels for ticket_transitions_total and mcp_tool_calls_total"
+    runner: pytest
+    target: "api/tests/test_monitoring_stack.py::test_grafana_dashboard_panels"
+  - desc: "docker compose -f docker-compose.yml -f docker-compose.monitoring.yml config exits 0"
+    runner: pytest
+    target: "api/tests/test_monitoring_stack.py::test_monitoring_compose_validates"
