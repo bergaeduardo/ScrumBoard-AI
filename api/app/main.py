@@ -10,6 +10,7 @@ from app.http.routes.sprint_planner import router as sprint_planner_router
 from app.http.routes.sprints import router as sprints_router
 from app.http.routes.stream import router as stream_router
 from app.http.routes.tickets import router as tickets_router
+from app.http.routes.webhooks import router as webhooks_router
 
 app = FastAPI(title="ScrumBoard-AI API", version="0.1.0")
 
@@ -34,6 +35,7 @@ app.include_router(sprint_planner_router)
 app.include_router(sprints_router)
 app.include_router(stream_router)
 app.include_router(tickets_router)
+app.include_router(webhooks_router)
 
 
 @app.get("/health")

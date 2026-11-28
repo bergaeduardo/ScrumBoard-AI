@@ -6,6 +6,7 @@ from app.domain.collision import CollisionDetector
 from app.domain.models import Event, Ticket
 from app.domain.rules import reject_rule, review_gate
 from app.domain.state_machine import DomainError, StateMachine, TicketStatus
+from app.usecases import webhook_dispatcher
 
 
 async def _get_ticket_or_404(db: AsyncSession, ticket_id: str) -> Ticket:
@@ -51,7 +52,11 @@ async def transition_ticket(db: AsyncSession, ticket_id: str, new_status_str: st
         raise ValueError(f"Invalid status: {new_status_str}")
     StateMachine().transition(ticket, new_status, actor_id)
     await _write_event(db, "ticket.transitioned", actor_id, ticket_id, {"new_status": new_status_str})
-    await db.commit()
+    await webhook_dispatcher.dispatch(
+        db,
+        "ticket.transitioned",
+        {"ticket_id": ticket_id, "new_status": new_status_str, "actor_id": actor_id},
+    )
     await db.refresh(ticket)
     return ticket
 
