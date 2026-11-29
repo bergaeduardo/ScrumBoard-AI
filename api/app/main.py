@@ -3,6 +3,7 @@ import re
 from fastapi import FastAPI, Request
 
 from app.adapters.logging import RequestLoggingMiddleware
+from app.http.middleware.rate_limit import RateLimitMiddleware
 from app.http.routes.agents import router as agents_router
 from app.http.routes.boards import router as boards_router
 from app.http.routes.metrics import router as metrics_router
@@ -15,6 +16,7 @@ from app.http.routes.webhooks import router as webhooks_router
 app = FastAPI(title="ScrumBoard-AI API", version="0.1.0")
 
 app.add_middleware(RequestLoggingMiddleware)
+app.add_middleware(RateLimitMiddleware)
 
 _TRANSITION_RE = re.compile(r"^/tickets/[^/]+/transition$")
 
