@@ -6,7 +6,7 @@
 | SCRUM-029 | complete | @dev   | feat/SCRUM-029-agent-performance-tracking | 6812bdd    | 0            | COMPLETE   |
 | SCRUM-030 | complete | @dev   | feat/SCRUM-030-rate-limiting              | 15c5d4c    | 0            | COMPLETE   |
 | SCRUM-031 | complete | @dev   | feat/SCRUM-031-audit-log                  | 1d43758    | 0            | COMPLETE   |
-| SCRUM-032 | todo   | @dev     | feat/SCRUM-032-sprint-report-generator    | —          | 0            | —          |
+| SCRUM-032 | complete | @dev   | feat/SCRUM-032-sprint-report-generator    | a37bcdd    | 0            | COMPLETE   |
 
 ## Sprint 5 Goal
 
