@@ -122,6 +122,16 @@ class WebhookDelivery(Base):
     created_at = Column(DateTime(timezone=True), default=datetime.utcnow)
 
 
+class GithubEvent(Base):
+    __tablename__ = "github_events"
+
+    id = Column(Integer, primary_key=True)
+    delivery_id = Column(String(100), unique=True, nullable=False)
+    event_type = Column(String(50), nullable=False)
+    payload = Column(JSON, nullable=False)
+    received_at = Column(DateTime(timezone=True), default=datetime.utcnow)
+
+
 class AuditEntry(Base):
     __tablename__ = "audit_entries"
 
