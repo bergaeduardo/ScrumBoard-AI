@@ -5,7 +5,7 @@
 | SCRUM-028 | complete | @dev   | feat/SCRUM-028-semantic-ticket-search     | 1e28a06    | 0            | COMPLETE   |
 | SCRUM-029 | complete | @dev   | feat/SCRUM-029-agent-performance-tracking | 6812bdd    | 0            | COMPLETE   |
 | SCRUM-030 | complete | @dev   | feat/SCRUM-030-rate-limiting              | 15c5d4c    | 0            | COMPLETE   |
-| SCRUM-031 | todo   | @dev     | feat/SCRUM-031-audit-log                  | —          | 0            | —          |
+| SCRUM-031 | complete | @dev   | feat/SCRUM-031-audit-log                  | 1d43758    | 0            | COMPLETE   |
 | SCRUM-032 | todo   | @dev     | feat/SCRUM-032-sprint-report-generator    | —          | 0            | —          |
 
 ## Sprint 5 Goal
