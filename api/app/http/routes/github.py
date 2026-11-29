@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.db import get_db
 from app.domain.models import GithubEvent
+from app.usecases import github_linker
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -48,4 +49,10 @@ async def receive_github_webhook(
     await db.commit()
 
     logger.info("GitHub event received: %s delivery=%s", event_type, delivery_id)
+
+    if event_type == "pull_request":
+        await github_linker.handle_pull_request(db, payload)
+    elif event_type == "push":
+        await github_linker.handle_push(db, payload)
+
     return {"status": "accepted"}
