@@ -122,6 +122,18 @@ class WebhookDelivery(Base):
     created_at = Column(DateTime(timezone=True), default=datetime.utcnow)
 
 
+class AuditEntry(Base):
+    __tablename__ = "audit_entries"
+
+    id = Column(Integer, primary_key=True)
+    actor_id = Column(Integer, nullable=False)
+    resource_type = Column(String(30), nullable=False)
+    resource_id = Column(String(50), nullable=False)
+    action = Column(String(50), nullable=False)
+    payload = Column(JSON, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=datetime.utcnow)
+
+
 class AgentAction(Base):
     __tablename__ = "agent_actions"
 

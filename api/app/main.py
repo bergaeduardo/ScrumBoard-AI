@@ -5,6 +5,7 @@ from fastapi import FastAPI, Request
 from app.adapters.logging import RequestLoggingMiddleware
 from app.http.middleware.rate_limit import RateLimitMiddleware
 from app.http.routes.agents import router as agents_router
+from app.http.routes.audit import router as audit_router
 from app.http.routes.boards import router as boards_router
 from app.http.routes.metrics import router as metrics_router
 from app.http.routes.sprint_planner import router as sprint_planner_router
@@ -31,6 +32,7 @@ async def _count_transitions(request: Request, call_next):
 
 
 app.include_router(agents_router)
+app.include_router(audit_router)
 app.include_router(boards_router)
 app.include_router(metrics_router)
 app.include_router(sprint_planner_router)
