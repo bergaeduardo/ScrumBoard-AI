@@ -1,0 +1,25 @@
+id: SCRUM-032
+title: "AI sprint retrospective report generator: velocity, rework rate, and narrative via Claude API"
+type: feat
+phase: 5
+estimate: L
+assignee: "@dev"
+depends_on: [SCRUM-025, SCRUM-029]
+files_touched:
+  - api/app/usecases/sprint_report.py
+  - api/app/http/routes/sprints.py
+  - api/tests/test_sprint_report.py
+  - mcp-server/tools/sprints.py
+acceptance_criteria:
+  - desc: "POST /sprints/{id}/report returns {velocity_points, rework_rate, top_blockers, ai_narrative} (Claude API mocked in tests)"
+    runner: pytest
+    target: "api/tests/test_sprint_report.py::test_report_schema"
+  - desc: "velocity_points equals sum of estimate_points for completed tickets in the sprint"
+    runner: pytest
+    target: "api/tests/test_sprint_report.py::test_report_velocity_calculation"
+  - desc: "POST /sprints/{id}/report returns 404 when sprint_id does not exist"
+    runner: pytest
+    target: "api/tests/test_sprint_report.py::test_report_sprint_not_found"
+  - desc: "MCP tool generate_sprint_report(sprint_id) wraps POST /sprints/{id}/report and returns formatted narrative"
+    runner: pytest
+    target: "api/tests/test_sprint_report.py::test_mcp_generate_sprint_report_tool"

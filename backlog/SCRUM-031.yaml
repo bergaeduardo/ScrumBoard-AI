@@ -1,0 +1,26 @@
+id: SCRUM-031
+title: "Immutable audit log for ticket and sprint mutations with paginated query endpoint"
+type: feat
+phase: 5
+estimate: M
+assignee: "@dev"
+depends_on: [SCRUM-009]
+files_touched:
+  - api/app/domain/models.py
+  - api/alembic/versions/0005_add_audit_log.py
+  - api/app/usecases/audit.py
+  - api/app/http/routes/audit.py
+  - api/tests/test_audit.py
+acceptance_criteria:
+  - desc: "Every ticket status transition writes an AuditEntry with actor_id, resource_type, resource_id, action, payload (JSON), created_at"
+    runner: pytest
+    target: "api/tests/test_audit.py::test_ticket_transition_writes_audit_entry"
+  - desc: "GET /audit?resource_type=ticket&resource_id={id} returns paginated list of entries for that resource"
+    runner: pytest
+    target: "api/tests/test_audit.py::test_query_audit_by_resource"
+  - desc: "GET /audit with unknown resource_id returns 200 with empty items list (not 404)"
+    runner: pytest
+    target: "api/tests/test_audit.py::test_audit_empty_result_ok"
+  - desc: "No PUT or DELETE endpoint exists for audit entries (immutability enforced at router level)"
+    runner: pytest
+    target: "api/tests/test_audit.py::test_audit_entries_are_immutable"

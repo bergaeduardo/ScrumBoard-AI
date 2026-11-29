@@ -1,0 +1,27 @@
+id: SCRUM-029
+title: "Agent performance tracking: action log, velocity stats, and MCP tool"
+type: feat
+phase: 5
+estimate: M
+assignee: "@dev"
+depends_on: [SCRUM-006]
+files_touched:
+  - api/app/domain/models.py
+  - api/alembic/versions/0004_add_agent_actions.py
+  - api/app/usecases/agent_stats.py
+  - api/app/http/routes/agents.py
+  - api/tests/test_agent_perf.py
+  - mcp-server/tools/agents.py
+acceptance_criteria:
+  - desc: "Every ticket claim, complete, and reject transition writes an AgentAction row with agent_id, action, ticket_id, occurred_at"
+    runner: pytest
+    target: "api/tests/test_agent_perf.py::test_state_transitions_write_agent_actions"
+  - desc: "GET /agents/{id}/stats returns {claimed, completed, rejected, avg_seconds_to_complete}"
+    runner: pytest
+    target: "api/tests/test_agent_perf.py::test_get_agent_stats_schema"
+  - desc: "GET /agents/{id}/stats returns 404 when agent_id does not exist"
+    runner: pytest
+    target: "api/tests/test_agent_perf.py::test_get_agent_stats_not_found"
+  - desc: "MCP tool get_agent_stats(agent_id) returns the same metrics as the HTTP endpoint"
+    runner: pytest
+    target: "api/tests/test_agent_perf.py::test_mcp_get_agent_stats_tool"

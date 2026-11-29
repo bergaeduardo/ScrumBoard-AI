@@ -1,0 +1,24 @@
+id: SCRUM-030
+title: "Per-token rate limiting with Redis sliding window (60 req/min)"
+type: chore
+phase: 5
+estimate: S
+assignee: "@dev"
+depends_on: [SCRUM-006]
+files_touched:
+  - api/app/http/middleware/rate_limit.py
+  - api/app/http/app.py
+  - api/tests/test_rate_limit.py
+acceptance_criteria:
+  - desc: "60th request within a 60-second window succeeds (200); 61st returns HTTP 429 with Retry-After header"
+    runner: pytest
+    target: "api/tests/test_rate_limit.py::test_rate_limit_exceeded_returns_429"
+  - desc: "Two different Bearer tokens have independent counters — one exhausted does not block the other"
+    runner: pytest
+    target: "api/tests/test_rate_limit.py::test_rate_limit_independent_per_token"
+  - desc: "When Redis is unavailable the middleware fails open: request proceeds normally (no 503)"
+    runner: pytest
+    target: "api/tests/test_rate_limit.py::test_rate_limit_redis_unavailable_fails_open"
+  - desc: "Unauthenticated requests (no token) are not rate-limited by this middleware"
+    runner: pytest
+    target: "api/tests/test_rate_limit.py::test_rate_limit_skipped_for_unauthenticated"

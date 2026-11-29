@@ -1,0 +1,25 @@
+id: SCRUM-028
+title: "Semantic ticket search: pgvector full-text + cosine similarity endpoint and MCP tool"
+type: feat
+phase: 5
+estimate: M
+assignee: "@dev"
+depends_on: [SCRUM-025]
+files_touched:
+  - api/app/usecases/ticket_search.py
+  - api/app/http/routes/tickets.py
+  - api/tests/test_ticket_search.py
+  - mcp-server/tools/tickets.py
+acceptance_criteria:
+  - desc: "POST /tickets/search with {query, top_n} returns tickets sorted descending by cosine similarity to query embedding"
+    runner: pytest
+    target: "api/tests/test_ticket_search.py::test_search_returns_ranked_results"
+  - desc: "Each result includes ticket_id, title, status, similarity_score (float 0-1)"
+    runner: pytest
+    target: "api/tests/test_ticket_search.py::test_search_result_schema"
+  - desc: "POST /tickets/search with empty query string returns HTTP 422"
+    runner: pytest
+    target: "api/tests/test_ticket_search.py::test_search_empty_query_rejected"
+  - desc: "MCP tool search_tickets(query, top_n=5) wraps POST /tickets/search and returns formatted list"
+    runner: pytest
+    target: "api/tests/test_ticket_search.py::test_mcp_search_tickets_tool"
