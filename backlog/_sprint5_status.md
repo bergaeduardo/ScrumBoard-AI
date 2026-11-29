@@ -4,7 +4,7 @@
 |-----------|--------|----------|-------------------------------------------|------------|--------------|------------|
 | SCRUM-028 | todo   | @dev     | feat/SCRUM-028-semantic-ticket-search     | —          | 0            | —          |
 | SCRUM-029 | todo   | @dev     | feat/SCRUM-029-agent-performance-tracking | —          | 0            | —          |
-| SCRUM-030 | todo   | @dev     | feat/SCRUM-030-rate-limiting              | —          | 0            | —          |
+| SCRUM-030 | complete | @dev   | feat/SCRUM-030-rate-limiting              | 15c5d4c    | 0            | COMPLETE   |
 | SCRUM-031 | todo   | @dev     | feat/SCRUM-031-audit-log                  | —          | 0            | —          |
 | SCRUM-032 | todo   | @dev     | feat/SCRUM-032-sprint-report-generator    | —          | 0            | —          |
 
