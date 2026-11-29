@@ -92,6 +92,13 @@ async def create_ticket(
         return r.json()
 
 
+async def search_tickets(query: str, top_n: int = 5) -> list[dict]:
+    async with _make_client() as client:
+        r = await client.post("/tickets/search", json={"query": query, "top_n": top_n})
+        r.raise_for_status()
+        return r.json()["results"]
+
+
 async def update_ticket_status(ticket_id: str, status: str, idempotency_key: str | None = None) -> dict:
     headers: dict = {}
     if idempotency_key:

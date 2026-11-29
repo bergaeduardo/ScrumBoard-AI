@@ -9,6 +9,7 @@ from tools.tickets import (
     reject_ticket as _reject_ticket,
     create_ticket as _create_ticket,
     update_ticket_status as _update_ticket_status,
+    search_tickets as _search_tickets,
 )
 
 mcp = FastMCP("ScrumBoard-AI")
@@ -59,6 +60,11 @@ async def create_ticket(
 @mcp.tool()
 async def update_ticket_status(ticket_id: str, status: str, idempotency_key: str | None = None) -> dict:
     return await _update_ticket_status(ticket_id, status, idempotency_key)
+
+
+@mcp.tool()
+async def search_tickets(query: str, top_n: int = 5) -> list[dict]:
+    return await _search_tickets(query, top_n)
 
 
 @mcp.tool()

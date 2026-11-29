@@ -7,6 +7,7 @@ from app.adapters.db import get_db
 from app.domain.models import AcceptanceCriterion, Comment, Event
 from app.domain.state_machine import DomainError
 from app.http.middleware.auth import require_auth
+from app.usecases import ticket_search as ticket_search_svc
 from app.usecases import tickets as svc
 
 router = APIRouter()
@@ -203,6 +204,23 @@ async def get_ticket_events(
         }
         for e in result.scalars().all()
     ]
+
+
+class SearchTicketsRequest(BaseModel):
+    query: str
+    top_n: int = 5
+
+
+@router.post("/tickets/search")
+async def search_tickets_endpoint(
+    body: SearchTicketsRequest,
+    db: AsyncSession = Depends(get_db),
+    _agent=Depends(require_auth),
+):
+    if not body.query.strip():
+        raise HTTPException(status_code=422, detail="query must not be empty")
+    results = await ticket_search_svc.search_tickets(db, body.query, body.top_n)
+    return {"results": results}
 
 
 @router.post("/tickets/{ticket_id}/comments", status_code=201)
