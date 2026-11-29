@@ -14,3 +14,10 @@ async def get_sprint_summary(sprint_id: int) -> dict:
         r = await client.get(f"/sprints/{sprint_id}/summary")
         r.raise_for_status()
         return r.json()
+
+
+async def generate_sprint_report(sprint_id: int) -> dict:
+    async with _make_client() as client:
+        r = await client.post(f"/sprints/{sprint_id}/report")
+        r.raise_for_status()
+        return r.json()

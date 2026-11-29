@@ -1,7 +1,7 @@
 from fastmcp import FastMCP
 from tools.agents import get_agent_stats as _get_agent_stats
 from tools.boards import list_boards as _list_boards
-from tools.sprints import get_sprint_summary as _get_sprint_summary
+from tools.sprints import get_sprint_summary as _get_sprint_summary, generate_sprint_report as _generate_sprint_report
 from tools.tickets import (
     list_tickets as _list_tickets,
     claim_ticket as _claim_ticket,
@@ -76,6 +76,11 @@ async def get_agent_stats(agent_id: int) -> dict:
 @mcp.tool()
 async def get_sprint_summary(sprint_id: int) -> dict:
     return await _get_sprint_summary(sprint_id)
+
+
+@mcp.tool()
+async def generate_sprint_report(sprint_id: int) -> dict:
+    return await _generate_sprint_report(sprint_id)
 
 
 if __name__ == "__main__":
