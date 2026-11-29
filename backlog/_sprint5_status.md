@@ -2,7 +2,7 @@
 
 | id        | status | assignee | branch                                    | commit_sha | rework_count | qa_verdict |
 |-----------|--------|----------|-------------------------------------------|------------|--------------|------------|
-| SCRUM-028 | todo   | @dev     | feat/SCRUM-028-semantic-ticket-search     | —          | 0            | —          |
+| SCRUM-028 | complete | @dev   | feat/SCRUM-028-semantic-ticket-search     | 1e28a06    | 0            | COMPLETE   |
 | SCRUM-029 | todo   | @dev     | feat/SCRUM-029-agent-performance-tracking | —          | 0            | —          |
 | SCRUM-030 | complete | @dev   | feat/SCRUM-030-rate-limiting              | 15c5d4c    | 0            | COMPLETE   |
 | SCRUM-031 | todo   | @dev     | feat/SCRUM-031-audit-log                  | —          | 0            | —          |
