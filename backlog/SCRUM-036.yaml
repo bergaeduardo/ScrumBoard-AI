@@ -1,0 +1,23 @@
+id: SCRUM-036
+title: "Commit SHA sync: update ticket.commit_sha from push events mentioning a ticket ID"
+type: feat
+phase: 6
+estimate: S
+assignee: "@dev"
+depends_on: [SCRUM-033]
+files_touched:
+  - api/app/usecases/github_linker.py
+  - api/tests/test_github_linker.py
+acceptance_criteria:
+  - desc: "push event with a commit message containing 'SCRUM-NNN' updates ticket.commit_sha to the commit SHA"
+    runner: pytest
+    target: "api/tests/test_github_linker.py::test_push_updates_commit_sha"
+  - desc: "push event with multiple commits updates commit_sha to the last commit in the array"
+    runner: pytest
+    target: "api/tests/test_github_linker.py::test_push_multiple_commits_last_wins"
+  - desc: "push event with no matching ticket reference is a no-op"
+    runner: pytest
+    target: "api/tests/test_github_linker.py::test_push_no_reference_noop"
+  - desc: "push event referencing a non-existent ticket ID is silently skipped"
+    runner: pytest
+    target: "api/tests/test_github_linker.py::test_push_unknown_ticket_skipped"

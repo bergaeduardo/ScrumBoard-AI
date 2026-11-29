@@ -1,0 +1,24 @@
+id: SCRUM-037
+title: "GitHub commit status check: post pending/success/failure on ticket state transitions"
+type: feat
+phase: 6
+estimate: M
+assignee: "@dev"
+depends_on: [SCRUM-034]
+files_touched:
+  - api/app/adapters/github_api.py
+  - api/app/usecases/tickets.py
+  - api/tests/test_github_status.py
+acceptance_criteria:
+  - desc: "When a ticket transitions to in_review, POST to GitHub Statuses API sets state=pending with description 'In review'"
+    runner: pytest
+    target: "api/tests/test_github_status.py::test_in_review_posts_pending_status"
+  - desc: "When a ticket transitions to done, POST to GitHub Statuses API sets state=success with description 'Completed'"
+    runner: pytest
+    target: "api/tests/test_github_status.py::test_done_posts_success_status"
+  - desc: "When a ticket is rejected and returns to in_progress, POST to GitHub Statuses API sets state=failure"
+    runner: pytest
+    target: "api/tests/test_github_status.py::test_rejected_posts_failure_status"
+  - desc: "GitHub API unavailable (network error) fails open — ticket transition still succeeds"
+    runner: pytest
+    target: "api/tests/test_github_status.py::test_github_api_failure_does_not_block_transition"

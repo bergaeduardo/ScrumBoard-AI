@@ -1,0 +1,24 @@
+id: SCRUM-034
+title: "PR-to-ticket linker: auto submit_review on pull_request.opened referencing a ticket ID"
+type: feat
+phase: 6
+estimate: M
+assignee: "@dev"
+depends_on: [SCRUM-033]
+files_touched:
+  - api/app/usecases/github_linker.py
+  - api/app/http/routes/github.py
+  - api/tests/test_github_linker.py
+acceptance_criteria:
+  - desc: "pull_request.opened event with body containing 'fixes SCRUM-NNN' calls submit_review on the matching ticket"
+    runner: pytest
+    target: "api/tests/test_github_linker.py::test_pr_opened_triggers_submit_review"
+  - desc: "PR body with no ticket reference is a no-op (no exception, no state change)"
+    runner: pytest
+    target: "api/tests/test_github_linker.py::test_pr_no_reference_is_noop"
+  - desc: "PR referencing a non-existent ticket ID logs a warning and returns without raising"
+    runner: pytest
+    target: "api/tests/test_github_linker.py::test_pr_unknown_ticket_no_crash"
+  - desc: "commit_sha on the ticket is set to the PR head SHA after submit_review"
+    runner: pytest
+    target: "api/tests/test_github_linker.py::test_pr_sets_commit_sha"

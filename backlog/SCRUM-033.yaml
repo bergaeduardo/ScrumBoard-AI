@@ -1,0 +1,26 @@
+id: SCRUM-033
+title: "GitHub webhook receiver: inbound event ingestion with HMAC-SHA256 signature validation"
+type: feat
+phase: 6
+estimate: M
+assignee: "@dev"
+depends_on: [SCRUM-024]
+files_touched:
+  - api/app/domain/models.py
+  - api/alembic/versions/0006_add_github_events.py
+  - api/app/http/routes/github.py
+  - api/app/main.py
+  - api/tests/test_github_webhook.py
+acceptance_criteria:
+  - desc: "POST /github/webhook validates X-Hub-Signature-256 header using GITHUB_WEBHOOK_SECRET env var; returns 401 on bad signature"
+    runner: pytest
+    target: "api/tests/test_github_webhook.py::test_invalid_signature_rejected"
+  - desc: "Valid push and pull_request events are persisted as GithubEvent rows with event_type, payload, delivery_id, received_at"
+    runner: pytest
+    target: "api/tests/test_github_webhook.py::test_valid_event_persisted"
+  - desc: "POST /github/webhook returns 200 with {status: accepted} on valid signature regardless of event type"
+    runner: pytest
+    target: "api/tests/test_github_webhook.py::test_accepted_response_schema"
+  - desc: "Missing X-Hub-Signature-256 header returns 401"
+    runner: pytest
+    target: "api/tests/test_github_webhook.py::test_missing_signature_rejected"

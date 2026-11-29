@@ -1,0 +1,23 @@
+id: SCRUM-035
+title: "PR merge auto-complete: transition linked ticket to done on pull_request.closed + merged"
+type: feat
+phase: 6
+estimate: S
+assignee: "@dev"
+depends_on: [SCRUM-034]
+files_touched:
+  - api/app/usecases/github_linker.py
+  - api/tests/test_github_linker.py
+acceptance_criteria:
+  - desc: "pull_request.closed with merged=true calls complete() on the linked ticket"
+    runner: pytest
+    target: "api/tests/test_github_linker.py::test_pr_merged_completes_ticket"
+  - desc: "pull_request.closed with merged=false (closed without merge) is a no-op"
+    runner: pytest
+    target: "api/tests/test_github_linker.py::test_pr_closed_not_merged_noop"
+  - desc: "PR merged for a ticket not in in_review status logs a warning and does not raise"
+    runner: pytest
+    target: "api/tests/test_github_linker.py::test_pr_merged_wrong_status_no_crash"
+  - desc: "complete() is called with a system actor_id (configurable via GITHUB_ACTOR_ID env var, default 0)"
+    runner: pytest
+    target: "api/tests/test_github_linker.py::test_pr_merged_uses_system_actor"
