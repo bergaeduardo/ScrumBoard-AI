@@ -29,6 +29,12 @@ APP_TABLES = [
     "ticket_dependencies",
     "comments",
     "events",
+    # Added by later migrations
+    "webhooks",
+    "webhook_deliveries",
+    "agent_actions",
+    "audit_entries",
+    "github_events",
 ]
 
 
@@ -87,6 +93,9 @@ def test_downgrade_base_leaves_empty_schema():
 
     leftover = remaining.intersection(set(APP_TABLES))
     assert not leftover, f"Tables still present after downgrade base: {leftover}"
+
+    # Restore schema so subsequent tests can run
+    _run_alembic("upgrade", "head")
 
 
 def test_ci_yml_has_required_jobs():

@@ -106,3 +106,45 @@ jobs:
       - name: Run mcp-server tests
         working-directory: mcp-server
         run: python -m pytest tests/ -q
+
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install ruff
+        run: pip install ruff
+
+      - name: Lint API
+        working-directory: api
+        run: ruff check . --select E,W,F --ignore E501
+
+  yaml-validate:
+    name: yaml-validate
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install yamllint
+        run: pip install yamllint
+
+      - name: Validate YAML files
+        run: yamllint -d relaxed .github/workflows/
+
+  docker-build:
+    name: docker-build
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build API Docker image
+        run: docker build -t scrumboard-api:ci api/

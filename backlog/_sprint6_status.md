@@ -2,10 +2,10 @@
 
 | id        | status | assignee | branch                                        | commit_sha | rework_count | qa_verdict |
 |-----------|--------|----------|-----------------------------------------------|------------|--------------|------------|
-| SCRUM-033 | todo   | @dev     | feat/SCRUM-033-github-webhook-receiver        | —          | 0            | —          |
-| SCRUM-034 | todo   | @dev     | feat/SCRUM-034-pr-ticket-linker               | —          | 0            | —          |
-| SCRUM-035 | todo   | @dev     | feat/SCRUM-035-pr-merge-auto-complete         | —          | 0            | —          |
-| SCRUM-036 | todo   | @dev     | feat/SCRUM-036-commit-sha-sync                | —          | 0            | —          |
+| SCRUM-033 | done   | @dev     | feat/SCRUM-033-github-webhook-receiver        | 8eb27cc    | 0            | COMPLETE   |
+| SCRUM-034 | done   | @dev     | feat/SCRUM-034-035-036-github-linker          | 9511b53    | 0            | COMPLETE   |
+| SCRUM-035 | done   | @dev     | feat/SCRUM-034-035-036-github-linker          | 9511b53    | 0            | COMPLETE   |
+| SCRUM-036 | done   | @dev     | feat/SCRUM-034-035-036-github-linker          | 9511b53    | 0            | COMPLETE   |
 | SCRUM-037 | todo   | @dev     | feat/SCRUM-037-github-status-check            | —          | 0            | —          |
 
 ## Sprint 6 Goal

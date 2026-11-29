@@ -6,6 +6,7 @@ from app.domain.collision import CollisionDetector
 from app.domain.models import Event, Ticket
 from app.domain.rules import reject_rule, review_gate
 from app.domain.state_machine import DomainError, StateMachine, TicketStatus
+from app.adapters import github_api
 from app.usecases import agent_stats, audit, webhook_dispatcher
 
 
@@ -96,6 +97,7 @@ async def submit_review(db: AsyncSession, ticket_id: str, commit_sha: str, actor
     await _write_event(db, "ticket.submitted_review", actor_id, ticket_id, {"commit_sha": commit_sha})
     await db.commit()
     await db.refresh(ticket)
+    await github_api.post_commit_status(commit_sha, "pending", "In review")
     return ticket
 
 
@@ -106,8 +108,10 @@ async def complete(db: AsyncSession, ticket_id: str, actor_id: int) -> Ticket:
     await _write_event(db, "ticket.completed", actor_id, ticket_id, {})
     await agent_stats.record_action(db, actor_id, "complete", ticket_id)
     await audit.record(db, actor_id, "ticket", ticket_id, "completed")
+    commit_sha = ticket.commit_sha or ""
     await db.commit()
     await db.refresh(ticket)
+    await github_api.post_commit_status(commit_sha, "success", "Completed")
     return ticket
 
 
@@ -120,9 +124,11 @@ async def reject(db: AsyncSession, ticket_id: str, actor_id: int, comment: str) 
     except DomainError:
         auto_blocked = True
 
+    commit_sha = ticket.commit_sha or ""
     await _write_event(db, "ticket.rejected", actor_id, ticket_id, {"comment": comment, "auto_blocked": auto_blocked})
     await agent_stats.record_action(db, actor_id, "reject", ticket_id)
     await audit.record(db, actor_id, "ticket", ticket_id, "rejected", {"comment": comment})
     await db.commit()
     await db.refresh(ticket)
+    await github_api.post_commit_status(commit_sha, "failure", "Rejected – rework needed")
     return ticket
