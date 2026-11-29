@@ -6,7 +6,7 @@
 | SCRUM-034 | done   | @dev     | feat/SCRUM-034-035-036-github-linker          | 9511b53    | 0            | COMPLETE   |
 | SCRUM-035 | done   | @dev     | feat/SCRUM-034-035-036-github-linker          | 9511b53    | 0            | COMPLETE   |
 | SCRUM-036 | done   | @dev     | feat/SCRUM-034-035-036-github-linker          | 9511b53    | 0            | COMPLETE   |
-| SCRUM-037 | todo   | @dev     | feat/SCRUM-037-github-status-check            | —          | 0            | —          |
+| SCRUM-037 | done   | @dev     | feat/SCRUM-037-github-status-check            | ed2854a    | 0            | COMPLETE   |
 
 ## Sprint 6 Goal
 
