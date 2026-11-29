@@ -33,32 +33,14 @@ from validate_yaml import validate  # noqa: E402
 
 DEFAULT_DB_URL = "postgresql://scrumboard:scrumboard_pass@localhost:5432/scrumboard"
 
-CREATE_TABLE_SQL = """
-CREATE TABLE IF NOT EXISTS tickets (
-    id TEXT PRIMARY KEY,
-    title TEXT NOT NULL,
-    type TEXT NOT NULL,
-    phase INTEGER NOT NULL,
-    estimate TEXT NOT NULL,
-    assignee TEXT NOT NULL,
-    depends_on JSONB NOT NULL DEFAULT '[]',
-    files_touched JSONB NOT NULL DEFAULT '[]',
-    acceptance_criteria JSONB NOT NULL DEFAULT '[]'
-);
-"""
-
 INSERT_SQL = """
-INSERT INTO tickets (id, title, type, phase, estimate, assignee, depends_on, files_touched, acceptance_criteria)
-VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+INSERT INTO tickets (id, title, type, estimate, files_touched)
+VALUES (%s, %s, %s, %s, %s)
 ON CONFLICT (id) DO UPDATE SET
     title = EXCLUDED.title,
     type = EXCLUDED.type,
-    phase = EXCLUDED.phase,
     estimate = EXCLUDED.estimate,
-    assignee = EXCLUDED.assignee,
-    depends_on = EXCLUDED.depends_on,
-    files_touched = EXCLUDED.files_touched,
-    acceptance_criteria = EXCLUDED.acceptance_criteria
+    files_touched = EXCLUDED.files_touched
 RETURNING id;
 """
 
@@ -90,19 +72,14 @@ def seed(yaml_path: str) -> str:
     try:
         with conn:
             with conn.cursor() as cur:
-                cur.execute(CREATE_TABLE_SQL)
                 cur.execute(
                     INSERT_SQL,
                     (
                         data["id"],
                         data["title"],
                         data["type"],
-                        data["phase"],
-                        data["estimate"],
-                        data["assignee"],
-                        json.dumps(data.get("depends_on", [])),
+                        data.get("estimate", ""),
                         json.dumps(data.get("files_touched", [])),
-                        json.dumps(data.get("acceptance_criteria", [])),
                     ),
                 )
                 row_id = cur.fetchone()[0]
