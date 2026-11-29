@@ -1,4 +1,5 @@
 from fastmcp import FastMCP
+from tools.agents import get_agent_stats as _get_agent_stats
 from tools.boards import list_boards as _list_boards
 from tools.sprints import get_sprint_summary as _get_sprint_summary
 from tools.tickets import (
@@ -65,6 +66,11 @@ async def update_ticket_status(ticket_id: str, status: str, idempotency_key: str
 @mcp.tool()
 async def search_tickets(query: str, top_n: int = 5) -> list[dict]:
     return await _search_tickets(query, top_n)
+
+
+@mcp.tool()
+async def get_agent_stats(agent_id: int) -> dict:
+    return await _get_agent_stats(agent_id)
 
 
 @mcp.tool()

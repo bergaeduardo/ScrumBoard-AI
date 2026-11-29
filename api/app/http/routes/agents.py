@@ -1,11 +1,12 @@
 import secrets
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.db import get_db
 from app.domain.models import Agent, User
-from app.http.middleware.auth import hash_token
+from app.http.middleware.auth import hash_token, require_auth
+from app.usecases import agent_stats as agent_stats_svc
 
 router = APIRouter()
 
@@ -39,3 +40,15 @@ async def create_agent(body: CreateAgentRequest, db: AsyncSession = Depends(get_
     await db.refresh(agent)
 
     return {"id": agent.id, "name": agent.name, "role_scrum": agent.role_scrum, "token": raw_token}
+
+
+@router.get("/agents/{agent_id}/stats")
+async def get_agent_stats(
+    agent_id: int,
+    db: AsyncSession = Depends(get_db),
+    _agent=Depends(require_auth),
+):
+    stats = await agent_stats_svc.get_stats(db, agent_id)
+    if stats is None:
+        raise HTTPException(status_code=404, detail="agent not found")
+    return stats

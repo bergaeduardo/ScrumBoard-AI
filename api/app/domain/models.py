@@ -122,6 +122,16 @@ class WebhookDelivery(Base):
     created_at = Column(DateTime(timezone=True), default=datetime.utcnow)
 
 
+class AgentAction(Base):
+    __tablename__ = "agent_actions"
+
+    id = Column(Integer, primary_key=True)
+    agent_id = Column(Integer, nullable=False)
+    action = Column(String(20), nullable=False)
+    ticket_id = Column(String(30), nullable=False)
+    occurred_at = Column(DateTime(timezone=True), default=datetime.utcnow)
+
+
 class Comment(Base):
     __tablename__ = "comments"
 

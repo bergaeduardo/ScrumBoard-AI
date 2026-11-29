@@ -6,7 +6,7 @@ from app.domain.collision import CollisionDetector
 from app.domain.models import Event, Ticket
 from app.domain.rules import reject_rule, review_gate
 from app.domain.state_machine import DomainError, StateMachine, TicketStatus
-from app.usecases import webhook_dispatcher
+from app.usecases import agent_stats, webhook_dispatcher
 
 
 async def _get_ticket_or_404(db: AsyncSession, ticket_id: str) -> Ticket:
@@ -82,6 +82,7 @@ async def claim(db: AsyncSession, ticket_id: str, actor_id: int) -> Ticket:
     StateMachine().transition(ticket, TicketStatus.in_progress, actor_id)
     ticket.assignee_id = actor_id
     await _write_event(db, "ticket.claimed", actor_id, ticket_id, {"files_touched": files})
+    await agent_stats.record_action(db, actor_id, "claim", ticket_id)
     await db.commit()
     await db.refresh(ticket)
     return ticket
@@ -102,6 +103,7 @@ async def complete(db: AsyncSession, ticket_id: str, actor_id: int) -> Ticket:
     review_gate(ticket, actor_id)
     StateMachine().transition(ticket, TicketStatus.done, actor_id)
     await _write_event(db, "ticket.completed", actor_id, ticket_id, {})
+    await agent_stats.record_action(db, actor_id, "complete", ticket_id)
     await db.commit()
     await db.refresh(ticket)
     return ticket
@@ -117,6 +119,7 @@ async def reject(db: AsyncSession, ticket_id: str, actor_id: int, comment: str) 
         auto_blocked = True
 
     await _write_event(db, "ticket.rejected", actor_id, ticket_id, {"comment": comment, "auto_blocked": auto_blocked})
+    await agent_stats.record_action(db, actor_id, "reject", ticket_id)
     await db.commit()
     await db.refresh(ticket)
     return ticket
