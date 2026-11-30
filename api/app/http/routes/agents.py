@@ -1,6 +1,7 @@
 import secrets
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.db import get_db
@@ -15,6 +16,10 @@ class CreateAgentRequest(BaseModel):
     name: str
     role_scrum: str
     max_budget_usd: float
+
+
+class CapabilitiesRequest(BaseModel):
+    skills: list[str]
 
 
 @router.post("/agents", status_code=201)
@@ -40,6 +45,35 @@ async def create_agent(body: CreateAgentRequest, db: AsyncSession = Depends(get_
     await db.refresh(agent)
 
     return {"id": agent.id, "name": agent.name, "role_scrum": agent.role_scrum, "token": raw_token}
+
+
+@router.patch("/agents/{agent_id}/capabilities")
+async def set_capabilities(
+    agent_id: int,
+    body: CapabilitiesRequest,
+    db: AsyncSession = Depends(get_db),
+    _agent=Depends(require_auth),
+):
+    result = await db.execute(select(Agent).where(Agent.id == agent_id))
+    agent = result.scalar_one_or_none()
+    if agent is None:
+        raise HTTPException(status_code=404, detail="agent not found")
+    agent.capabilities = body.skills
+    await db.commit()
+    return {"agent_id": agent_id, "skills": body.skills}
+
+
+@router.get("/agents/{agent_id}/capabilities")
+async def get_capabilities(
+    agent_id: int,
+    db: AsyncSession = Depends(get_db),
+    _agent=Depends(require_auth),
+):
+    result = await db.execute(select(Agent).where(Agent.id == agent_id))
+    agent = result.scalar_one_or_none()
+    if agent is None:
+        raise HTTPException(status_code=404, detail="agent not found")
+    return {"agent_id": agent_id, "skills": agent.capabilities or []}
 
 
 @router.get("/agents/{agent_id}/stats")
