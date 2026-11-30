@@ -1,0 +1,20 @@
+id: SCRUM-046
+sprint: 8
+title: Rate limiting middleware — Redis token-bucket
+priority: medium
+points: 3
+description: >
+  FastAPI middleware that applies a Redis token-bucket rate limit
+  per agent (identified by Authorization header). Configurable via
+  RATE_LIMIT_REQUESTS (default 60) and RATE_LIMIT_WINDOW_SECONDS (default 60).
+  Returns 429 with Retry-After header on exceeded limit.
+acceptance:
+  - 429 returned when limit exceeded, with Retry-After header
+  - limit resets after window expires
+  - /health and /ready routes bypass rate limiting
+  - SKIP_RATE_LIMIT=true env var disables for tests
+  - 4 tests (under limit passes, over limit 429, bypass routes, env disable)
+files:
+  - api/app/middleware/rate_limit.py
+  - api/app/main.py (register middleware)
+  - api/tests/test_rate_limit.py

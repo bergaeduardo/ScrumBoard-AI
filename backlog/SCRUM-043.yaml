@@ -1,0 +1,17 @@
+id: SCRUM-043
+sprint: 8
+title: SSE hook Next.js — useBoardEvents
+priority: high
+points: 3
+description: >
+  Create useBoardEvents(boardId) React hook that connects to
+  GET /boards/{id}/subscribe via EventSource, parses events and
+  exposes them to consumers. Auto-reconnect on disconnect.
+acceptance:
+  - hook returns { events, connected, error }
+  - reconnects after 3s on disconnect
+  - cleans up EventSource on unmount
+  - 3 unit tests (event parsed, reconnect, cleanup)
+files:
+  - frontend/src/hooks/useBoardEvents.ts
+  - frontend/src/__tests__/hooks/useBoardEvents.test.ts

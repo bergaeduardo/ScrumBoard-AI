@@ -1,0 +1,17 @@
+id: SCRUM-045
+sprint: 8
+title: Agent activity panel
+priority: medium
+points: 3
+description: >
+  Sidebar component showing active agents and their current in_progress
+  tickets, updated in real-time via useBoardEvents. Fetches initial
+  state from GET /boards/{id}/conflicts and agent list.
+acceptance:
+  - shows agent name + current ticket title for each in_progress ticket
+  - updates live on ticket_claimed and ticket_conflict events
+  - shows conflict badge next to conflicting agents
+  - 3 tests (renders agents, live update, conflict badge)
+files:
+  - frontend/src/components/AgentActivityPanel.tsx
+  - frontend/src/__tests__/components/AgentActivityPanel.test.tsx

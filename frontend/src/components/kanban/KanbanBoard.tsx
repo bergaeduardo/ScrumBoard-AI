@@ -1,5 +1,5 @@
 "use client"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import {
   DndContext,
   type DragEndEvent,
@@ -9,17 +9,31 @@ import {
   useSensors,
 } from "@dnd-kit/core"
 import { useTickets } from "@/src/hooks/useTickets"
+import { useBoardEvents } from "@/src/hooks/useBoardEvents"
 import { apiClient } from "@/src/lib/api-client"
 import { KanbanColumn } from "./KanbanColumn"
 import { TicketDetail } from "@/src/components/ticket/TicketDetail"
 
 const COLUMNS = ["todo", "in_progress", "in_review", "blocked", "done"] as const
 
-export function KanbanBoard() {
+export function KanbanBoard({ boardId = 1 }: { boardId?: number }) {
   const [selectedSprint, setSelectedSprint] = useState<number | "">("")
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null)
   const [lastCompleted, setLastCompleted] = useState<string | null>(null)
+  const [conflictTickets, setConflictTickets] = useState<Set<string>>(new Set())
   const { tickets, loading, error, updateTicketStatus } = useTickets()
+  const { events } = useBoardEvents(boardId)
+
+  // Apply real-time SSE events
+  useEffect(() => {
+    const last = events[events.length - 1]
+    if (!last) return
+    if (last.event_type === "ticket_claimed" && last.ticket_id) {
+      updateTicketStatus(last.ticket_id, "in_progress")
+    } else if (last.event_type === "ticket_conflict" && last.ticket_id) {
+      setConflictTickets(prev => new Set([...prev, last.ticket_id as string]))
+    }
+  }, [events, updateTicketStatus])
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -85,6 +99,7 @@ export function KanbanBoard() {
               key={col}
               id={col}
               tickets={visible.filter(t => t.status === col)}
+              conflictTickets={conflictTickets}
               onOpenDetail={setSelectedTicketId}
             />
           ))}

@@ -1,0 +1,19 @@
+id: SCRUM-047
+sprint: 8
+title: Health and readiness endpoints
+priority: medium
+points: 2
+description: >
+  Add GET /health (liveness) and GET /ready (readiness) endpoints.
+  /health returns 200 always. /ready checks DB and Redis connectivity,
+  returns 200 if both reachable, 503 with detail if any fails.
+acceptance:
+  - GET /health returns {"status":"ok"} without auth
+  - GET /ready returns {"db":"ok","redis":"ok"} when both reachable
+  - GET /ready returns 503 with failing component if DB or Redis down
+  - routes bypass auth middleware
+  - 4 tests (health ok, ready ok, db fail 503, redis fail 503)
+files:
+  - api/app/http/routes/health.py
+  - api/app/main.py (register router)
+  - api/tests/test_health.py

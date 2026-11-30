@@ -6,10 +6,11 @@ import type { Ticket } from "@/src/lib/api-client"
 
 interface Props {
   ticket: Ticket
+  hasConflict?: boolean
   onOpenDetail?: (ticketId: string) => void
 }
 
-export function TicketCard({ ticket, onOpenDetail }: Props) {
+export function TicketCard({ ticket, hasConflict, onOpenDetail }: Props) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: ticket.id,
   })
@@ -51,7 +52,7 @@ export function TicketCard({ ticket, onOpenDetail }: Props) {
         marginBottom: "8px",
         background: "white",
         borderRadius: "6px",
-        border: ticket.status === "blocked" ? "2px solid #ef4444" : "1px solid #e2e8f0",
+        border: hasConflict ? "2px solid #f59e0b" : ticket.status === "blocked" ? "2px solid #ef4444" : "1px solid #e2e8f0",
         position: "relative",
         userSelect: "none",
       }}
@@ -61,6 +62,29 @@ export function TicketCard({ ticket, onOpenDetail }: Props) {
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
     >
+      {hasConflict && (
+        <span
+          data-testid={`conflict-badge-${ticket.id}`}
+          aria-label="Conflict"
+          title="File conflict with another agent"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "#f59e0b",
+            color: "white",
+            borderRadius: "50%",
+            width: "18px",
+            height: "18px",
+            fontSize: "11px",
+            fontWeight: "bold",
+            marginRight: "6px",
+            flexShrink: 0,
+          }}
+        >
+          ⚡
+        </span>
+      )}
       {ticket.status === "blocked" && (
         <span
           data-testid="blocked-badge"

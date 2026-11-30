@@ -14,6 +14,7 @@ from app.http.routes.sprints import router as sprints_router
 from app.http.routes.stream import router as stream_router
 from app.http.routes.subscriptions import router as subscriptions_router
 from app.http.routes.tickets import router as tickets_router
+from app.http.routes.health import router as health_router
 from app.http.routes.webhooks import router as webhooks_router
 
 app = FastAPI(title="ScrumBoard-AI API", version="0.1.0")
@@ -33,6 +34,7 @@ async def _count_transitions(request: Request, call_next):
     return response
 
 
+app.include_router(health_router)
 app.include_router(agents_router)
 app.include_router(audit_router)
 app.include_router(boards_router)
@@ -46,6 +48,3 @@ app.include_router(tickets_router)
 app.include_router(webhooks_router)
 
 
-@app.get("/health")
-async def health():
-    return {"status": "ok", "version": "0.1.0"}

@@ -1,0 +1,18 @@
+id: SCRUM-044
+sprint: 8
+title: Kanban live updates via SSE
+priority: high
+points: 3
+description: >
+  Wire useBoardEvents into KanbanBoard so ticket_claimed events
+  move cards to in_progress and ticket_conflict events add a
+  visual conflict badge, without full page reload.
+acceptance:
+  - ticket_claimed moves card to in_progress column live
+  - ticket_conflict adds conflict indicator on the card
+  - board_id prop passed to hook from KanbanBoard
+  - 3 tests (claimed moves card, conflict badge, unknown event ignored)
+files:
+  - frontend/src/components/kanban/KanbanBoard.tsx
+  - frontend/src/components/kanban/TicketCard.tsx
+  - frontend/src/__tests__/components/KanbanBoard.live.test.tsx
