@@ -12,6 +12,7 @@ from app.http.routes.metrics import router as metrics_router
 from app.http.routes.sprint_planner import router as sprint_planner_router
 from app.http.routes.sprints import router as sprints_router
 from app.http.routes.stream import router as stream_router
+from app.http.routes.subscriptions import router as subscriptions_router
 from app.http.routes.tickets import router as tickets_router
 from app.http.routes.webhooks import router as webhooks_router
 
@@ -40,6 +41,7 @@ app.include_router(metrics_router)
 app.include_router(sprint_planner_router)
 app.include_router(sprints_router)
 app.include_router(stream_router)
+app.include_router(subscriptions_router)
 app.include_router(tickets_router)
 app.include_router(webhooks_router)
 
