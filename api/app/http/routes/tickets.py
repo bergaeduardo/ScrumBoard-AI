@@ -7,6 +7,7 @@ from app.adapters.db import get_db
 from app.domain.models import AcceptanceCriterion, Comment, Event
 from app.domain.state_machine import DomainError
 from app.http.middleware.auth import require_auth
+from app.usecases import auto_assign as auto_assign_svc
 from app.usecases import ticket_search as ticket_search_svc
 from app.usecases import tickets as svc
 
@@ -101,6 +102,27 @@ async def claim_ticket(
     except DomainError as e:
         raise HTTPException(status_code=422, detail=str(e))
     return _ticket_dict(ticket)
+
+
+@router.post("/tickets/{ticket_id}/auto-assign")
+async def auto_assign_ticket(
+    ticket_id: str,
+    db: AsyncSession = Depends(get_db),
+    agent=Depends(require_auth),
+):
+    result = await auto_assign_svc.auto_assign(db, ticket_id)
+    if result.get("no_agents"):
+        raise HTTPException(status_code=404, detail={"reason": "no_suitable_agent"})
+    if result.get("no_match"):
+        raise HTTPException(status_code=404, detail={"reason": "no_suitable_agent"})
+    if result.get("conflict"):
+        raise HTTPException(
+            status_code=409,
+            detail={"reason": "already_assigned", "assignee_id": result["assignee_id"]},
+        )
+    if result.get("not_found"):
+        raise HTTPException(status_code=404, detail="Ticket not found")
+    return {"agent_id": result["agent_id"], "score": result["score"]}
 
 
 @router.post("/tickets/{ticket_id}/submit_review")
