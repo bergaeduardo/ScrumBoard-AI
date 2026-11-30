@@ -10,3 +10,10 @@ dist/
 venv/
 .venv/
 *.egg
+
+# Auto-generated / build artifacts
+frontend/next-env.d.ts
+frontend/tsconfig.tsbuildinfo
+test-results/
+frontend/test-results/
+wt/
