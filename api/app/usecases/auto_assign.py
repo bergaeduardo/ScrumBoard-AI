@@ -69,7 +69,13 @@ async def auto_assign(db: AsyncSession, ticket_id: str) -> dict:
         elif ticket_vec is None:
             similarity = 0.5  # no embedding — neutral
 
-        score = 0.6 * similarity + 0.4 * success
+        # Capability boost: +0.1 per matching skill tag
+        required_skills = ticket.required_skills or []
+        agent_skills = agent.capabilities or []
+        matches = len(set(required_skills) & set(agent_skills))
+        capability_boost = matches * 0.1
+
+        score = 0.6 * similarity + 0.4 * success + capability_boost
 
         if score > best_score:
             best_score = score

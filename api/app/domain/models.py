@@ -1,5 +1,6 @@
 from datetime import datetime
 from sqlalchemy import Boolean, Column, Date, DateTime, Integer, JSON, Numeric, String, Text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase
 from pgvector.sqlalchemy import Vector
 
@@ -27,6 +28,7 @@ class Agent(Base):
     role_scrum = Column(String(10), nullable=False)
     token_hash = Column(String(255))
     max_budget_usd = Column(Numeric(10, 4))
+    capabilities = Column(JSONB, default=list)
     created_at = Column(DateTime(timezone=True), default=datetime.utcnow)
 
 
@@ -66,6 +68,7 @@ class Ticket(Base):
     status = Column(String(20), default="todo")
     assignee_id = Column(Integer)
     files_touched = Column(JSON, default=list)
+    required_skills = Column(JSONB, default=list)
     branch_name = Column(String(200))
     pr_url = Column(String(500))
     commit_sha = Column(String(40))
