@@ -2,12 +2,11 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domain.collision import CollisionDetector
 from app.domain.models import Event, Ticket
 from app.domain.rules import reject_rule, review_gate
 from app.domain.state_machine import DomainError, StateMachine, TicketStatus
 from app.adapters import github_api
-from app.usecases import agent_stats, audit, webhook_dispatcher
+from app.usecases import agent_stats, audit, conflict_detector, webhook_dispatcher
 
 
 async def _get_ticket_or_404(db: AsyncSession, ticket_id: str) -> Ticket:
@@ -76,9 +75,9 @@ async def claim(db: AsyncSession, ticket_id: str, actor_id: int) -> Ticket:
     in_progress_tickets = list(in_progress.scalars().all())
 
     files = ticket.files_touched or []
-    overlaps = CollisionDetector().detect(files, in_progress_tickets)
-    if overlaps:
-        raise ValueError(f"File collision detected: {overlaps}")
+    conflicts = conflict_detector.detect_conflicts(files, in_progress_tickets)
+    if conflicts:
+        raise ValueError(f"File conflict detected: {conflicts}")
 
     StateMachine().transition(ticket, TicketStatus.in_progress, actor_id)
     ticket.assignee_id = actor_id
