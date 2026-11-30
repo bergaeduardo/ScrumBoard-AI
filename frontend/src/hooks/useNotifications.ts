@@ -14,10 +14,10 @@ export function useNotifications() {
   const [notifications, setNotifications] = useState<Notification[]>([])
 
   const addNotification = useCallback((event: BoardEvent) => {
+    if (!event.event_type) return
     const id = `notif-${Date.now()}-${Math.random().toString(36).slice(2)}`
-    const message = event.ticket_id
-      ? `${event.event_type.replace(/_/g, " ")}: ${event.ticket_id}`
-      : event.event_type.replace(/_/g, " ")
+    const eventLabel = event.event_type.replace(/_/g, " ")
+    const message = event.ticket_id ? `${eventLabel}: ${event.ticket_id}` : eventLabel
 
     setNotifications((prev) => [
       { id, message, event_type: event.event_type, read: false, timestamp: Date.now() },

@@ -1,5 +1,5 @@
 "use client"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import type { Comment } from "@/src/lib/api-client"
 import { apiClient } from "@/src/lib/api-client"
 
@@ -11,6 +11,10 @@ export function CommentBox({ ticketId }: Props) {
   const [comments, setComments] = useState<Comment[]>([])
   const [text, setText] = useState("")
   const [submitting, setSubmitting] = useState(false)
+
+  useEffect(() => {
+    apiClient.getComments(ticketId).then(setComments).catch(() => {/* non-critical */})
+  }, [ticketId])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()

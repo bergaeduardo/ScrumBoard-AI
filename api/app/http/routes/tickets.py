@@ -245,6 +245,29 @@ async def search_tickets_endpoint(
     return {"results": results}
 
 
+@router.get("/tickets/{ticket_id}/comments")
+async def list_comments(
+    ticket_id: str,
+    db: AsyncSession = Depends(get_db),
+    _agent=Depends(require_auth),
+):
+    result = await db.execute(
+        select(Comment)
+        .where(Comment.ticket_id == ticket_id)
+        .order_by(asc(Comment.created_at))
+    )
+    return [
+        {
+            "id": c.id,
+            "ticket_id": c.ticket_id,
+            "author_id": c.author_id,
+            "body": c.body,
+            "created_at": c.created_at,
+        }
+        for c in result.scalars().all()
+    ]
+
+
 @router.post("/tickets/{ticket_id}/comments", status_code=201)
 async def create_comment(
     ticket_id: str,

@@ -125,6 +125,12 @@ export const apiClient = {
     return res.json()
   },
 
+  async getComments(ticketId: string): Promise<Comment[]> {
+    const res = await fetch(`/api/tickets/${ticketId}/comments`)
+    if (!res.ok) throw new Error(`Failed to fetch comments for ${ticketId}`)
+    return res.json()
+  },
+
   async postComment(ticketId: string, body: string): Promise<Comment> {
     const res = await fetch(`/api/tickets/${ticketId}/comments`, {
       method: "POST",

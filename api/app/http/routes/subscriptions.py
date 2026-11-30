@@ -6,21 +6,39 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
 
 from app.adapters import event_bus
-from app.adapters.db import get_db
 from app.http.middleware.auth import require_auth
-from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter()
 
+_HEARTBEAT_INTERVAL = 15  # seconds
+
 
 async def _board_event_stream(board_id: int, request: Request) -> AsyncGenerator[str, None]:
+    # Flush headers immediately so the browser's EventSource receives onopen
+    yield ": connected\n\n"
+
+    queue: asyncio.Queue = asyncio.Queue()
+
+    async def _listen() -> None:
+        try:
+            async for event in event_bus.subscribe_board(board_id):
+                await queue.put(event)
+        except asyncio.CancelledError:
+            pass
+
+    task = asyncio.create_task(_listen())
     try:
-        async for event in event_bus.subscribe_board(board_id):
+        while True:
             if await request.is_disconnected():
                 break
-            yield f"data: {json.dumps(event)}\n\n"
-    except Exception:
-        yield 'data: {"error":"subscribe_failed"}\n\n'
+            try:
+                event = await asyncio.wait_for(queue.get(), timeout=_HEARTBEAT_INTERVAL)
+                yield f"data: {json.dumps(event)}\n\n"
+            except asyncio.TimeoutError:
+                yield ": heartbeat\n\n"
+    finally:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
 
 
 @router.get("/boards/{board_id}/subscribe")

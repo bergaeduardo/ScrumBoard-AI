@@ -42,7 +42,10 @@ async def subscribe_board(board_id: int) -> AsyncGenerator[dict, None]:
 
     try:
         async for message in ps.listen():
-            if message["type"] == "message":
-                yield json.loads(message["data"])
+            if message.get("type") == "message":
+                try:
+                    yield json.loads(message["data"])
+                except (json.JSONDecodeError, TypeError):
+                    continue
     finally:
         await r.aclose()

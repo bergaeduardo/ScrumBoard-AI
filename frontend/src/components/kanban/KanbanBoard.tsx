@@ -183,7 +183,7 @@ export function KanbanBoard({ boardId = 1 }: { boardId?: number }) {
   // Apply real-time SSE events and show toasts
   useEffect(() => {
     const last = events[events.length - 1]
-    if (!last) return
+    if (!last || !last.event_type) return
     if (last.event_type === "ticket_claimed" && last.ticket_id) {
       updateTicketStatus(last.ticket_id, "in_progress")
       addToast(`Ticket ${last.ticket_id} claimed`, "info")
