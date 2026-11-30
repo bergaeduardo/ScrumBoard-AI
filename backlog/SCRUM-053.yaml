@@ -1,0 +1,26 @@
+id: SCRUM-053
+title: "Toast notifications: show real-time toasts for board SSE events (ticket_claimed, ticket_conflict, ticket_completed)"
+type: feat
+phase: 10
+estimate: S
+assignee: "@dev"
+depends_on: [SCRUM-041, SCRUM-043]
+files_touched:
+  - frontend/src/components/notifications/ToastContainer.tsx
+  - frontend/src/components/notifications/Toast.tsx
+  - frontend/src/hooks/useToasts.ts
+  - frontend/app/layout.tsx
+  - frontend/src/components/kanban/KanbanBoard.tsx
+acceptance_criteria:
+  - desc: "ToastContainer renders at the top-right corner with data-testid='toast-container'"
+    runner: playwright
+    target: "frontend/tests/e2e/notifications.spec.ts::toast_container_renders"
+  - desc: "When a ticket_claimed SSE event arrives, a toast with text 'claimed' and the ticket_id appears within 500ms"
+    runner: playwright
+    target: "frontend/tests/e2e/notifications.spec.ts::toast_appears_on_ticket_claimed"
+  - desc: "Toast auto-dismisses after 4 seconds"
+    runner: playwright
+    target: "frontend/tests/e2e/notifications.spec.ts::toast_auto_dismisses"
+  - desc: "Clicking the toast X button dismisses it immediately"
+    runner: playwright
+    target: "frontend/tests/e2e/notifications.spec.ts::toast_manual_dismiss"

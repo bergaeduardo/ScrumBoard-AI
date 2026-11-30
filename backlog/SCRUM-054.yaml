@@ -1,0 +1,21 @@
+id: SCRUM-054
+title: "Notification inbox: bell icon with dropdown of recent events, unread badge counter, mark-all-as-read"
+type: feat
+phase: 10
+estimate: M
+assignee: "@dev"
+depends_on: [SCRUM-053]
+files_touched:
+  - frontend/src/components/notifications/NotificationBell.tsx
+  - frontend/src/hooks/useNotifications.ts
+  - frontend/app/board/page.tsx
+acceptance_criteria:
+  - desc: "Bell icon renders in the board header with data-testid='notification-bell'"
+    runner: playwright
+    target: "frontend/tests/e2e/notifications.spec.ts::bell_renders_in_header"
+  - desc: "Badge shows unread count; clicking the bell opens the dropdown with recent events"
+    runner: playwright
+    target: "frontend/tests/e2e/notifications.spec.ts::bell_badge_and_dropdown"
+  - desc: "'Mark all as read' button clears the unread badge"
+    runner: playwright
+    target: "frontend/tests/e2e/notifications.spec.ts::mark_all_as_read_clears_badge"

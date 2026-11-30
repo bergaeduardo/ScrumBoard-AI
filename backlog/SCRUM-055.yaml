@@ -1,0 +1,24 @@
+id: SCRUM-055
+title: "Admin panel: /admin page with agent CRUD (create, list, delete) and user list"
+type: feat
+phase: 10
+estimate: M
+assignee: "@dev"
+depends_on: [SCRUM-013]
+files_touched:
+  - frontend/app/admin/page.tsx
+  - api/app/http/routes/agents.py
+  - api/tests/test_admin.py
+acceptance_criteria:
+  - desc: "GET /agents returns list of all agents with id, name, role_scrum"
+    runner: pytest
+    target: "api/tests/test_admin.py::test_list_agents"
+  - desc: "DELETE /agents/{id} removes the agent and returns 204"
+    runner: pytest
+    target: "api/tests/test_admin.py::test_delete_agent"
+  - desc: "/admin page renders a table with agent names and a Delete button per row"
+    runner: playwright
+    target: "frontend/tests/e2e/admin.spec.ts::admin_page_renders_agent_table"
+  - desc: "Clicking Delete on an agent removes the row from the table"
+    runner: playwright
+    target: "frontend/tests/e2e/admin.spec.ts::delete_agent_removes_row"
