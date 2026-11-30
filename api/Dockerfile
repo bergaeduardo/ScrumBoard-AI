@@ -7,5 +7,6 @@ COPY pyproject.toml ./
 RUN mkdir -p app && python -c "open('app/__init__.py','w').close()"
 RUN pip install --no-cache-dir numpy && pip install --no-cache-dir -e ".[dev]"
 COPY . .
+RUN chmod +x entrypoint.sh
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["./entrypoint.sh"]
