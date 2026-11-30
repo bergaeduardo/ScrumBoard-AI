@@ -9,7 +9,7 @@ async def test_server_starts_and_lists_tools():
 
     tools = await mcp.list_tools()
     tool_names = {t.name for t in tools}
-    assert len(tools) == 9
+    assert len(tools) == 15
     assert {
         "list_boards",
         "list_tickets",
