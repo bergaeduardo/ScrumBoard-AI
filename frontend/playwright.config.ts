@@ -25,6 +25,7 @@ export default defineConfig({
     timeout: 60000,
     env: {
       E2E_SKIP_AUTH: "true",
+      API_URL: "http://localhost:8000",
     },
   },
 })

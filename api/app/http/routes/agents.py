@@ -22,6 +22,18 @@ class CapabilitiesRequest(BaseModel):
     skills: list[str]
 
 
+@router.get("/agents")
+async def list_agents(
+    db: AsyncSession = Depends(get_db),
+    _agent=Depends(require_auth),
+):
+    result = await db.execute(select(Agent))
+    return [
+        {"id": a.id, "name": a.name, "role_scrum": a.role_scrum}
+        for a in result.scalars().all()
+    ]
+
+
 @router.post("/agents", status_code=201)
 async def create_agent(body: CreateAgentRequest, db: AsyncSession = Depends(get_db)):
     user = User(
@@ -74,6 +86,20 @@ async def get_capabilities(
     if agent is None:
         raise HTTPException(status_code=404, detail="agent not found")
     return {"agent_id": agent_id, "skills": agent.capabilities or []}
+
+
+@router.delete("/agents/{agent_id}", status_code=204)
+async def delete_agent(
+    agent_id: int,
+    db: AsyncSession = Depends(get_db),
+    _agent=Depends(require_auth),
+):
+    result = await db.execute(select(Agent).where(Agent.id == agent_id))
+    agent = result.scalar_one_or_none()
+    if agent is None:
+        raise HTTPException(status_code=404, detail="agent not found")
+    await db.delete(agent)
+    await db.commit()
 
 
 @router.get("/agents/{agent_id}/stats")

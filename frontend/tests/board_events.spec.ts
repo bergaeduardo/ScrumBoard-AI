@@ -26,10 +26,10 @@ test("board_renders_without_sse_errors", async ({ page }) => {
 })
 
 test("sse_claimed_event_moves_card_to_in_progress", async ({ page }) => {
-  let sseController: ReadableStreamDefaultController | null = null
+  let sseController: ReadableStreamDefaultController<Uint8Array> | null = null
 
   await page.route("**/api/boards/*/subscribe", route => {
-    const stream = new ReadableStream({
+    const stream = new ReadableStream<Uint8Array>({
       start(controller) { sseController = controller }
     })
     route.fulfill({

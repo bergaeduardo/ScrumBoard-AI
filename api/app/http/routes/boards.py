@@ -1,10 +1,14 @@
-from fastapi import APIRouter, Depends
+import csv
+import io
+
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.db import get_db
-from app.domain.models import Sprint, Ticket
+from app.domain.models import Board, Sprint, Ticket
 from app.domain.state_machine import TicketStatus
 from app.http.middleware.auth import require_auth
 from app.usecases import conflict_detector
@@ -63,6 +67,38 @@ async def get_conflict_report(
                 })
 
     return conflict_pairs
+
+
+@router.get("/boards/{board_id}/export.csv")
+async def export_board_csv(
+    board_id: int,
+    db: AsyncSession = Depends(get_db),
+    agent=Depends(require_auth),
+):
+    sprint_result = await db.execute(
+        select(Sprint).where(Sprint.board_id == board_id, Sprint.status == "active")
+    )
+    sprint = sprint_result.scalar_one_or_none()
+    if sprint is None:
+        raise HTTPException(status_code=404, detail="No active sprint for this board")
+
+    tickets_result = await db.execute(
+        select(Ticket).where(Ticket.sprint_id == sprint.id)
+    )
+    tickets = tickets_result.scalars().all()
+
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["id", "title", "type", "status", "estimate", "assignee_id", "rework_count"])
+    for t in tickets:
+        writer.writerow([t.id, t.title, t.type, t.status, t.estimate, t.assignee_id, t.rework_count])
+
+    buf.seek(0)
+    return StreamingResponse(
+        iter([buf.read()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename=board_{board_id}.csv"},
+    )
 
 
 @router.get("/boards")

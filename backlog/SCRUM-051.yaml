@@ -1,0 +1,18 @@
+id: SCRUM-051
+sprint: 9
+title: Semantic search bar in Kanban
+priority: medium
+points: 2
+description: >
+  Search input above the Kanban columns. On submit calls
+  POST /tickets/search with {query, limit:10} and highlights
+  matching cards (others dimmed). Clear button resets to full board.
+acceptance:
+  - search input visible in board header
+  - matching cards highlighted; non-matching dimmed (opacity 0.3)
+  - clear button restores full board
+  - 3 Playwright tests (search shows matches, dim non-matches, clear)
+files:
+  - frontend/src/components/kanban/KanbanBoard.tsx
+  - frontend/src/lib/api-client.ts
+  - frontend/tests/search.spec.ts

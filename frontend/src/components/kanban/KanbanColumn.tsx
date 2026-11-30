@@ -15,10 +15,11 @@ interface Props {
   id: string
   tickets: Ticket[]
   conflictTickets?: Set<string>
+  matchIds?: Set<string> | null
   onOpenDetail?: (ticketId: string) => void
 }
 
-export function KanbanColumn({ id, tickets, conflictTickets, onOpenDetail }: Props) {
+export function KanbanColumn({ id, tickets, conflictTickets, matchIds, onOpenDetail }: Props) {
   const { setNodeRef, isOver } = useDroppable({ id })
 
   return (
@@ -61,12 +62,17 @@ export function KanbanColumn({ id, tickets, conflictTickets, onOpenDetail }: Pro
         </span>
       </h3>
       {tickets.map(ticket => (
-        <TicketCard
+        <div
           key={ticket.id}
-          ticket={ticket}
-          hasConflict={conflictTickets?.has(ticket.id) ?? false}
-          onOpenDetail={onOpenDetail}
-        />
+          data-testid={matchIds != null && !matchIds.has(ticket.id) ? `dimmed-${ticket.id}` : undefined}
+          style={{ opacity: matchIds != null && !matchIds.has(ticket.id) ? 0.3 : 1, transition: "opacity 0.2s" }}
+        >
+          <TicketCard
+            ticket={ticket}
+            hasConflict={conflictTickets?.has(ticket.id) ?? false}
+            onOpenDetail={onOpenDetail}
+          />
+        </div>
       ))}
     </div>
   )

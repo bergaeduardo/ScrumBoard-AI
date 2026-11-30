@@ -2,9 +2,11 @@ from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.db import get_db
+from app.domain.models import Sprint
 from app.http.middleware.auth import require_auth
 from app.usecases.sprints import create_sprint, get_sprint_metrics, get_sprint_summary
 from app.usecases import sprint_report as sprint_report_svc
@@ -18,14 +20,11 @@ class CreateSprintRequest(BaseModel):
     end_date: date | None = None
 
 
-@router.post("/boards/{board_id}/sprints", status_code=201)
-async def create_sprint_endpoint(
-    board_id: int,
-    body: CreateSprintRequest,
-    db: AsyncSession = Depends(get_db),
-    agent=Depends(require_auth),
-):
-    sprint = await create_sprint(db, board_id, body.name, body.start_date, body.end_date)
+class PatchSprintRequest(BaseModel):
+    status: str
+
+
+def _sprint_dict(sprint: Sprint) -> dict:
     return {
         "id": sprint.id,
         "board_id": sprint.board_id,
@@ -36,6 +35,44 @@ async def create_sprint_endpoint(
         "capacity_points": sprint.capacity_points,
         "created_at": sprint.created_at,
     }
+
+
+@router.get("/boards/{board_id}/sprints")
+async def list_sprints_endpoint(
+    board_id: int,
+    db: AsyncSession = Depends(get_db),
+    agent=Depends(require_auth),
+):
+    result = await db.execute(select(Sprint).where(Sprint.board_id == board_id))
+    return [_sprint_dict(s) for s in result.scalars().all()]
+
+
+@router.post("/boards/{board_id}/sprints", status_code=201)
+async def create_sprint_endpoint(
+    board_id: int,
+    body: CreateSprintRequest,
+    db: AsyncSession = Depends(get_db),
+    agent=Depends(require_auth),
+):
+    sprint = await create_sprint(db, board_id, body.name, body.start_date, body.end_date)
+    return _sprint_dict(sprint)
+
+
+@router.patch("/sprints/{sprint_id}")
+async def patch_sprint_endpoint(
+    sprint_id: int,
+    body: PatchSprintRequest,
+    db: AsyncSession = Depends(get_db),
+    agent=Depends(require_auth),
+):
+    result = await db.execute(select(Sprint).where(Sprint.id == sprint_id))
+    sprint = result.scalar_one_or_none()
+    if sprint is None:
+        raise HTTPException(status_code=404, detail="Sprint not found")
+    sprint.status = body.status
+    await db.commit()
+    await db.refresh(sprint)
+    return _sprint_dict(sprint)
 
 
 @router.get("/sprints/{sprint_id}/summary")
