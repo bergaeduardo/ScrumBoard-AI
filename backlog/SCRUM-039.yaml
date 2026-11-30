@@ -1,0 +1,24 @@
+id: SCRUM-039
+title: "Conflict detection: block concurrent claims on tickets sharing overlapping file_scope"
+type: feat
+phase: 7
+estimate: M
+assignee: "@dev"
+depends_on: [SCRUM-009]
+files_touched:
+  - api/app/domain/usecases/conflict_detector.py
+  - api/app/domain/usecases/tickets.py
+  - api/tests/test_conflict_detector.py
+acceptance_criteria:
+  - desc: "Claiming a ticket whose file_scope overlaps an in-progress ticket (same assignee or different) returns 409 with conflict details"
+    runner: pytest
+    target: "api/tests/test_conflict_detector.py::test_overlapping_scope_blocked"
+  - desc: "file_scope overlap is detected as any shared path prefix (e.g. api/app/domain/ matches api/app/domain/models.py)"
+    runner: pytest
+    target: "api/tests/test_conflict_detector.py::test_prefix_overlap_detection"
+  - desc: "Tickets with non-overlapping file_scope can be claimed concurrently (no 409)"
+    runner: pytest
+    target: "api/tests/test_conflict_detector.py::test_non_overlapping_scope_allowed"
+  - desc: "Conflict check is bypassed when SKIP_CONFLICT_CHECK=true env var is set (escape hatch for agents)"
+    runner: pytest
+    target: "api/tests/test_conflict_detector.py::test_conflict_bypass_env_var"

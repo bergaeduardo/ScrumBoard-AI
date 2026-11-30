@@ -1,0 +1,25 @@
+id: SCRUM-041
+title: "Agent SSE subscription: agents subscribe to board events and receive real-time notifications via Redis fanout"
+type: feat
+phase: 7
+estimate: M
+assignee: "@dev"
+depends_on: [SCRUM-012, SCRUM-039]
+files_touched:
+  - api/app/http/routes/subscriptions.py
+  - api/app/adapters/event_bus.py
+  - api/app/domain/usecases/tickets.py
+  - api/tests/test_subscriptions.py
+acceptance_criteria:
+  - desc: "GET /boards/{id}/subscribe returns an SSE stream that receives ticket_claimed events when any ticket is claimed"
+    runner: pytest
+    target: "api/tests/test_subscriptions.py::test_subscribe_receives_claimed_event"
+  - desc: "Events include fields: event_type, ticket_id, actor_id, timestamp"
+    runner: pytest
+    target: "api/tests/test_subscriptions.py::test_event_payload_fields"
+  - desc: "An agent subscribed to board A does not receive events from board B"
+    runner: pytest
+    target: "api/tests/test_subscriptions.py::test_subscription_scoped_to_board"
+  - desc: "Conflict events (409 blocked claim) are also published to the SSE stream as ticket_conflict events"
+    runner: pytest
+    target: "api/tests/test_subscriptions.py::test_conflict_event_published_to_sse"

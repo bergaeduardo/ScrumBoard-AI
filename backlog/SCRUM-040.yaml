@@ -1,0 +1,25 @@
+id: SCRUM-040
+title: "Agent capability profiles: register skill tags and auto-score match to ticket requirements"
+type: feat
+phase: 7
+estimate: S
+assignee: "@dev"
+depends_on: [SCRUM-038]
+files_touched:
+  - api/app/domain/models.py
+  - api/app/http/routes/agents.py
+  - migrations/versions/0008_add_agent_capabilities.py
+  - api/tests/test_agent_capabilities.py
+acceptance_criteria:
+  - desc: "PATCH /agents/{id}/capabilities accepts a list of skill tags and stores them on the agent record"
+    runner: pytest
+    target: "api/tests/test_agent_capabilities.py::test_patch_capabilities_stores_tags"
+  - desc: "GET /agents/{id}/capabilities returns current skill tags"
+    runner: pytest
+    target: "api/tests/test_agent_capabilities.py::test_get_capabilities_returns_tags"
+  - desc: "auto-assign (SCRUM-038) boosts score by +0.1 for each matching skill tag between agent and ticket.required_skills"
+    runner: pytest
+    target: "api/tests/test_agent_capabilities.py::test_capability_boost_in_auto_assign"
+  - desc: "Alembic migration 0008 adds capabilities JSONB column to agents table"
+    runner: pytest
+    target: "api/tests/test_agent_capabilities.py::test_migration_0008_adds_capabilities_column"

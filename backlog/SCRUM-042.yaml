@@ -1,0 +1,24 @@
+id: SCRUM-042
+title: "MCP tools: auto_assign_ticket, subscribe_to_board, get_conflict_report"
+type: feat
+phase: 7
+estimate: S
+assignee: "@dev"
+depends_on: [SCRUM-038, SCRUM-039, SCRUM-041]
+files_touched:
+  - mcp-server/tools/coordination.py
+  - mcp-server/server.py
+  - mcp-server/tests/test_mcp_coordination.py
+acceptance_criteria:
+  - desc: "auto_assign_ticket MCP tool calls POST /tickets/{id}/auto-assign and returns the assigned agent_id"
+    runner: pytest
+    target: "mcp-server/tests/test_mcp_coordination.py::test_auto_assign_tool_calls_api"
+  - desc: "get_conflict_report MCP tool calls GET /boards/{id}/conflicts and returns a list of blocking ticket pairs"
+    runner: pytest
+    target: "mcp-server/tests/test_mcp_coordination.py::test_conflict_report_returns_pairs"
+  - desc: "MCP server now exposes 15 tools (12 previous + 3 new)"
+    runner: pytest
+    target: "mcp-server/tests/test_mcp_coordination.py::test_server_now_has_15_tools"
+  - desc: "MCP tool call without valid AGENT_TOKEN returns structured MCP error (not crash) — regression from SCRUM-019"
+    runner: pytest
+    target: "mcp-server/tests/test_mcp_coordination.py::test_missing_token_still_returns_mcp_error"

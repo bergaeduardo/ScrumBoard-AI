@@ -1,0 +1,24 @@
+id: SCRUM-038
+title: "Smart auto-assignment: assign tickets to best-fit agent using performance history and pgvector similarity"
+type: feat
+phase: 7
+estimate: M
+assignee: "@dev"
+depends_on: [SCRUM-028, SCRUM-029]
+files_touched:
+  - api/app/domain/usecases/auto_assign.py
+  - api/app/http/routes/tickets.py
+  - api/tests/test_auto_assign.py
+acceptance_criteria:
+  - desc: "POST /tickets/{id}/auto-assign returns the agent_id with highest combined score (performance + semantic similarity)"
+    runner: pytest
+    target: "api/tests/test_auto_assign.py::test_auto_assign_returns_best_agent"
+  - desc: "Score formula: 0.6 * semantic_similarity + 0.4 * (success_rate from agent_actions)"
+    runner: pytest
+    target: "api/tests/test_auto_assign.py::test_score_formula_weights"
+  - desc: "If no agent has similarity > 0.5, returns 404 with reason: no_suitable_agent"
+    runner: pytest
+    target: "api/tests/test_auto_assign.py::test_no_suitable_agent_returns_404"
+  - desc: "Auto-assign is a no-op if ticket is already assigned (returns 409 with current assignee)"
+    runner: pytest
+    target: "api/tests/test_auto_assign.py::test_already_assigned_returns_409"
