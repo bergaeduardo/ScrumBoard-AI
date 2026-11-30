@@ -5,7 +5,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domain.models import Event, Ticket
 from app.domain.rules import reject_rule, review_gate
 from app.domain.state_machine import DomainError, StateMachine, TicketStatus
-from app.adapters import github_api
+from app.adapters import event_bus, github_api
+from app.domain.models import Sprint
 from app.usecases import agent_stats, audit, conflict_detector, webhook_dispatcher
 
 
@@ -76,7 +77,15 @@ async def claim(db: AsyncSession, ticket_id: str, actor_id: int) -> Ticket:
 
     files = ticket.files_touched or []
     conflicts = conflict_detector.detect_conflicts(files, in_progress_tickets)
+
+    board_id = await _resolve_board_id(db, ticket)
+
     if conflicts:
+        if board_id is not None:
+            await event_bus.publish_board_event(
+                board_id, "ticket_conflict",
+                {"ticket_id": ticket_id, "actor_id": actor_id, "conflicts": conflicts},
+            )
         raise ValueError(f"File conflict detected: {conflicts}")
 
     StateMachine().transition(ticket, TicketStatus.in_progress, actor_id)
@@ -86,7 +95,21 @@ async def claim(db: AsyncSession, ticket_id: str, actor_id: int) -> Ticket:
     await audit.record(db, actor_id, "ticket", ticket_id, "claimed", {"files_touched": files})
     await db.commit()
     await db.refresh(ticket)
+
+    if board_id is not None:
+        await event_bus.publish_board_event(
+            board_id, "ticket_claimed",
+            {"ticket_id": ticket_id, "actor_id": actor_id},
+        )
     return ticket
+
+
+async def _resolve_board_id(db: AsyncSession, ticket: Ticket) -> int | None:
+    if ticket.sprint_id is None:
+        return None
+    result = await db.execute(select(Sprint).where(Sprint.id == ticket.sprint_id))
+    sprint = result.scalar_one_or_none()
+    return sprint.board_id if sprint else None
 
 
 async def submit_review(db: AsyncSession, ticket_id: str, commit_sha: str, actor_id: int) -> Ticket:
