@@ -1,6 +1,11 @@
 from fastmcp import FastMCP
 from tools.agents import get_agent_stats as _get_agent_stats
 from tools.boards import list_boards as _list_boards
+from tools.coordination import (
+    auto_assign_ticket as _auto_assign_ticket,
+    get_conflict_report as _get_conflict_report,
+    subscribe_to_board as _subscribe_to_board,
+)
 from tools.sprints import get_sprint_summary as _get_sprint_summary, generate_sprint_report as _generate_sprint_report
 from tools.tickets import (
     list_tickets as _list_tickets,
@@ -81,6 +86,21 @@ async def get_sprint_summary(sprint_id: int) -> dict:
 @mcp.tool()
 async def generate_sprint_report(sprint_id: int) -> dict:
     return await _generate_sprint_report(sprint_id)
+
+
+@mcp.tool()
+async def auto_assign_ticket(ticket_id: str) -> dict:
+    return await _auto_assign_ticket(ticket_id)
+
+
+@mcp.tool()
+async def get_conflict_report(board_id: int) -> list[dict]:
+    return await _get_conflict_report(board_id)
+
+
+@mcp.tool()
+async def subscribe_to_board(board_id: int) -> dict:
+    return await _subscribe_to_board(board_id)
 
 
 if __name__ == "__main__":
