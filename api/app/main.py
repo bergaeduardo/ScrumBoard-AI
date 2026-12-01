@@ -1,6 +1,10 @@
+import os
 import re
 
 from fastapi import FastAPI, Request
+
+if os.environ.get("APP_ENV") == "production" and os.environ.get("SKIP_AUTH", "").lower() == "true":
+    raise RuntimeError("SKIP_AUTH=true is not allowed in production (APP_ENV=production)")
 
 from app.adapters.logging import RequestLoggingMiddleware
 from app.http.middleware.rate_limit import RateLimitMiddleware
