@@ -30,10 +30,16 @@ async def _write_event(db: AsyncSession, event_type: str, actor_id: int, ticket_
 
 
 async def create_ticket(db: AsyncSession, data: dict) -> Ticket:
+    board_id = data.pop("board_id", None)
     ticket = Ticket(**data)
     db.add(ticket)
     await db.commit()
     await db.refresh(ticket)
+    if board_id is not None:
+        await event_bus.publish_board_event(
+            board_id, "ticket_created",
+            {"ticket_id": ticket.id},
+        )
     return ticket
 
 

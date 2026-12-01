@@ -47,6 +47,7 @@ export interface Comment {
 export interface CreateTicketPayload {
   id: string
   sprint_id?: number | null
+  board_id?: number | null
   type: string
   title: string
   body?: string | null

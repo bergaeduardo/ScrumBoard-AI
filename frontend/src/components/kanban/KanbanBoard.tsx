@@ -54,6 +54,7 @@ function NewTicketModal({ onClose, onCreated, boardId }: {
         title: title.trim(),
         estimate: estimate || null,
         sprint_id: sprintId ? Number(sprintId) : null,
+        board_id: boardId,
       }
       await apiClient.createTicket(payload)
       onCreated({ ...payload, id })
