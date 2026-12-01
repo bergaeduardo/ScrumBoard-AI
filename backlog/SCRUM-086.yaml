@@ -1,0 +1,22 @@
+id: SCRUM-086
+title: "TOCTOU teórico en bootstrap mode de POST /agents (SELECT EXISTS + INSERT no atómico)"
+type: bug
+phase: 5
+estimate: S
+assignee: "@dev"
+depends_on:
+  - SCRUM-070
+files_touched:
+  - api/app/http/routes/agents.py
+  - api/alembic/versions/
+acceptance_criteria:
+  - desc: El bootstrap mode usa INSERT ... WHERE NOT EXISTS o SELECT FOR UPDATE para garantizar atomicidad
+    runner: pytest
+    target: api/tests/test_agent_admin_auth.py::test_concurrent_bootstrap_single_winner
+  - desc: Dos requests simultáneos de bootstrap producen exactamente un agente admin
+    runner: pytest
+    target: api/tests/test_agent_admin_auth.py::test_concurrent_bootstrap_single_winner
+# Origen: nota de riesgo detectada por @qa durante verificación de SCRUM-070 (2026-12-01).
+# Race condition entre SELECT EXISTS e INSERT en bootstrap mode.
+# Riesgo mínimo en la práctica: ocurre una sola vez en la vida del sistema.
+# El test test_concurrent_bootstrap_single_winner debe crearse como parte de este ticket.

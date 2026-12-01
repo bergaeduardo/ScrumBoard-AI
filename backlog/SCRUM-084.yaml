@@ -1,0 +1,21 @@
+id: SCRUM-084
+title: "conftest teardown rompe tests de filesystem cuando no hay DB disponible"
+type: bug
+phase: 5
+estimate: S
+assignee: "@dev"
+depends_on:
+  - SCRUM-070
+files_touched:
+  - api/tests/conftest.py
+acceptance_criteria:
+  - desc: _remove_conftest_agent_sync no se ejecuta en tests que no usan DB (ej. test_bootstrap_admin_cli)
+    runner: pytest
+    target: api/tests/test_agent_admin_auth.py::test_bootstrap_admin_cli
+  - desc: La suite completa pasa sin ConnectionRefused en tests de filesystem cuando postgres no está levantado
+    runner: pytest
+    target: api/tests/test_agent_admin_auth.py
+# Origen: nota menor detectada por @qa durante verificación de SCRUM-070 (2026-12-01).
+# El fixture autouse corre _remove_conftest_agent_sync() en todos los tests incluyendo
+# los de filesystem, provocando un teardown roto sin DB.
+# Fix sugerido: condicionar el teardown por nombre de test o marcar el fixture como no-autouse.

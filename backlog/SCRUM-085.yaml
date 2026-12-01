@@ -1,0 +1,20 @@
+id: SCRUM-085
+title: "DRY: create_agent reimplementa lógica de require_admin_auth en lugar de reutilizarla"
+type: chore
+phase: 5
+estimate: S
+assignee: "@dev"
+depends_on:
+  - SCRUM-070
+files_touched:
+  - api/app/http/routes/agents.py
+  - api/app/http/middleware/auth.py
+acceptance_criteria:
+  - desc: create_agent usa require_admin_auth como Depends() en lugar de reimplementar la guarda inline
+    runner: pytest
+    target: api/tests/test_agent_admin_auth.py::test_create_agent_requires_auth
+  - desc: No existe duplicación de lógica de validación de admin entre routes y middleware
+    runner: pytest
+    target: api/tests/test_agent_admin_auth.py::test_non_admin_forbidden
+# Origen: nota de calidad detectada por @qa durante verificación de SCRUM-070 (2026-12-01).
+# No es vulnerabilidad ni bloquea merge. Refactor puro para eliminar duplicación.
