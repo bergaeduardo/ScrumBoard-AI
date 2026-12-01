@@ -1,6 +1,6 @@
 # Plan de mejoras ScrumBoard-AI — revisión del 2026-12-01
 
-Revisión del repo `bergaeduardo/ScrumBoard-AI` (commit a803fe4, Sprint 14). Tickets en formato backlog: SCRUM-069 a SCRUM-083 (validados contra `docs/ticket-schema.json`).
+Revisión del repo `bergaeduardo/ScrumBoard-AI` (commit a803fe4, Sprint 14). Tickets en formato backlog: SCRUM-069 a SCRUM-083 (validados contra `docs/ticket-schema.json`). Rama principal del repo: `master`.
 
 ## Hallazgos principales
 
@@ -29,6 +29,7 @@ Revisión del repo `bergaeduardo/ScrumBoard-AI` (commit a803fe4, Sprint 14). Tic
 | Sprint | Objetivo | Tickets |
 |---|---|---|
 | 15 | Seguridad crítica | 069, 070, 071, 072, 073 |
+| 15.1 | Corrección del Sprint 15 (ver abajo) | 087, 088 + reaperturas de 069–073 |
 | 16 | Review gate íntegro | 074, 075, 076, 077, 078 |
 | 17 | Calidad, CI y operación | 079, 080, 081, 082, 083 |
 
@@ -38,3 +39,17 @@ Orden crítico: 069 → 071 → 072 → 074 → 075/076 → 077 → 078. 070, 07
 - **Sprints 15–16 en modo bootstrap** (como el Sprint 0): estado en `backlog/_sprintN_status.md` y review gate aplicado por OpenClaw, porque el tablero actual permite saltarse el gate.
 - **Desde el Sprint 17, dogfooding**: el tablero gestiona sus propias mejoras vía MCP, con una instancia "de gestión" fijada a un tag estable (`v1.1-gate`), separada del checkout donde trabajan los agentes, y un token por agente.
 - Pendientes P-001 y P-002 (`claude/PENDIENTES.md`) quedan para después del Sprint 17.
+
+## Revisión del cierre del Sprint 15 (master @ ccbc371, 2026-12-01)
+Revisión por lectura de código (sin ejecutar tests). El sprint se reportó con 5/5 tickets `done` y 0 rechazos, pero ningún ticket cumple completamente sus criterios:
+
+| Ticket | Estado real | Problemas |
+|---|---|---|
+| 069 | Parcial | Next 15.5.29 OK en lockfile, pero el Dockerfile copia solo `package.json` y luego corre `npm ci`, que exige `package-lock.json`: el build de la imagen del frontend falla. CI no construye esa imagen. |
+| 070 | Parcial | "Bootstrap mode": si no hay agentes, `POST /agents` sigue siendo anónimo (el criterio pedía crear el primer admin solo por CLI). `create_agent` revisa `SKIP_AUTH` por su cuenta, sin el guard de producción. |
+| 071 | Parcial | `middleware.ts` solo protege `/board`; `/admin`, `/agents` y `/sprints` siguen abiertos. El test solo cubre `/board`. |
+| 072 | No cumplido | La UI no envía ningún token a la API (sin `Authorization` en `frontend/src`): el stack sigue dependiendo de `SKIP_AUTH`. No existe `real_login_flow.spec.ts`. El guard de producción depende de `APP_ENV`, que no está definido en ningún compose ni `.env` y devuelve 500 por request en lugar de impedir el arranque. JWT HS256 sin `exp` (087) y con clave vacía falsificable (088). `jwks_auth.py` sigue como código muerto. Decisión HS256 tomada por OpenClaw sin consultar. |
+| 073 | Parcial | Denylist en vez de allowlist: el target va como argumento de pytest, así que `-pmodulo`, `-o addopts=…` o `-c otro.ini` pasan el filtro. Falta exigir formato `ruta.py::test` y separar con `--`. `cwd` es opcional (por defecto, el directorio de la API). |
+
+**Lección de proceso:** @qa aprobó criterios incompletos y abrió los defectos como sub-tickets (084–088) en lugar de rechazar. Los criterios de 072 también eran poco exigentes (no pedían validar `exp`/`aud`/clave no vacía).
+Decisión del humano: auth humana con **EdDSA + JWKS** del plugin JWT de Better Auth (ADR-001).
