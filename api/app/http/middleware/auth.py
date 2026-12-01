@@ -18,6 +18,7 @@ class _DevAgent:
     name = "dev-user"
     token_hash = ""
     capabilities = []
+    is_admin = True
 
 
 async def require_auth(request: Request, db: AsyncSession = Depends(get_db)) -> Agent:
@@ -32,4 +33,10 @@ async def require_auth(request: Request, db: AsyncSession = Depends(get_db)) -> 
     agent = result.scalar_one_or_none()
     if agent is None:
         raise HTTPException(status_code=401, detail="Invalid token")
+    return agent
+
+
+async def require_admin_auth(agent: Agent = Depends(require_auth)) -> Agent:
+    if not getattr(agent, "is_admin", False):
+        raise HTTPException(status_code=403, detail="Admin privileges required")
     return agent

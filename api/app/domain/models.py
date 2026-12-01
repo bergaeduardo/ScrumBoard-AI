@@ -29,6 +29,7 @@ class Agent(Base):
     token_hash = Column(String(255))
     max_budget_usd = Column(Numeric(10, 4))
     capabilities = Column(JSONB, default=list)
+    is_admin = Column(Boolean, nullable=False, default=False, server_default="false")
     created_at = Column(DateTime(timezone=True), default=datetime.utcnow)
 
 
