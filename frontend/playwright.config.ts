@@ -24,7 +24,6 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     timeout: 60000,
     env: {
-      E2E_SKIP_AUTH: "true",
       API_URL: "http://localhost:8000",
     },
   },
