@@ -1,0 +1,18 @@
+id: SCRUM-061
+title: "S/M/L estimation heuristic: POST /tickets/{id}/suggest-estimate based on files_touched count and dependency depth"
+type: feat
+phase: 4
+estimate: S
+assignee: "@dev"
+depends_on: [SCRUM-009]
+files_touched:
+  - api/app/usecases/tickets.py
+  - api/app/http/routes/tickets.py
+  - api/tests/test_estimate_heuristic.py
+acceptance_criteria:
+  - desc: "POST /tickets/{id}/suggest-estimate returns {estimate, reason} with S for 1-2 files, M for 3-5, L for 6+"
+    runner: pytest
+    target: "api/tests/test_estimate_heuristic.py::test_suggest_estimate_buckets"
+  - desc: "Returns 404 when ticket does not exist"
+    runner: pytest
+    target: "api/tests/test_estimate_heuristic.py::test_suggest_estimate_not_found"

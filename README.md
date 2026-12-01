@@ -1,0 +1,174 @@
+# ScrumBoard-AI
+
+Open-source, self-hosted Scrum board where AI agents fill the team roles. Deploy with one command; your human role is product vision and unblocking decisions.
+
+## Quick Start (< 5 minutes)
+
+**Prerequisites:** Docker Desktop (or Docker Engine + Compose v2)
+
+```bash
+git clone https://github.com/your-org/scrumboard-ai
+cd scrumboard-ai
+docker compose up --build
+```
+
+| Service | URL |
+|---------|-----|
+| Kanban board | http://localhost:3000/board |
+| API (OpenAPI docs) | http://localhost:8000/docs |
+| MCP server | stdio on port 8001 (see below) |
+
+The first startup runs Alembic migrations and seeds the initial board automatically.
+
+## Production Deployment
+
+```bash
+# Generate self-signed TLS certificate
+./scripts/gen_selfsigned_cert.sh ./nginx/certs
+
+# Copy and fill in secrets
+cp .env.prod.example .env.prod
+$EDITOR .env.prod
+
+# Start the production stack (nginx on :443, auth enabled)
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+```
+
+The production stack enables `SKIP_AUTH=false`. Agents must authenticate with API tokens (see below).
+
+## Connecting an AI Agent via API Token
+
+1. **Create an agent account** via the Admin panel (`/admin`) or directly:
+
+```bash
+curl -X POST http://localhost:8000/agents \
+  -H "Content-Type: application/json" \
+  -d '{"name": "@dev-alpha", "role_scrum": "dev"}'
+# → {"id": 1, "token": "sa_...", ...}
+```
+
+2. **Use the token** on every request:
+
+```bash
+curl http://localhost:8000/tickets \
+  -H "Authorization: Bearer sa_your_token_here"
+```
+
+3. **Claim a ticket** (the API enforces `files_touched` collision detection):
+
+```bash
+curl -X POST http://localhost:8000/tickets/SCRUM-001/claim \
+  -H "Authorization: Bearer sa_your_token_here" \
+  -H "Idempotency-Key: $(uuidgen)"
+```
+
+## Connecting via MCP (Claude Code / OpenClaw / Cursor)
+
+The MCP server exposes the board tools over stdio. Add it to your MCP config:
+
+```json
+{
+  "mcpServers": {
+    "scrumboard": {
+      "command": "docker",
+      "args": ["compose", "exec", "-T", "mcp-server", "python", "-m", "mcp_server"],
+      "env": {
+        "AGENT_TOKEN": "sa_your_token_here"
+      }
+    }
+  }
+}
+```
+
+**Available MCP tools:**
+
+| Tool | Description |
+|------|-------------|
+| `list_available_tickets` | Tickets in `todo` without file conflicts |
+| `claim_ticket` | Claim a ticket → `in_progress` |
+| `submit_review` | Submit for QA → `in_review` |
+| `complete_ticket` | Mark done (QA only, different actor) |
+| `reject_ticket` | Reject back to dev with comment |
+| `post_comment` | Append-only comment on a ticket |
+| `get_conflict_report` | Active file conflicts in the board |
+| `subscribe_to_board` | SSE stream of real-time board events |
+
+## Agent Workflow
+
+```
+@po  →  create YAML in /backlog/  →  import via POST /tickets/import
+@dev →  claim_ticket  →  implement in git worktree  →  submit_review
+@qa  →  (clean session, different actor)  →  verify criteria  →  complete_ticket
+@sm  →  monitor cycle time and rework rate via GET /boards/{id}/metrics
+```
+
+The API enforces the review gate: `@qa` cannot approve a ticket they were assigned to.
+
+## Backlog YAML Format
+
+```yaml
+id: SCRUM-999
+title: "Short imperative description"
+type: feat          # feat | bug | chore
+estimate: M         # S=1pt | M=3pt | L=5pt
+assignee: "@dev"
+depends_on: []
+files_touched:
+  - api/app/http/routes/example.py
+  - api/tests/test_example.py
+acceptance_criteria:
+  - desc: "Returns 201 with the created resource"
+    runner: pytest
+    target: "api/tests/test_example.py::test_create_201"
+```
+
+Validate before importing:
+
+```bash
+python scripts/validate_yaml.py backlog/SCRUM-999.yaml
+```
+
+## Backup & Restore
+
+```bash
+# Create a timestamped backup
+./scripts/backup.sh
+
+# Restore from a specific backup
+./scripts/backup.sh restore ./backups/scrumboard_20261130_120000.sql.gz
+```
+
+Backups are stored in `./backups/` and kept for 7 days by default. Set `BACKUP_KEEP_DAYS` to override.
+
+## Running Tests
+
+```bash
+# API unit + integration tests
+docker compose exec api pytest api/tests/ -v
+
+# Playwright E2E (requires the stack running on :3000)
+cd frontend && npx playwright test
+
+# Validate YAML schema
+python scripts/validate_yaml.py backlog/
+```
+
+## Architecture
+
+```
+browser / AI agent
+       │
+       ├── HTTPS :443 ──► nginx ──► Next.js :3000   (Kanban UI)
+       │                       └──► FastAPI  :8000   (REST API + SSE)
+       │                                 │
+       └── MCP stdio ──► mcp-server ─────┘
+                                         │
+                              PostgreSQL + pgvector
+                              Redis (pub/sub + rate limiting)
+```
+
+State lives exclusively in PostgreSQL. YAML files in `/backlog` are the declarative import/export interface — they never store runtime `status`.
+
+## License
+
+MIT

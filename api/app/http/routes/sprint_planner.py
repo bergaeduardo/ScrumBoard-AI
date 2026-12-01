@@ -19,6 +19,10 @@ class FindRelatedRequest(BaseModel):
     top_n: int = 10
 
 
+class PlanSprintRequest(BaseModel):
+    capacity_points: int = 15
+
+
 @router.post("/sprints/{sprint_id}/suggest-tickets")
 async def suggest_tickets(
     sprint_id: int,
@@ -30,6 +34,16 @@ async def suggest_tickets(
     if result is None:
         raise HTTPException(status_code=404, detail="Sprint not found")
     return result
+
+
+@router.post("/boards/{board_id}/plan-sprint")
+async def plan_sprint_endpoint(
+    board_id: int,
+    body: PlanSprintRequest,
+    db: AsyncSession = Depends(get_db),
+    agent=Depends(require_auth),
+):
+    return await svc.plan_sprint(db, board_id, body.capacity_points)
 
 
 @router.post("/tickets/find-related")

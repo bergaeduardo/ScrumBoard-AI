@@ -14,7 +14,7 @@ def hash_token(raw: str) -> str:
 
 class _DevAgent:
     """Minimal Agent stand-in used when SKIP_AUTH=true."""
-    id = 0
+    id = None
     name = "dev-user"
     token_hash = ""
     capabilities = []

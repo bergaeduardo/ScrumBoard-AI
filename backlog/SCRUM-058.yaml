@@ -1,0 +1,16 @@
+id: SCRUM-058
+title: "README.md: quick-start guide (< 5 min) covering docker compose up, API tokens, MCP connection and agent workflow"
+type: docs
+phase: 5
+estimate: S
+assignee: "@dev"
+depends_on: [SCRUM-056, SCRUM-057]
+files_touched:
+  - README.md
+acceptance_criteria:
+  - desc: "README.md exists at repo root and contains a Quick Start section with docker compose up instructions"
+    runner: pytest
+    target: "api/tests/test_docs.py::test_readme_exists_and_has_quickstart"
+  - desc: "README.md contains an MCP connection section with a valid JSON config snippet"
+    runner: pytest
+    target: "api/tests/test_docs.py::test_readme_has_mcp_section"

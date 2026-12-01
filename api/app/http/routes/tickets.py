@@ -9,6 +9,7 @@ from app.domain.state_machine import DomainError
 from app.http.middleware.auth import require_auth
 from app.usecases import auto_assign as auto_assign_svc
 from app.usecases import ticket_search as ticket_search_svc
+from app.usecases.ticket_search import find_similar_tickets
 from app.usecases import tickets as svc
 
 router = APIRouter()
@@ -233,6 +234,33 @@ class SearchTicketsRequest(BaseModel):
     top_n: int = 5
 
 
+@router.get("/tickets/{ticket_id}/similar")
+async def similar_tickets(
+    ticket_id: str,
+    top_n: int = Query(5, ge=1, le=20),
+    db: AsyncSession = Depends(get_db),
+    _agent=Depends(require_auth),
+):
+    results = await find_similar_tickets(db, ticket_id, top_n)
+    if results is None or (isinstance(results, list) and len(results) == 0):
+        ticket = await svc.get_ticket(db, ticket_id)
+        if ticket is None:
+            raise HTTPException(status_code=404, detail="Ticket not found")
+    return results
+
+
+@router.post("/tickets/{ticket_id}/suggest-estimate")
+async def suggest_estimate_endpoint(
+    ticket_id: str,
+    db: AsyncSession = Depends(get_db),
+    _agent=Depends(require_auth),
+):
+    result = await svc.suggest_estimate(db, ticket_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+    return result
+
+
 @router.post("/tickets/search")
 async def search_tickets_endpoint(
     body: SearchTicketsRequest,
@@ -243,6 +271,29 @@ async def search_tickets_endpoint(
         raise HTTPException(status_code=422, detail="query must not be empty")
     results = await ticket_search_svc.search_tickets(db, body.query, body.top_n)
     return {"results": results}
+
+
+@router.get("/tickets/{ticket_id}/comments")
+async def list_comments(
+    ticket_id: str,
+    db: AsyncSession = Depends(get_db),
+    _agent=Depends(require_auth),
+):
+    result = await db.execute(
+        select(Comment)
+        .where(Comment.ticket_id == ticket_id)
+        .order_by(asc(Comment.created_at))
+    )
+    return [
+        {
+            "id": c.id,
+            "ticket_id": c.ticket_id,
+            "author_id": c.author_id,
+            "body": c.body,
+            "created_at": c.created_at,
+        }
+        for c in result.scalars().all()
+    ]
 
 
 @router.post("/tickets/{ticket_id}/comments", status_code=201)

@@ -1,0 +1,17 @@
+id: SCRUM-052
+sprint: 9
+title: CSV export endpoint
+priority: low
+points: 2
+description: >
+  GET /boards/{board_id}/export.csv returns a CSV with all tickets
+  of the board's active sprint: id, title, type, status, estimate,
+  assignee, rework_count. Content-Type: text/csv.
+acceptance:
+  - returns valid CSV with headers
+  - only tickets from active sprint included
+  - filename header: Content-Disposition: attachment; filename=board_{id}.csv
+  - 3 tests (CSV headers, row count, no active sprint returns 404)
+files:
+  - api/app/http/routes/boards.py
+  - api/tests/test_csv_export.py

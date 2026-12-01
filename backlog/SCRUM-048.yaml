@@ -1,0 +1,19 @@
+id: SCRUM-048
+sprint: 9
+title: Ticket creation modal
+priority: high
+points: 3
+description: >
+  Button "+ New Ticket" in KanbanBoard opens a modal form with
+  title, type (feat/fix/chore), estimate, sprint selector.
+  On submit calls POST /tickets via api-client and refreshes the board.
+acceptance:
+  - button visible in board header
+  - modal has title, type, estimate, sprint fields
+  - POST /tickets called on submit; card appears in TODO column
+  - 3 Playwright tests (opens modal, creates ticket, cancel)
+files:
+  - frontend/src/components/kanban/NewTicketModal.tsx
+  - frontend/src/components/kanban/KanbanBoard.tsx
+  - frontend/src/lib/api-client.ts
+  - frontend/tests/new_ticket.spec.ts

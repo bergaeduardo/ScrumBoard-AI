@@ -1,0 +1,17 @@
+id: SCRUM-064
+title: "Sprint retrospective UI: /sprints page shows plan-sprint button and retro report (velocity, rework rate, AI narrative)"
+type: feat
+phase: 4
+estimate: M
+assignee: "@dev"
+depends_on: [SCRUM-049, SCRUM-063]
+files_touched:
+  - frontend/app/sprints/page.tsx
+  - frontend/src/lib/api-client.ts
+acceptance_criteria:
+  - desc: "Sprint list page has a Plan Sprint button that calls POST /api/boards/{id}/plan-sprint and shows proposed tickets"
+    runner: playwright
+    target: "frontend/tests/e2e/sprints.spec.ts::plan_sprint_button_calls_api"
+  - desc: "Sprint card has a Retrospective button that fetches POST /api/sprints/{id}/report and renders velocity, rework_rate, and narrative"
+    runner: playwright
+    target: "frontend/tests/e2e/sprints.spec.ts::retro_panel_shows_report"

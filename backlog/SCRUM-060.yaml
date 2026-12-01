@@ -1,0 +1,21 @@
+id: SCRUM-060
+title: "Sprint planning endpoint: POST /boards/{id}/plan-sprint — topological sort by depends_on DAG + greedy capacity fit"
+type: feat
+phase: 4
+estimate: M
+assignee: "@dev"
+depends_on: [SCRUM-012, SCRUM-018]
+files_touched:
+  - api/app/usecases/sprint_planner.py
+  - api/app/http/routes/sprint_planner.py
+  - api/tests/test_sprint_planner.py
+acceptance_criteria:
+  - desc: "POST /boards/{id}/plan-sprint returns 200 with proposed_tickets list in dependency order"
+    runner: pytest
+    target: "api/tests/test_sprint_planner.py::test_plan_sprint_returns_ordered_tickets"
+  - desc: "Tickets whose depends_on are not yet done are excluded from the plan"
+    runner: pytest
+    target: "api/tests/test_sprint_planner.py::test_plan_sprint_excludes_blocked_by_deps"
+  - desc: "Total estimated points in proposed_tickets does not exceed the requested capacity_points"
+    runner: pytest
+    target: "api/tests/test_sprint_planner.py::test_plan_sprint_respects_capacity"

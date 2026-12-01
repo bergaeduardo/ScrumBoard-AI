@@ -44,6 +44,53 @@ export interface Comment {
   created_at: string
 }
 
+export interface CreateTicketPayload {
+  id: string
+  sprint_id?: number | null
+  board_id?: number | null
+  type: string
+  title: string
+  body?: string | null
+  estimate?: string | null
+}
+
+export interface Sprint {
+  id: number
+  board_id: number
+  goal: string | null
+  starts_at: string | null
+  ends_at: string | null
+  status: string
+  capacity_points: number | null
+  created_at: string
+}
+
+export interface CreateSprintPayload {
+  name: string
+  start_date?: string | null
+  end_date?: string | null
+}
+
+export interface Agent {
+  id: number
+  name: string
+  role_scrum: string
+}
+
+export interface AgentStats {
+  agent_id: number
+  claimed: number
+  completed: number
+  rejected: number
+  avg_seconds_to_complete: number | null
+}
+
+export interface SearchResult {
+  id: string
+  title: string
+  score: number
+}
+
 export const apiClient = {
   async getTickets(): Promise<Ticket[]> {
     const res = await fetch("/api/tickets")
@@ -79,6 +126,12 @@ export const apiClient = {
     return res.json()
   },
 
+  async getComments(ticketId: string): Promise<Comment[]> {
+    const res = await fetch(`/api/tickets/${ticketId}/comments`)
+    if (!res.ok) throw new Error(`Failed to fetch comments for ${ticketId}`)
+    return res.json()
+  },
+
   async postComment(ticketId: string, body: string): Promise<Comment> {
     const res = await fetch(`/api/tickets/${ticketId}/comments`, {
       method: "POST",
@@ -87,5 +140,96 @@ export const apiClient = {
     })
     if (!res.ok) throw new Error(`Failed to post comment on ${ticketId}`)
     return res.json()
+  },
+
+  async createTicket(payload: CreateTicketPayload): Promise<Ticket> {
+    const res = await fetch("/api/tickets", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    })
+    if (!res.ok) throw new Error("Failed to create ticket")
+    return res.json()
+  },
+
+  async searchTickets(query: string, limit = 10): Promise<SearchResult[]> {
+    const res = await fetch("/api/tickets/search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query, top_n: limit }),
+    })
+    if (!res.ok) throw new Error("Search failed")
+    const data = await res.json()
+    return data.results
+  },
+
+  async getSprints(boardId: number): Promise<Sprint[]> {
+    const res = await fetch(`/api/boards/${boardId}/sprints`)
+    if (!res.ok) throw new Error("Failed to fetch sprints")
+    return res.json()
+  },
+
+  async createSprint(boardId: number, payload: CreateSprintPayload): Promise<Sprint> {
+    const res = await fetch(`/api/boards/${boardId}/sprints`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    })
+    if (!res.ok) throw new Error("Failed to create sprint")
+    return res.json()
+  },
+
+  async planSprint(boardId: number, capacityPoints: number): Promise<{
+    proposed_tickets: { ticket_id: string; title: string; estimate: string | null; points: number }[]
+    total_points: number
+    capacity_points: number
+    unscheduled: { ticket_id: string; title: string; points: number }[]
+  }> {
+    const res = await fetch(`/api/boards/${boardId}/plan-sprint`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ capacity_points: capacityPoints }),
+    })
+    if (!res.ok) throw new Error("Failed to plan sprint")
+    return res.json()
+  },
+
+  async getSprintReport(sprintId: number): Promise<{
+    sprint_id: number
+    velocity_points: number
+    rework_rate: number
+    top_blockers: string[]
+    ai_narrative: string
+  }> {
+    const res = await fetch(`/api/sprints/${sprintId}/report`, { method: "POST" })
+    if (!res.ok) throw new Error("Failed to generate sprint report")
+    return res.json()
+  },
+
+  async patchSprint(sprintId: number, status: string): Promise<Sprint> {
+    const res = await fetch(`/api/sprints/${sprintId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    })
+    if (!res.ok) throw new Error(`Failed to update sprint ${sprintId}`)
+    return res.json()
+  },
+
+  async getAgents(): Promise<Agent[]> {
+    const res = await fetch("/api/agents")
+    if (!res.ok) throw new Error("Failed to fetch agents")
+    return res.json()
+  },
+
+  async getAgentStats(agentId: number): Promise<AgentStats> {
+    const res = await fetch(`/api/agents/${agentId}/stats`)
+    if (!res.ok) throw new Error(`Failed to fetch stats for agent ${agentId}`)
+    return res.json()
+  },
+
+  async deleteAgent(agentId: number): Promise<void> {
+    const res = await fetch(`/api/agents/${agentId}`, { method: "DELETE" })
+    if (!res.ok) throw new Error(`Failed to delete agent ${agentId}`)
   },
 }

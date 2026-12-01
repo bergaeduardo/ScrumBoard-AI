@@ -1,0 +1,21 @@
+id: SCRUM-062
+title: "Sprint close guard: PATCH /sprints/{id} with status=closed returns 409 if any ticket has unverified acceptance criteria"
+type: feat
+phase: 4
+estimate: S
+assignee: "@dev"
+depends_on: [SCRUM-011, SCRUM-009]
+files_touched:
+  - api/app/usecases/sprints.py
+  - api/app/http/routes/sprints.py
+  - api/tests/test_sprint_close_guard.py
+acceptance_criteria:
+  - desc: "PATCH /sprints/{id} with status=closed succeeds when all done tickets have all criteria passed=true"
+    runner: pytest
+    target: "api/tests/test_sprint_close_guard.py::test_close_sprint_all_verified"
+  - desc: "Returns 409 with blocked_tickets list when any ticket has criteria with passed=null or passed=false"
+    runner: pytest
+    target: "api/tests/test_sprint_close_guard.py::test_close_sprint_blocked_by_unverified_criteria"
+  - desc: "Sprint can still be patched to other statuses (active, planned) without the guard"
+    runner: pytest
+    target: "api/tests/test_sprint_close_guard.py::test_patch_sprint_other_statuses_bypass_guard"

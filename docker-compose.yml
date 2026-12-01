@@ -33,7 +33,7 @@ services:
       DB_URL: postgresql+asyncpg://${POSTGRES_USER:-scrumboard}:${POSTGRES_PASSWORD:-scrumboard_pass}@postgres:5432/${POSTGRES_DB:-scrumboard}
       REDIS_URL: redis://redis:6379/0
       SECRET_KEY: ${SECRET_KEY:-dev_secret}
-      SKIP_AUTH: "true"
+      SKIP_AUTH: "${SKIP_AUTH:-false}"
     ports:
       - "8000:8000"
     depends_on:

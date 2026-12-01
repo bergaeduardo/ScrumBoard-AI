@@ -1,0 +1,19 @@
+id: SCRUM-059
+title: "PostgreSQL automated backup: scripts/backup.sh with pg_dump, timestamped files, configurable retention and restore subcommand"
+type: feat
+phase: 5
+estimate: S
+assignee: "@dev"
+depends_on: [SCRUM-022]
+files_touched:
+  - scripts/backup.sh
+acceptance_criteria:
+  - desc: "backup.sh is executable and prints usage when called with an unknown subcommand"
+    runner: pytest
+    target: "api/tests/test_backup.py::test_backup_script_usage"
+  - desc: "backup subcommand creates a .sql.gz file in the backups/ directory"
+    runner: pytest
+    target: "api/tests/test_backup.py::test_backup_creates_file"
+  - desc: "restore subcommand exits non-zero when no file argument is provided"
+    runner: pytest
+    target: "api/tests/test_backup.py::test_restore_requires_file_arg"

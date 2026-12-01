@@ -1,0 +1,13 @@
+id: SCRUM-065
+title: "GET /tickets/{id}/similar — pgvector duplicate detection"
+type: feature
+phase: 4
+estimate: S
+assignee: "@dev"
+acceptance_criteria:
+  - desc: "Returns list of similar tickets with score field"
+    runner: pytest
+    target: "api/tests/test_similar_tickets.py::test_similar_returns_list"
+  - desc: "Returns 404 for unknown ticket"
+    runner: pytest
+    target: "api/tests/test_similar_tickets.py::test_similar_not_found"

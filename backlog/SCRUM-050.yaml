@@ -1,0 +1,20 @@
+id: SCRUM-050
+sprint: 9
+title: Agent metrics dashboard
+priority: medium
+points: 3
+description: >
+  Page /agents showing a table of all agents with their stats:
+  name, role, completed tickets, success_rate, active conflicts.
+  Uses GET /agents (list) + GET /agents/{id}/stats per agent.
+  Add GET /agents list endpoint if missing.
+acceptance:
+  - table shows name, role, completed, success_rate columns
+  - conflict count badge for agents with active conflicts
+  - data fetched from real API
+  - 3 Playwright tests (table renders, stats visible, conflict badge)
+files:
+  - api/app/http/routes/agents.py
+  - frontend/src/app/agents/page.tsx
+  - frontend/src/lib/api-client.ts
+  - frontend/tests/agent_dashboard.spec.ts

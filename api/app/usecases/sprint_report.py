@@ -1,8 +1,14 @@
+import logging
+import uuid
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.adapters import embeddings as embed_adapter
 from app.adapters import llm
-from app.domain.models import Sprint, Ticket
+from app.domain.models import Event, Sprint, Ticket
+
+logger = logging.getLogger(__name__)
 
 _ESTIMATE_POINTS: dict[str, int] = {"XS": 1, "S": 2, "M": 3, "L": 5, "XL": 8}
 
@@ -33,10 +39,35 @@ async def generate_report(db: AsyncSession, sprint_id: int) -> dict | None:
     )
     ai_narrative = await llm.generate(prompt, max_tokens=256)
 
-    return {
+    report = {
         "sprint_id": sprint_id,
         "velocity_points": velocity_points,
         "rework_rate": rework_rate,
         "top_blockers": top_blockers,
         "ai_narrative": ai_narrative,
     }
+
+    event = Event(
+        idempotency_key=str(uuid.uuid4()),
+        type="sprint.retrospective",
+        actor_id=None,
+        ticket_id=None,
+        payload=report,
+    )
+    db.add(event)
+
+    # Store retrospective embedding in sprint.goal_embedding for future planning similarity
+    try:
+        learning_text = (
+            f"Sprint goal: {sprint.goal or 'N/A'}. "
+            f"Velocity: {velocity_points}pts. Rework rate: {rework_rate:.0%}. "
+            f"{ai_narrative}"
+        )
+        embedding = await embed_adapter.get_embedding(learning_text)
+        sprint.goal_embedding = embedding
+    except Exception:
+        logger.warning("Could not embed retrospective for sprint %s — skipping pgvector storage", sprint_id)
+
+    await db.commit()
+
+    return report

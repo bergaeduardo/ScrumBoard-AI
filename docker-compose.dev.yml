@@ -1,0 +1,25 @@
+# Development overrides — usage: docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+services:
+  api:
+    environment:
+      SKIP_AUTH: "true"
+      RATE_LIMIT_MAX: "600"
+      LOG_LEVEL: "DEBUG"
+    volumes:
+      - ./api:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  frontend:
+    environment:
+      NODE_ENV: development
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    profiles: ["tools"]
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@scrumboard.local
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres

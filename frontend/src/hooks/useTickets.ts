@@ -27,5 +27,9 @@ export function useTickets() {
     setTickets(prev => prev.map(t => t.id === ticketId ? { ...t, status } : t))
   }, [])
 
-  return { tickets, loading, error, updateTicketStatus }
+  const addTicket = useCallback((ticket: Ticket) => {
+    setTickets(prev => [ticket, ...prev])
+  }, [])
+
+  return { tickets, loading, error, updateTicketStatus, addTicket }
 }

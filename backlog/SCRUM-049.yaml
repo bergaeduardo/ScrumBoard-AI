@@ -1,0 +1,20 @@
+id: SCRUM-049
+sprint: 9
+title: Sprint management UI
+priority: high
+points: 3
+description: >
+  Page /sprints listing sprints for a board with create form and
+  activate/close actions. POST /boards/{id}/sprints to create;
+  PATCH /sprints/{id} (status field) to activate or close.
+  Add PATCH /sprints/{sprint_id} backend endpoint if missing.
+acceptance:
+  - GET /sprints lists all sprints for board
+  - create form: goal, starts_at, ends_at, capacity_points
+  - activate and close buttons change sprint status
+  - 4 tests (list renders, create, activate, close)
+files:
+  - api/app/http/routes/sprints.py
+  - frontend/src/app/sprints/page.tsx
+  - frontend/src/lib/api-client.ts
+  - frontend/tests/sprint_management.spec.ts

@@ -7,8 +7,9 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [
       {
-        // Proxy /api/* → backend, but skip /api/auth/* (handled by Better Auth)
-        source: '/api/:path((?!auth).*)',
+        // Proxy /api/* → backend, but skip /api/auth/* and /api/boards/*/subscribe
+        // (subscribe is handled by its own route handler for proper SSE streaming)
+        source: '/api/:path((?!auth|boards/\\d+/subscribe).*)',
         destination: `${API_URL}/:path*`,
       },
     ]

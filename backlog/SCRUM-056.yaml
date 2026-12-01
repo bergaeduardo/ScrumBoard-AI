@@ -1,0 +1,25 @@
+id: SCRUM-056
+title: "docker-compose.prod.yml: production stack with SKIP_AUTH=false, secrets via .env.prod, nginx TLS self-signed"
+type: chore
+phase: 10
+estimate: S
+assignee: "@dev"
+depends_on: [SCRUM-022]
+files_touched:
+  - docker-compose.prod.yml
+  - nginx/nginx.prod.conf
+  - .env.prod.example
+  - api/tests/test_prod_compose.py
+acceptance_criteria:
+  - desc: "docker-compose.prod.yml exists and passes 'docker compose -f docker-compose.prod.yml config' validation"
+    runner: pytest
+    target: "api/tests/test_prod_compose.py::test_prod_compose_valid"
+  - desc: "SKIP_AUTH is not set (or false) in docker-compose.prod.yml"
+    runner: pytest
+    target: "api/tests/test_prod_compose.py::test_no_skip_auth_in_prod"
+  - desc: ".env.prod.example documents all required secrets (SECRET_KEY, AGENT_TOKEN, POSTGRES_PASSWORD)"
+    runner: pytest
+    target: "api/tests/test_prod_compose.py::test_env_prod_example_has_required_vars"
+  - desc: "nginx.prod.conf has SSL/TLS config block (ssl_certificate directive present)"
+    runner: pytest
+    target: "api/tests/test_prod_compose.py::test_nginx_prod_has_tls"

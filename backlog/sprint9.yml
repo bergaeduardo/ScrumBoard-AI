@@ -1,0 +1,125 @@
+sprint: 9
+title: "Ticket Management + Agent Dashboard"
+phase: 9
+
+tickets:
+  - id: SCRUM-048
+    title: "Ticket creation modal: add sprint selector so new tickets can be assigned to a sprint"
+    type: feat
+    phase: 9
+    estimate: S
+    assignee: "@dev"
+    depends_on: []
+    files_touched:
+      - frontend/src/components/kanban/KanbanBoard.tsx
+      - frontend/tests/new_ticket.spec.ts
+    acceptance_criteria:
+      - desc: "NewTicketModal shows a sprint selector populated with available sprints from GET /boards/1/sprints"
+        runner: playwright
+        target: "frontend/tests/new_ticket.spec.ts::modal_shows_sprint_selector"
+      - desc: "Creating a ticket with a sprint selected sends the sprint_id in the POST /tickets payload"
+        runner: playwright
+        target: "frontend/tests/new_ticket.spec.ts::create_ticket_sends_sprint_id"
+      - desc: "Sprint selector defaults to empty (no sprint) and is optional"
+        runner: playwright
+        target: "frontend/tests/new_ticket.spec.ts::sprint_selector_is_optional"
+      - desc: "Existing tests (new_ticket_button_opens_modal, creates_ticket_and_adds_card_to_board, cancel_button_closes_modal) still pass"
+        runner: playwright
+        target: "frontend/tests/new_ticket.spec.ts"
+
+  - id: SCRUM-049
+    title: "Sprint management UI: create, activate and close sprints from the browser"
+    type: feat
+    phase: 9
+    estimate: S
+    assignee: "@dev"
+    depends_on: []
+    files_touched:
+      - frontend/src/app/sprints/page.tsx
+      - frontend/tests/sprint_management.spec.ts
+    acceptance_criteria:
+      - desc: "GET /sprints renders existing sprints with status badge"
+        runner: playwright
+        target: "frontend/tests/sprint_management.spec.ts::sprints_list_renders"
+      - desc: "Create sprint form submits POST and shows new sprint in list"
+        runner: playwright
+        target: "frontend/tests/sprint_management.spec.ts::create_sprint_form_works"
+      - desc: "Activate button on planning sprint sends PATCH and updates badge to active"
+        runner: playwright
+        target: "frontend/tests/sprint_management.spec.ts::activate_sprint_updates_status"
+      - desc: "Close button on active sprint sends PATCH and updates badge to closed"
+        runner: playwright
+        target: "frontend/tests/sprint_management.spec.ts::close_sprint_updates_status"
+
+  - id: SCRUM-050
+    title: "Agent metrics dashboard: table of agents with completed count, success rate and active conflicts"
+    type: feat
+    phase: 9
+    estimate: S
+    assignee: "@dev"
+    depends_on: []
+    files_touched:
+      - frontend/src/app/agents/page.tsx
+      - frontend/tests/agent_dashboard.spec.ts
+    acceptance_criteria:
+      - desc: "Agents table shows name, role, completed count and success rate from GET /agents + GET /agents/{id}/stats"
+        runner: playwright
+        target: "frontend/tests/agent_dashboard.spec.ts::agents_table_renders_metrics"
+      - desc: "Success rate is calculated as completed/(completed+rejected)*100%"
+        runner: playwright
+        target: "frontend/tests/agent_dashboard.spec.ts::success_rate_calculation"
+      - desc: "Agent with no stats shows 0 completed and — for rate"
+        runner: playwright
+        target: "frontend/tests/agent_dashboard.spec.ts::agent_with_no_stats"
+      - desc: "Conflict badge (⚡) appears for agents with activeConflicts > 0"
+        runner: playwright
+        target: "frontend/tests/agent_dashboard.spec.ts::conflict_badge_shown"
+
+  - id: SCRUM-051
+    title: "Semantic search bar: filter kanban tickets using GET /tickets/search endpoint"
+    type: feat
+    phase: 9
+    estimate: S
+    assignee: "@dev"
+    depends_on: []
+    files_touched:
+      - frontend/src/components/kanban/KanbanBoard.tsx
+      - frontend/tests/search.spec.ts
+    acceptance_criteria:
+      - desc: "Typing in the search input calls POST /tickets/search and dims non-matching cards"
+        runner: playwright
+        target: "frontend/tests/search.spec.ts::search_dims_non_matching_tickets"
+      - desc: "Clearing the search input (✕ button) restores all tickets to full opacity"
+        runner: playwright
+        target: "frontend/tests/search.spec.ts::clear_button_restores_all_tickets"
+      - desc: "Empty search (no input) shows all tickets without any dim effect"
+        runner: playwright
+        target: "frontend/tests/search.spec.ts::empty_search_shows_all"
+      - desc: "Search results are scoped to current sprint filter when active"
+        runner: playwright
+        target: "frontend/tests/search.spec.ts::search_respects_sprint_filter"
+
+  - id: SCRUM-052
+    title: "CSV export: download button on board exports active sprint tickets as CSV"
+    type: feat
+    phase: 9
+    estimate: S
+    assignee: "@dev"
+    depends_on: []
+    files_touched:
+      - frontend/src/components/kanban/KanbanBoard.tsx
+      - frontend/tests/e2e/csv_export.spec.ts
+      - api/tests/test_csv_export.py
+    acceptance_criteria:
+      - desc: "GET /boards/{id}/export.csv returns CSV with header row and one row per ticket in active sprint"
+        runner: pytest
+        target: "api/tests/test_csv_export.py::test_csv_export_returns_correct_headers"
+      - desc: "Row count matches number of tickets in active sprint"
+        runner: pytest
+        target: "api/tests/test_csv_export.py::test_csv_export_row_count_matches_tickets"
+      - desc: "Returns 404 when no active sprint exists"
+        runner: pytest
+        target: "api/tests/test_csv_export.py::test_csv_export_returns_404_when_no_active_sprint"
+      - desc: "Export CSV button in KanbanBoard header triggers file download"
+        runner: playwright
+        target: "frontend/tests/e2e/csv_export.spec.ts::export_button_triggers_download"

@@ -1,0 +1,23 @@
+id: SCRUM-057
+title: "E2E regression suite: Playwright full flow against Docker stack (create→claim→review→approve→export)"
+type: test
+phase: 10
+estimate: M
+assignee: "@dev"
+depends_on: [SCRUM-017, SCRUM-048, SCRUM-052]
+files_touched:
+  - frontend/tests/e2e/regression.spec.ts
+  - frontend/playwright.config.ts
+acceptance_criteria:
+  - desc: "Full flow test: create ticket → drag to in_progress → drag to in_review → drag to done passes end-to-end"
+    runner: playwright
+    target: "frontend/tests/e2e/regression.spec.ts::full_lifecycle_flow"
+  - desc: "Sprint creation and ticket filtering by sprint passes end-to-end"
+    runner: playwright
+    target: "frontend/tests/e2e/regression.spec.ts::sprint_filter_flow"
+  - desc: "CSV export link is reachable and returns a 200 response with content-type text/csv"
+    runner: playwright
+    target: "frontend/tests/e2e/regression.spec.ts::csv_export_reachable"
+  - desc: "Agent metrics page loads and shows at least one row in the stats table"
+    runner: playwright
+    target: "frontend/tests/e2e/regression.spec.ts::agent_metrics_loads"

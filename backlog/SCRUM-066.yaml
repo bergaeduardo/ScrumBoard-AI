@@ -1,0 +1,10 @@
+id: SCRUM-066
+title: "pgvector learnings storage in sprint retrospective"
+type: feature
+phase: 4
+estimate: S
+assignee: "@dev"
+acceptance_criteria:
+  - desc: "Sprint goal_embedding updated after retrospective generation"
+    runner: pytest
+    target: "api/tests/test_retro_embedding.py::test_retro_stores_embedding"
