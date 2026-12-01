@@ -1,12 +1,13 @@
+import os
 import secrets
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.db import get_db
 from app.domain.models import Agent, User
-from app.http.middleware.auth import hash_token, require_auth
+from app.http.middleware.auth import hash_token, require_auth, require_admin_auth
 from app.usecases import agent_stats as agent_stats_svc
 
 router = APIRouter()
@@ -35,7 +36,23 @@ async def list_agents(
 
 
 @router.post("/agents", status_code=201)
-async def create_agent(body: CreateAgentRequest, db: AsyncSession = Depends(get_db)):
+async def create_agent(body: CreateAgentRequest, request: Request, db: AsyncSession = Depends(get_db)):
+    if os.environ.get("SKIP_AUTH", "").lower() != "true":
+        # Bootstrap mode: allow unauthenticated creation only when no agents exist yet.
+        # Once any agent exists, admin auth is required.
+        existing = (await db.execute(select(Agent).limit(1))).scalar_one_or_none()
+        if existing is not None:
+            auth_header = request.headers.get("Authorization")
+            if not auth_header or not auth_header.startswith("Bearer "):
+                raise HTTPException(status_code=401, detail="Missing or invalid Authorization header")
+            raw_token = auth_header[len("Bearer "):]
+            result = await db.execute(select(Agent).where(Agent.token_hash == hash_token(raw_token)))
+            caller = result.scalar_one_or_none()
+            if caller is None:
+                raise HTTPException(status_code=401, detail="Invalid token")
+            if not caller.is_admin:
+                raise HTTPException(status_code=403, detail="Admin privileges required")
+
     user = User(
         email=f"agent.{body.name}@scrumboard.local",
         kind="agent",
@@ -92,7 +109,7 @@ async def get_capabilities(
 async def delete_agent(
     agent_id: int,
     db: AsyncSession = Depends(get_db),
-    _agent=Depends(require_auth),
+    _agent=Depends(require_admin_auth),
 ):
     result = await db.execute(select(Agent).where(Agent.id == agent_id))
     agent = result.scalar_one_or_none()
