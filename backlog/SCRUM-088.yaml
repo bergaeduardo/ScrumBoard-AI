@@ -1,0 +1,19 @@
+id: SCRUM-088
+title: "Guard: BETTER_AUTH_SECRET vacío en producción permite forjar tokens JWT"
+type: bug
+phase: 5
+estimate: S
+assignee: "@dev"
+depends_on:
+  - SCRUM-072
+files_touched:
+  - api/app/main.py
+  - api/tests/test_human_auth.py
+acceptance_criteria:
+  - desc: La API no arranca si APP_ENV=production y BETTER_AUTH_SECRET está vacío o ausente
+    runner: pytest
+    target: api/tests/test_human_auth.py::test_empty_secret_refused_in_production
+# Origen: nota de seguridad detectada por @qa durante verificación de SCRUM-072 (2026-12-01).
+# BETTER_AUTH_SECRET="" (default si la env var no está seteada) permite que cualquier
+# token firmado con clave vacía sea aceptado. En producción, el secret vacío debe
+# comportarse igual que SKIP_AUTH=true: RuntimeError en startup.

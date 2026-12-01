@@ -1,0 +1,21 @@
+id: SCRUM-087
+title: "Validar claim exp en _verify_hs256_jwt — tokens expirados aceptados indefinidamente"
+type: bug
+phase: 5
+estimate: S
+assignee: "@dev"
+depends_on:
+  - SCRUM-072
+files_touched:
+  - api/app/http/middleware/auth.py
+  - api/tests/test_human_auth.py
+acceptance_criteria:
+  - desc: Un JWT humano con exp en el pasado devuelve 401
+    runner: pytest
+    target: api/tests/test_human_auth.py::test_expired_jwt_rejected
+  - desc: Un JWT humano con exp en el futuro sigue siendo aceptado
+    runner: pytest
+    target: api/tests/test_human_auth.py::test_valid_jwt_accepted
+# Origen: nota de seguridad detectada por @qa durante verificación de SCRUM-072 (2026-12-01).
+# _verify_hs256_jwt no valida el claim exp; tokens expirados son aceptados indefinidamente.
+# Fix: agregar validación de exp con datetime.utcnow() antes de retornar _HumanUser.
