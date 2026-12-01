@@ -1,5 +1,5 @@
 "use client"
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect, useRef, useCallback } from "react"
 import {
   DndContext,
   type DragEndEvent,
@@ -19,7 +19,6 @@ import { NotificationBell } from "@/src/components/notifications/NotificationBel
 import { useNotifications } from "@/src/hooks/useNotifications"
 
 const COLUMNS = ["todo", "in_progress", "in_review", "blocked", "done"] as const
-
 const TICKET_TYPES = ["story", "bug", "task", "spike"] as const
 
 function NewTicketModal({ onClose, onCreated, boardId }: {
@@ -27,6 +26,7 @@ function NewTicketModal({ onClose, onCreated, boardId }: {
   onCreated: (ticket: CreateTicketPayload) => void
   boardId: number
 }) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
   const [title, setTitle] = useState("")
   const [type, setType] = useState<string>("story")
   const [estimate, setEstimate] = useState("")
@@ -34,6 +34,15 @@ function NewTicketModal({ onClose, onCreated, boardId }: {
   const [sprints, setSprints] = useState<{ id: number; goal: string | null }[]>([])
   const [submitting, setSubmitting] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog) return
+    dialog.showModal()
+    const handleCancel = () => onClose()
+    dialog.addEventListener("cancel", handleCancel)
+    return () => dialog.removeEventListener("cancel", handleCancel)
+  }, [onClose])
 
   useEffect(() => {
     apiClient.getSprints(boardId)
@@ -58,6 +67,7 @@ function NewTicketModal({ onClose, onCreated, boardId }: {
       }
       await apiClient.createTicket(payload)
       onCreated({ ...payload, id })
+      dialogRef.current?.close()
       onClose()
     } catch {
       setErr("Failed to create ticket")
@@ -66,52 +76,47 @@ function NewTicketModal({ onClose, onCreated, boardId }: {
   }
 
   return (
-    <div
+    <dialog
+      ref={dialogRef}
+      className="modal"
       data-testid="new-ticket-overlay"
-      style={{
-        position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)",
-        display: "flex", alignItems: "center", justifyContent: "center", zIndex: 2000,
-      }}
-      onClick={e => { if (e.target === e.currentTarget) onClose() }}
     >
-      <form
-        data-testid="new-ticket-modal"
-        onSubmit={handleSubmit}
-        style={{
-          background: "white", borderRadius: "8px", padding: "24px", minWidth: "360px",
-          boxShadow: "0 8px 32px rgba(0,0,0,0.2)",
-        }}
-      >
-        <h2 style={{ margin: "0 0 16px", fontSize: "18px", fontWeight: 700 }}>New Ticket</h2>
-        {err && <p role="alert" style={{ color: "#ef4444", marginBottom: "12px" }}>{err}</p>}
-        <label style={{ display: "block", marginBottom: "12px" }}>
-          <span style={{ fontSize: "13px", fontWeight: 500, display: "block", marginBottom: "4px" }}>Title *</span>
+      <form data-testid="new-ticket-modal" onSubmit={handleSubmit}>
+        <h2>New Ticket</h2>
+
+        {err && <p role="alert" style={{ color: "var(--color-red-500)", marginBottom: "var(--spacing-3)" }}>{err}</p>}
+
+        <label className="form-group">
+          <span className="form-label">Title *</span>
           <input
+            className="form-input"
             data-testid="ticket-title-input"
             value={title}
             onChange={e => setTitle(e.target.value)}
             required
-            style={{ width: "100%", padding: "8px", border: "1px solid #e2e8f0", borderRadius: "4px", boxSizing: "border-box" }}
+            autoFocus
           />
         </label>
-        <label style={{ display: "block", marginBottom: "12px" }}>
-          <span style={{ fontSize: "13px", fontWeight: 500, display: "block", marginBottom: "4px" }}>Type</span>
+
+        <label className="form-group">
+          <span className="form-label">Type</span>
           <select
+            className="form-select"
             data-testid="ticket-type-select"
             value={type}
             onChange={e => setType(e.target.value)}
-            style={{ width: "100%", padding: "8px", border: "1px solid #e2e8f0", borderRadius: "4px" }}
           >
             {TICKET_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
           </select>
         </label>
-        <label style={{ display: "block", marginBottom: "12px" }}>
-          <span style={{ fontSize: "13px", fontWeight: 500, display: "block", marginBottom: "4px" }}>Sprint</span>
+
+        <label className="form-group">
+          <span className="form-label">Sprint</span>
           <select
+            className="form-select"
             data-testid="ticket-sprint-select"
             value={sprintId}
             onChange={e => setSprintId(e.target.value)}
-            style={{ width: "100%", padding: "8px", border: "1px solid #e2e8f0", borderRadius: "4px" }}
           >
             <option value="">No sprint</option>
             {sprints.map(s => (
@@ -121,31 +126,37 @@ function NewTicketModal({ onClose, onCreated, boardId }: {
             ))}
           </select>
         </label>
-        <label style={{ display: "block", marginBottom: "16px" }}>
-          <span style={{ fontSize: "13px", fontWeight: 500, display: "block", marginBottom: "4px" }}>Estimate</span>
+
+        <label className="form-group">
+          <span className="form-label">Estimate (points)</span>
           <input
+            className="form-input"
             data-testid="ticket-estimate-input"
             value={estimate}
             onChange={e => setEstimate(e.target.value)}
             placeholder="e.g. 3"
-            style={{ width: "100%", padding: "8px", border: "1px solid #e2e8f0", borderRadius: "4px", boxSizing: "border-box" }}
           />
         </label>
-        <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
-          <button type="button" onClick={onClose} style={{ padding: "8px 16px", borderRadius: "4px", border: "1px solid #e2e8f0", cursor: "pointer" }}>
+
+        <div style={{ display: "flex", gap: "var(--spacing-2)", justifyContent: "flex-end", marginTop: "var(--spacing-2)" }}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => { dialogRef.current?.close(); onClose() }}
+          >
             Cancel
           </button>
           <button
             type="submit"
+            className="btn btn-primary"
             data-testid="submit-ticket-btn"
             disabled={submitting}
-            style={{ padding: "8px 16px", borderRadius: "4px", background: "#3b82f6", color: "white", border: "none", cursor: "pointer", fontWeight: 600 }}
           >
-            {submitting ? "Creating…" : "Create"}
+            {submitting ? "Creating…" : "Create Ticket"}
           </button>
         </div>
       </form>
-    </div>
+    </dialog>
   )
 }
 
@@ -163,12 +174,8 @@ export function KanbanBoard({ boardId = 1 }: { boardId?: number }) {
   const { toasts, addToast, dismiss } = useToasts()
   const { notifications, addNotification, markAllRead, unreadCount } = useNotifications()
 
-  // Semantic search
   useEffect(() => {
-    if (!searchQuery.trim()) {
-      setMatchIds(null)
-      return
-    }
+    if (!searchQuery.trim()) { setMatchIds(null); return }
     if (searchRef.current) searchRef.current.abort()
     const controller = new AbortController()
     searchRef.current = controller
@@ -181,7 +188,6 @@ export function KanbanBoard({ boardId = 1 }: { boardId?: number }) {
       .catch(() => {/* ignore abort */})
   }, [searchQuery])
 
-  // Apply real-time SSE events and show toasts
   useEffect(() => {
     const last = events[events.length - 1]
     if (!last || !last.event_type) return
@@ -198,9 +204,7 @@ export function KanbanBoard({ boardId = 1 }: { boardId?: number }) {
   }, [events, updateTicketStatus, addToast, addNotification])
 
   const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: { distance: 8 },
-    }),
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
   )
 
   const sprintIds = [...new Set(
@@ -211,7 +215,7 @@ export function KanbanBoard({ boardId = 1 }: { boardId?: number }) {
     ? tickets.filter(t => t.sprint_id === selectedSprint)
     : tickets
 
-  const isMatch = (id: string) => matchIds === null || matchIds.has(id)
+  const handleOpenDetail = useCallback((id: string) => setSelectedTicketId(id), [])
 
   async function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event
@@ -220,7 +224,6 @@ export function KanbanBoard({ boardId = 1 }: { boardId?: number }) {
     const newStatus = over.id as string
     const ticket = tickets.find(t => t.id === ticketId)
     if (!ticket || ticket.status === newStatus) return
-
     updateTicketStatus(ticketId, newStatus)
     if (newStatus === "done") setLastCompleted(ticketId)
     try {
@@ -236,55 +239,54 @@ export function KanbanBoard({ boardId = 1 }: { boardId?: number }) {
 
   return (
     <div>
-      <div style={{ marginBottom: "16px", display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", justifyContent: "space-between" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-        <label htmlFor="sprint-filter" style={{ fontSize: "14px", fontWeight: 500 }}>
-          Sprint:
-        </label>
-        <select
-          id="sprint-filter"
-          data-testid="sprint-filter"
-          value={selectedSprint}
-          onChange={e => setSelectedSprint(e.target.value ? Number(e.target.value) : "")}
-          style={{ padding: "4px 8px", borderRadius: "4px", border: "1px solid #e2e8f0" }}
-        >
-          <option value="">All sprints</option>
-          {sprintIds.map(id => (
-            <option key={id} value={id}>
-              Sprint {id}
-            </option>
-          ))}
-        </select>
-
-        <div style={{ display: "flex", alignItems: "center", gap: "4px", marginLeft: "auto" }}>
-          <input
-            data-testid="search-input"
-            value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-            placeholder="Search tickets…"
-            style={{ padding: "4px 8px", borderRadius: "4px", border: "1px solid #e2e8f0", width: "200px" }}
-          />
-          {searchQuery && (
-            <button
-              data-testid="search-clear"
-              onClick={() => { setSearchQuery(""); setMatchIds(null) }}
-              style={{ padding: "4px 8px", borderRadius: "4px", border: "1px solid #e2e8f0", cursor: "pointer" }}
-            >
-              ✕
-            </button>
-          )}
-          <button
-            data-testid="new-ticket-btn"
-            onClick={() => setShowNewTicket(true)}
-            style={{
-              padding: "6px 12px", borderRadius: "4px", background: "#3b82f6",
-              color: "white", border: "none", cursor: "pointer", fontWeight: 600, fontSize: "13px",
-            }}
+      <div className="board-toolbar">
+        <div className="board-toolbar-left">
+          <label htmlFor="sprint-filter" style={{ fontSize: "13.5px", fontWeight: 600, color: "var(--color-text-secondary)" }}>
+            Sprint
+          </label>
+          <select
+            id="sprint-filter"
+            data-testid="sprint-filter"
+            value={selectedSprint}
+            onChange={e => setSelectedSprint(e.target.value ? Number(e.target.value) : "")}
+            className="form-select"
+            style={{ width: "auto", padding: "5px 10px" }}
           >
-            + New Ticket
-          </button>
+            <option value="">All sprints</option>
+            {sprintIds.map(id => (
+              <option key={id} value={id}>Sprint {id}</option>
+            ))}
+          </select>
+
+          <div className="search-wrap">
+            <input
+              data-testid="search-input"
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              placeholder="Search tickets…"
+              className="form-input"
+              style={{ width: "200px", padding: "5px 10px" }}
+            />
+            {searchQuery && (
+              <button
+                data-testid="search-clear"
+                className="btn btn-secondary"
+                style={{ padding: "5px 10px" }}
+                onClick={() => { setSearchQuery(""); setMatchIds(null) }}
+              >
+                ✕
+              </button>
+            )}
+            <button
+              data-testid="new-ticket-btn"
+              className="btn btn-primary"
+              onClick={() => setShowNewTicket(true)}
+            >
+              + New Ticket
+            </button>
+          </div>
         </div>
-        </div>
+
         <NotificationBell
           notifications={notifications}
           unreadCount={unreadCount}
@@ -293,14 +295,14 @@ export function KanbanBoard({ boardId = 1 }: { boardId?: number }) {
       </div>
 
       <DndContext sensors={sensors} onDragEnd={handleDragEnd} collisionDetection={closestCorners}>
-        <div style={{ display: "flex", gap: "12px", overflowX: "auto" }}>
+        <div style={{ display: "flex", gap: "var(--spacing-3)", overflowX: "auto", paddingBottom: "var(--spacing-2)" }}>
           {COLUMNS.map(col => (
             <KanbanColumn
               key={col}
               id={col}
               tickets={visible.filter(t => t.status === col)}
               conflictTickets={conflictTickets}
-              onOpenDetail={setSelectedTicketId}
+              onOpenDetail={handleOpenDetail}
               matchIds={matchIds}
             />
           ))}
@@ -342,20 +344,8 @@ export function KanbanBoard({ boardId = 1 }: { boardId?: number }) {
           data-testid="completion-badge"
           role="status"
           aria-label={`Ticket ${lastCompleted} completed`}
+          className="completion-badge"
           onClick={() => setLastCompleted(null)}
-          style={{
-            position: "fixed",
-            top: "20px",
-            right: "20px",
-            background: "#10b981",
-            color: "white",
-            padding: "12px 20px",
-            borderRadius: "8px",
-            fontWeight: 600,
-            zIndex: 1000,
-            cursor: "pointer",
-            boxShadow: "0 4px 12px rgba(16,185,129,0.4)",
-          }}
         >
           🎉 {lastCompleted} done!
         </div>

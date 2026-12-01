@@ -15,16 +15,12 @@ export function TicketCard({ ticket, hasConflict, onOpenDetail }: Props) {
     id: ticket.id,
   })
 
-  // Track pointer-down position to distinguish click from drag.
-  // We use onPointerUp (not onClick) because dnd-kit may call
-  // preventDefault on pointerdown, which suppresses the click event.
   const pointerDownPos = useRef<{ x: number; y: number } | null>(null)
 
   const style = transform ? { transform: CSS.Translate.toString(transform) } : undefined
 
   function handlePointerDown(e: React.PointerEvent) {
     pointerDownPos.current = { x: e.clientX, y: e.clientY }
-    // Forward to dnd-kit's listener
     ;(listeners as Record<string, (e: React.PointerEvent) => void>).onPointerDown?.(e)
   }
 
@@ -35,80 +31,58 @@ export function TicketCard({ ticket, hasConflict, onOpenDetail }: Props) {
       e.clientY - pointerDownPos.current.y,
     )
     pointerDownPos.current = null
-    // Only open panel if this was a tap/click, not the end of a drag
     if (dist < 8 && !isDragging) {
       onOpenDetail?.(ticket.id)
     }
   }
 
   return (
-    <div
+    <article
       ref={setNodeRef}
-      style={{
-        ...style,
-        opacity: isDragging ? 0.5 : 1,
-        cursor: "grab",
-        padding: "8px 10px",
-        marginBottom: "8px",
-        background: "white",
-        borderRadius: "6px",
-        border: hasConflict ? "2px solid #f59e0b" : ticket.status === "blocked" ? "2px solid #ef4444" : "1px solid #e2e8f0",
-        position: "relative",
-        userSelect: "none",
-      }}
+      style={style}
+      className="ticket-card"
       data-testid={`ticket-${ticket.id}`}
+      data-dragging={isDragging ? "true" : undefined}
+      data-conflict={hasConflict ? "true" : undefined}
+      data-blocked={ticket.status === "blocked" ? "true" : undefined}
       {...attributes}
       {...listeners}
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
     >
-      {hasConflict && (
-        <span
-          data-testid={`conflict-badge-${ticket.id}`}
-          aria-label="Conflict"
-          title="File conflict with another agent"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "center",
-            background: "#f59e0b",
-            color: "white",
-            borderRadius: "50%",
-            width: "18px",
-            height: "18px",
-            fontSize: "11px",
-            fontWeight: "bold",
-            marginRight: "6px",
-            flexShrink: 0,
-          }}
-        >
-          ⚡
-        </span>
-      )}
-      {ticket.status === "blocked" && (
-        <span
-          data-testid="blocked-badge"
-          aria-label="Blocked"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "center",
-            background: "#ef4444",
-            color: "white",
-            borderRadius: "50%",
-            width: "18px",
-            height: "18px",
-            fontSize: "11px",
-            fontWeight: "bold",
-            marginRight: "6px",
-            flexShrink: 0,
-          }}
-        >
-          !
-        </span>
-      )}
-      <strong style={{ fontSize: "12px", color: "#64748b" }}>{ticket.id}</strong>
-      <div style={{ fontSize: "14px", marginTop: "4px" }}>{ticket.title}</div>
-    </div>
+      <div className="ticket-card-meta">
+        <span className="ticket-id">{ticket.id}</span>
+        {ticket.type && (
+          <span className="ticket-chip" data-type={ticket.type}>
+            {ticket.type}
+          </span>
+        )}
+        {hasConflict && (
+          <span
+            className="ticket-badge ticket-badge-conflict"
+            data-testid={`conflict-badge-${ticket.id}`}
+            aria-label="Conflict"
+            title="File conflict with another agent"
+          >
+            ⚡
+          </span>
+        )}
+        {ticket.status === "blocked" && !hasConflict && (
+          <span
+            className="ticket-badge ticket-badge-blocked"
+            data-testid="blocked-badge"
+            aria-label="Blocked"
+          >
+            !
+          </span>
+        )}
+        {(ticket as { estimate?: string | null }).estimate && (
+          <span className="ticket-estimate" title="Story points">
+            {(ticket as { estimate?: string | null }).estimate}
+          </span>
+        )}
+      </div>
+      <p className="ticket-title">{ticket.title}</p>
+    </article>
   )
 }

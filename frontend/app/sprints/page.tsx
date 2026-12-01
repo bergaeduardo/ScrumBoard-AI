@@ -110,19 +110,19 @@ export default function SprintsPage() {
     }
   }
 
-  if (loading) return <main style={{ padding: "24px" }}><p>Loading…</p></main>
-  if (error) return <main style={{ padding: "24px" }}><p role="alert">{error}</p></main>
+  if (loading) return <main className="page-main"><p>Loading…</p></main>
+  if (error) return <main className="page-main"><p role="alert">{error}</p></main>
 
   return (
-    <main style={{ padding: "24px", maxWidth: "800px", margin: "0 auto" }}>
-      <h1 style={{ fontSize: "20px", fontWeight: 700, marginBottom: "24px" }}>Sprint Management</h1>
+    <main className="page-main" style={{ maxWidth: "860px" }}>
+      <h1 className="page-title">Sprint Management</h1>
 
-      <section style={{ marginBottom: "32px" }}>
-        <h2 style={{ fontSize: "16px", fontWeight: 600, marginBottom: "12px" }}>Sprints</h2>
-        {sprints.length === 0 && <p style={{ color: "#64748b" }}>No sprints yet.</p>}
+      <section style={{ marginBottom: "var(--spacing-8)" }}>
+        <h2 style={{ fontSize: "15px", fontWeight: 700, marginBottom: "var(--spacing-3)", color: "var(--color-text-secondary)", textTransform: "uppercase", letterSpacing: "0.05em" }}>Sprints</h2>
+        {sprints.length === 0 && <p style={{ color: "var(--color-text-muted)" }}>No sprints yet.</p>}
         <table data-testid="sprints-table" style={{ width: "100%", borderCollapse: "collapse" }}>
           <thead>
-            <tr style={{ background: "#f8fafc", fontSize: "12px", textTransform: "uppercase", color: "#64748b" }}>
+            <tr style={{ background: "var(--color-bg-subtle)", fontSize: "11.5px", textTransform: "uppercase", color: "var(--color-text-muted)", letterSpacing: "0.06em" }}>
               <th style={th}>ID</th>
               <th style={th}>Goal</th>
               <th style={th}>Starts</th>
@@ -135,70 +135,75 @@ export default function SprintsPage() {
             {sprints.map(s => {
               const badge = STATUS_BADGE[s.status] ?? { label: s.status, color: "#64748b" }
               return (
-                <tr key={s.id} style={{ borderBottom: "1px solid #e2e8f0" }}>
-                  <td style={td}>{s.id}</td>
-                  <td style={td}>{s.goal ?? "—"}</td>
-                  <td style={td}>{s.starts_at ?? "—"}</td>
-                  <td style={td}>{s.ends_at ?? "—"}</td>
-                  <td style={td}>
-                    <span style={{ color: badge.color, fontWeight: 600, fontSize: "13px" }}>{badge.label}</span>
-                  </td>
-                  <td style={td}>
-                    {s.status === "planned" && (
-                      <button
-                        data-testid={`activate-sprint-${s.id}`}
-                        onClick={() => handlePatch(s.id, "active")}
-                        style={btnPrimary}
-                      >
-                        Activate
-                      </button>
-                    )}
-                    {s.status === "active" && (
-                      <button
-                        data-testid={`close-sprint-${s.id}`}
-                        onClick={() => handlePatch(s.id, "closed")}
-                        style={btnSecondary}
-                      >
-                        Close
-                      </button>
-                    )}
-                    {s.status === "closed" && (
-                      <button
-                        data-testid={`retro-btn-${s.id}`}
-                        onClick={() => handleRetro(s.id)}
-                        disabled={loadingRetro === s.id}
-                        style={btnSecondary}
-                      >
-                        {loadingRetro === s.id ? "Generating…" : "Retrospective"}
-                      </button>
-                    )}
-                  </td>
-                </tr>
-                {retros[s.id] && (
-                  <tr key={`retro-${s.id}`}>
-                    <td colSpan={6} style={{ padding: "12px 16px", background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
-                      <div data-testid={`retro-panel-${s.id}`} style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                        <strong style={{ fontSize: "13px" }}>Sprint Retrospective</strong>
-                        <div style={{ display: "flex", gap: "24px", fontSize: "13px" }}>
-                          <span>Velocity: <strong>{retros[s.id].velocity_points} pts</strong></span>
-                          <span>Rework rate: <strong>{(retros[s.id].rework_rate * 100).toFixed(0)}%</strong></span>
-                          {retros[s.id].top_blockers.length > 0 && (
-                            <span>Top blockers: <strong>{retros[s.id].top_blockers.join(", ")}</strong></span>
-                          )}
-                        </div>
-                        <p style={{ fontSize: "13px", color: "#334155", margin: 0 }}>{retros[s.id].ai_narrative}</p>
-                      </div>
+                <>
+                  <tr key={s.id} style={{ borderBottom: "1px solid var(--color-border)" }}>
+                    <td style={td}>{s.id}</td>
+                    <td style={td}>{s.goal ?? "—"}</td>
+                    <td style={td}>{s.starts_at ?? "—"}</td>
+                    <td style={td}>{s.ends_at ?? "—"}</td>
+                    <td style={td}>
+                      <span style={{ color: badge.color, fontWeight: 600, fontSize: "13px" }}>{badge.label}</span>
+                    </td>
+                    <td style={td}>
+                      {s.status === "planned" && (
+                        <button
+                          data-testid={`activate-sprint-${s.id}`}
+                          onClick={() => handlePatch(s.id, "active")}
+                          className="btn btn-primary"
+                          style={{ padding: "4px 10px", fontSize: "13px" }}
+                        >
+                          Activate
+                        </button>
+                      )}
+                      {s.status === "active" && (
+                        <button
+                          data-testid={`close-sprint-${s.id}`}
+                          onClick={() => handlePatch(s.id, "closed")}
+                          className="btn btn-secondary"
+                          style={{ padding: "4px 10px", fontSize: "13px" }}
+                        >
+                          Close
+                        </button>
+                      )}
+                      {s.status === "closed" && (
+                        <button
+                          data-testid={`retro-btn-${s.id}`}
+                          onClick={() => handleRetro(s.id)}
+                          disabled={loadingRetro === s.id}
+                          className="btn btn-secondary"
+                          style={{ padding: "4px 10px", fontSize: "13px" }}
+                        >
+                          {loadingRetro === s.id ? "Generating…" : "Retrospective"}
+                        </button>
+                      )}
                     </td>
                   </tr>
-                )}
+                  {retros[s.id] && (
+                    <tr key={`retro-${s.id}`}>
+                      <td colSpan={6} style={{ padding: "12px 16px", background: "var(--color-bg-subtle)", borderBottom: "1px solid var(--color-border)" }}>
+                        <div data-testid={`retro-panel-${s.id}`} style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                          <strong style={{ fontSize: "13px" }}>Sprint Retrospective</strong>
+                          <div style={{ display: "flex", gap: "24px", fontSize: "13px" }}>
+                            <span>Velocity: <strong>{retros[s.id].velocity_points} pts</strong></span>
+                            <span>Rework rate: <strong>{(retros[s.id].rework_rate * 100).toFixed(0)}%</strong></span>
+                            {retros[s.id].top_blockers.length > 0 && (
+                              <span>Top blockers: <strong>{retros[s.id].top_blockers.join(", ")}</strong></span>
+                            )}
+                          </div>
+                          <p style={{ fontSize: "13px", margin: 0 }}>{retros[s.id].ai_narrative}</p>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </>
               )
             })}
           </tbody>
         </table>
       </section>
 
-      <section style={{ marginBottom: "32px" }}>
-        <h2 style={{ fontSize: "16px", fontWeight: 600, marginBottom: "12px" }}>Plan Sprint</h2>
+      <section style={{ marginBottom: "var(--spacing-8)" }}>
+        <h2 style={{ fontSize: "15px", fontWeight: 700, marginBottom: "var(--spacing-3)", color: "var(--color-text-secondary)", textTransform: "uppercase", letterSpacing: "0.05em" }}>Plan Sprint</h2>
         <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "12px" }}>
           <label style={{ fontSize: "14px", fontWeight: 500 }}>
             Capacity (points):
@@ -250,9 +255,9 @@ export default function SprintsPage() {
       </section>
 
       <section>
-        <h2 style={{ fontSize: "16px", fontWeight: 600, marginBottom: "12px" }}>Create Sprint</h2>
-        <form data-testid="create-sprint-form" onSubmit={handleCreate} style={{ display: "flex", flexDirection: "column", gap: "12px", maxWidth: "400px" }}>
-          {createError && <p role="alert" style={{ color: "#ef4444" }}>{createError}</p>}
+        <h2 style={{ fontSize: "15px", fontWeight: 700, marginBottom: "var(--spacing-3)", color: "var(--color-text-secondary)", textTransform: "uppercase", letterSpacing: "0.05em" }}>Create Sprint</h2>
+        <form data-testid="create-sprint-form" onSubmit={handleCreate} style={{ display: "flex", flexDirection: "column", gap: "var(--spacing-3)", maxWidth: "400px" }}>
+          {createError && <p role="alert" style={{ color: "var(--color-red-500)" }}>{createError}</p>}
           <label style={labelStyle}>
             <span>Goal / Name *</span>
             <input

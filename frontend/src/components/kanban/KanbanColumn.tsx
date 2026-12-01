@@ -4,11 +4,11 @@ import type { Ticket } from "@/src/lib/api-client"
 import { TicketCard } from "./TicketCard"
 
 const COLUMN_LABELS: Record<string, string> = {
-  todo: "Todo",
+  todo:        "Todo",
   in_progress: "In Progress",
-  in_review: "In Review",
-  blocked: "Blocked",
-  done: "Done",
+  in_review:   "In Review",
+  blocked:     "Blocked",
+  done:        "Done",
 }
 
 interface Props {
@@ -25,47 +25,24 @@ export function KanbanColumn({ id, tickets, conflictTickets, matchIds, onOpenDet
   return (
     <div
       ref={setNodeRef}
+      className="kanban-col"
       data-testid={`column-${id}`}
-      style={{
-        flex: "1 1 180px",
-        minWidth: "180px",
-        minHeight: "400px",
-        background: isOver ? "#dbeafe" : "#f8fafc",
-        borderRadius: "8px",
-        padding: "12px",
-        transition: "background 0.15s",
-        border: "1px solid #e2e8f0",
-      }}
+      data-state={id}
+      data-over={isOver ? "true" : undefined}
     >
-      <h3
-        style={{
-          margin: "0 0 12px",
-          fontSize: "13px",
-          fontWeight: 600,
-          textTransform: "uppercase",
-          letterSpacing: "0.05em",
-          color: id === "blocked" ? "#ef4444" : "#475569",
-        }}
-      >
-        {COLUMN_LABELS[id] ?? id}
-        <span
-          style={{
-            marginLeft: "6px",
-            background: "#e2e8f0",
-            borderRadius: "10px",
-            padding: "1px 6px",
-            fontSize: "11px",
-            fontWeight: 500,
-          }}
-        >
-          {tickets.length}
-        </span>
-      </h3>
+      <header className="kanban-col-header">
+        <h3 className="kanban-col-title">{COLUMN_LABELS[id] ?? id}</h3>
+        <span className="kanban-col-count">{tickets.length}</span>
+      </header>
+
       {tickets.map(ticket => (
         <div
           key={ticket.id}
           data-testid={matchIds != null && !matchIds.has(ticket.id) ? `dimmed-${ticket.id}` : undefined}
-          style={{ opacity: matchIds != null && !matchIds.has(ticket.id) ? 0.3 : 1, transition: "opacity 0.2s" }}
+          style={{
+            opacity: matchIds != null && !matchIds.has(ticket.id) ? 0.3 : 1,
+            transition: `opacity 200ms ease`,
+          }}
         >
           <TicketCard
             ticket={ticket}

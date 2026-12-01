@@ -15,8 +15,8 @@ async function getFirstBoardId(): Promise<number> {
 export default async function BoardPage() {
   const boardId = await getFirstBoardId()
   return (
-    <main style={{ padding: "24px" }}>
-      <h1 style={{ marginBottom: "24px", fontSize: "20px", fontWeight: 700 }}>Kanban Board</h1>
+    <main className="page-main">
+      <h1 className="page-title">Kanban Board</h1>
       <KanbanBoard boardId={boardId} />
     </main>
   )
