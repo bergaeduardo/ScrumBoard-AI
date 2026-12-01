@@ -1,8 +1,10 @@
+import uuid
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters import llm
-from app.domain.models import Sprint, Ticket
+from app.domain.models import Event, Sprint, Ticket
 
 _ESTIMATE_POINTS: dict[str, int] = {"XS": 1, "S": 2, "M": 3, "L": 5, "XL": 8}
 
@@ -33,10 +35,22 @@ async def generate_report(db: AsyncSession, sprint_id: int) -> dict | None:
     )
     ai_narrative = await llm.generate(prompt, max_tokens=256)
 
-    return {
+    report = {
         "sprint_id": sprint_id,
         "velocity_points": velocity_points,
         "rework_rate": rework_rate,
         "top_blockers": top_blockers,
         "ai_narrative": ai_narrative,
     }
+
+    event = Event(
+        idempotency_key=str(uuid.uuid4()),
+        type="sprint.retrospective",
+        actor_id=None,
+        ticket_id=None,
+        payload=report,
+    )
+    db.add(event)
+    await db.commit()
+
+    return report

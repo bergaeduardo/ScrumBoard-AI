@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.adapters.db import get_db
 from app.domain.models import Sprint
 from app.http.middleware.auth import require_auth
-from app.usecases.sprints import create_sprint, get_sprint_metrics, get_sprint_summary
+from app.usecases.sprints import create_sprint, get_sprint_close_blockers, get_sprint_metrics, get_sprint_summary
 from app.usecases import sprint_report as sprint_report_svc
 
 router = APIRouter()
@@ -69,6 +69,13 @@ async def patch_sprint_endpoint(
     sprint = result.scalar_one_or_none()
     if sprint is None:
         raise HTTPException(status_code=404, detail="Sprint not found")
+    if body.status == "closed":
+        blockers = await get_sprint_close_blockers(db, sprint_id)
+        if blockers:
+            raise HTTPException(
+                status_code=409,
+                detail={"message": "Sprint has unverified tickets", "blocked_tickets": blockers},
+            )
     sprint.status = body.status
     await db.commit()
     await db.refresh(sprint)

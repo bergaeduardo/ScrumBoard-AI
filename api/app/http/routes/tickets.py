@@ -233,6 +233,18 @@ class SearchTicketsRequest(BaseModel):
     top_n: int = 5
 
 
+@router.post("/tickets/{ticket_id}/suggest-estimate")
+async def suggest_estimate_endpoint(
+    ticket_id: str,
+    db: AsyncSession = Depends(get_db),
+    _agent=Depends(require_auth),
+):
+    result = await svc.suggest_estimate(db, ticket_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+    return result
+
+
 @router.post("/tickets/search")
 async def search_tickets_endpoint(
     body: SearchTicketsRequest,

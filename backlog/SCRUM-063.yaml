@@ -1,0 +1,17 @@
+id: SCRUM-063
+title: "Retrospective storage: POST /sprints/{id}/report persists insights to events table and embeds narrative in sprint.goal_embedding"
+type: feat
+phase: 4
+estimate: S
+assignee: "@dev"
+depends_on: [SCRUM-012, SCRUM-019]
+files_touched:
+  - api/app/usecases/sprint_report.py
+  - api/tests/test_sprint_report_storage.py
+acceptance_criteria:
+  - desc: "POST /sprints/{id}/report creates an event row with type=sprint.retrospective and report payload"
+    runner: pytest
+    target: "api/tests/test_sprint_report_storage.py::test_report_writes_event"
+  - desc: "POST /sprints/{id}/report response includes velocity_points, rework_rate, and top_blockers"
+    runner: pytest
+    target: "api/tests/test_sprint_report_storage.py::test_report_response_shape"

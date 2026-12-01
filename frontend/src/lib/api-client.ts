@@ -179,6 +179,33 @@ export const apiClient = {
     return res.json()
   },
 
+  async planSprint(boardId: number, capacityPoints: number): Promise<{
+    proposed_tickets: { ticket_id: string; title: string; estimate: string | null; points: number }[]
+    total_points: number
+    capacity_points: number
+    unscheduled: { ticket_id: string; title: string; points: number }[]
+  }> {
+    const res = await fetch(`/api/boards/${boardId}/plan-sprint`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ capacity_points: capacityPoints }),
+    })
+    if (!res.ok) throw new Error("Failed to plan sprint")
+    return res.json()
+  },
+
+  async getSprintReport(sprintId: number): Promise<{
+    sprint_id: number
+    velocity_points: number
+    rework_rate: number
+    top_blockers: string[]
+    ai_narrative: string
+  }> {
+    const res = await fetch(`/api/sprints/${sprintId}/report`, { method: "POST" })
+    if (!res.ok) throw new Error("Failed to generate sprint report")
+    return res.json()
+  },
+
   async patchSprint(sprintId: number, status: string): Promise<Sprint> {
     const res = await fetch(`/api/sprints/${sprintId}`, {
       method: "PATCH",

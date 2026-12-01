@@ -1,10 +1,10 @@
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domain.models import Sprint, Ticket
+from app.domain.models import AcceptanceCriterion, Sprint, Ticket
 
 _ESTIMATE_WEIGHTS: dict[str, int] = {"XS": 1, "S": 2, "M": 3, "L": 5, "XL": 8}
 
@@ -67,6 +67,38 @@ async def get_sprint_summary(db: AsyncSession, sprint_id: int) -> dict | None:
         "todo": counts["todo"],
         "blocked": counts["blocked"],
     }
+
+
+async def get_sprint_close_blockers(db: AsyncSession, sprint_id: int) -> list[str]:
+    """Return ticket ids that prevent closing the sprint (non-done or unverified criteria)."""
+    non_done_result = await db.execute(
+        select(Ticket.id).where(
+            Ticket.sprint_id == sprint_id,
+            Ticket.status.not_in(["done", "cancelled"]),
+        )
+    )
+    blockers = list(non_done_result.scalars().all())
+
+    done_ids_result = await db.execute(
+        select(Ticket.id).where(
+            Ticket.sprint_id == sprint_id,
+            Ticket.status == "done",
+        )
+    )
+    for tid in done_ids_result.scalars().all():
+        unverified = await db.execute(
+            select(func.count()).where(
+                AcceptanceCriterion.ticket_id == tid,
+                or_(
+                    AcceptanceCriterion.passed.is_(None),
+                    AcceptanceCriterion.passed == False,  # noqa: E712
+                ),
+            )
+        )
+        if (unverified.scalar() or 0) > 0:
+            blockers.append(tid)
+
+    return blockers
 
 
 async def get_sprint_metrics(db: AsyncSession, sprint_id: int) -> dict | None:

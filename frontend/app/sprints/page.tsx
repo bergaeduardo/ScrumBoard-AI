@@ -4,6 +4,21 @@ import { apiClient, type Sprint } from "@/src/lib/api-client"
 
 const BOARD_ID = 1
 
+type PlanResult = {
+  proposed_tickets: { ticket_id: string; title: string; estimate: string | null; points: number }[]
+  total_points: number
+  capacity_points: number
+  unscheduled: { ticket_id: string; title: string; points: number }[]
+}
+
+type RetroReport = {
+  sprint_id: number
+  velocity_points: number
+  rework_rate: number
+  top_blockers: string[]
+  ai_narrative: string
+}
+
 const STATUS_BADGE: Record<string, { label: string; color: string }> = {
   planned: { label: "Planned", color: "#64748b" },
   active: { label: "Active", color: "#16a34a" },
@@ -20,6 +35,11 @@ export default function SprintsPage() {
   const [endDate, setEndDate] = useState("")
   const [creating, setCreating] = useState(false)
   const [createError, setCreateError] = useState<string | null>(null)
+  const [planResult, setPlanResult] = useState<PlanResult | null>(null)
+  const [planCapacity, setPlanCapacity] = useState("15")
+  const [planning, setPlanning] = useState(false)
+  const [retros, setRetros] = useState<Record<number, RetroReport>>({})
+  const [loadingRetro, setLoadingRetro] = useState<number | null>(null)
 
   async function load() {
     try {
@@ -60,8 +80,33 @@ export default function SprintsPage() {
     try {
       const updated = await apiClient.patchSprint(sprintId, status)
       setSprints(prev => prev.map(s => s.id === sprintId ? updated : s))
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : "Failed to update sprint status"
+      alert(msg)
+    }
+  }
+
+  async function handlePlanSprint() {
+    setPlanning(true)
+    try {
+      const result = await apiClient.planSprint(BOARD_ID, Number(planCapacity))
+      setPlanResult(result)
     } catch {
-      alert("Failed to update sprint status")
+      alert("Failed to plan sprint")
+    } finally {
+      setPlanning(false)
+    }
+  }
+
+  async function handleRetro(sprintId: number) {
+    setLoadingRetro(sprintId)
+    try {
+      const report = await apiClient.getSprintReport(sprintId)
+      setRetros(prev => ({ ...prev, [sprintId]: report }))
+    } catch {
+      alert("Failed to generate retrospective")
+    } finally {
+      setLoadingRetro(null)
     }
   }
 
@@ -117,12 +162,91 @@ export default function SprintsPage() {
                         Close
                       </button>
                     )}
+                    {s.status === "closed" && (
+                      <button
+                        data-testid={`retro-btn-${s.id}`}
+                        onClick={() => handleRetro(s.id)}
+                        disabled={loadingRetro === s.id}
+                        style={btnSecondary}
+                      >
+                        {loadingRetro === s.id ? "Generating…" : "Retrospective"}
+                      </button>
+                    )}
                   </td>
                 </tr>
+                {retros[s.id] && (
+                  <tr key={`retro-${s.id}`}>
+                    <td colSpan={6} style={{ padding: "12px 16px", background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
+                      <div data-testid={`retro-panel-${s.id}`} style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                        <strong style={{ fontSize: "13px" }}>Sprint Retrospective</strong>
+                        <div style={{ display: "flex", gap: "24px", fontSize: "13px" }}>
+                          <span>Velocity: <strong>{retros[s.id].velocity_points} pts</strong></span>
+                          <span>Rework rate: <strong>{(retros[s.id].rework_rate * 100).toFixed(0)}%</strong></span>
+                          {retros[s.id].top_blockers.length > 0 && (
+                            <span>Top blockers: <strong>{retros[s.id].top_blockers.join(", ")}</strong></span>
+                          )}
+                        </div>
+                        <p style={{ fontSize: "13px", color: "#334155", margin: 0 }}>{retros[s.id].ai_narrative}</p>
+                      </div>
+                    </td>
+                  </tr>
+                )}
               )
             })}
           </tbody>
         </table>
+      </section>
+
+      <section style={{ marginBottom: "32px" }}>
+        <h2 style={{ fontSize: "16px", fontWeight: 600, marginBottom: "12px" }}>Plan Sprint</h2>
+        <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "12px" }}>
+          <label style={{ fontSize: "14px", fontWeight: 500 }}>
+            Capacity (points):
+            <input
+              type="number"
+              min={1}
+              value={planCapacity}
+              onChange={e => setPlanCapacity(e.target.value)}
+              style={{ ...inputStyle, width: "80px", marginLeft: "8px" }}
+            />
+          </label>
+          <button
+            data-testid="plan-sprint-btn"
+            onClick={handlePlanSprint}
+            disabled={planning}
+            style={btnPrimary}
+          >
+            {planning ? "Planning…" : "Plan Sprint"}
+          </button>
+        </div>
+        {planResult && (
+          <div data-testid="plan-sprint-result">
+            <p style={{ fontSize: "13px", color: "#64748b", marginBottom: "8px" }}>
+              Proposed: {planResult.total_points}/{planResult.capacity_points} pts
+              {planResult.unscheduled.length > 0 && ` · ${planResult.unscheduled.length} unscheduled`}
+            </p>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px" }}>
+              <thead>
+                <tr style={{ background: "#f8fafc", color: "#64748b" }}>
+                  <th style={th}>Ticket</th>
+                  <th style={th}>Title</th>
+                  <th style={th}>Estimate</th>
+                  <th style={th}>Points</th>
+                </tr>
+              </thead>
+              <tbody>
+                {planResult.proposed_tickets.map(t => (
+                  <tr key={t.ticket_id} style={{ borderBottom: "1px solid #e2e8f0" }}>
+                    <td style={td}>{t.ticket_id}</td>
+                    <td style={td}>{t.title}</td>
+                    <td style={td}>{t.estimate ?? "—"}</td>
+                    <td style={td}>{t.points}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       <section>

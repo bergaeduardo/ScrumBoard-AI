@@ -2,11 +2,10 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domain.models import Event, Ticket
+from app.domain.models import Event, Sprint, Ticket, TicketDependency
 from app.domain.rules import reject_rule, review_gate
 from app.domain.state_machine import DomainError, StateMachine, TicketStatus
 from app.adapters import event_bus, github_api
-from app.domain.models import Sprint
 from app.usecases import agent_stats, audit, conflict_detector, webhook_dispatcher
 
 
@@ -41,6 +40,29 @@ async def create_ticket(db: AsyncSession, data: dict) -> Ticket:
             {"ticket_id": ticket.id},
         )
     return ticket
+
+
+async def suggest_estimate(db: AsyncSession, ticket_id: str) -> dict | None:
+    """Return S/M/L heuristic based on files_touched count and dependency depth."""
+    result = await db.execute(select(Ticket).where(Ticket.id == ticket_id))
+    ticket = result.scalar_one_or_none()
+    if ticket is None:
+        return None
+
+    n_files = len(ticket.files_touched or [])
+    dep_result = await db.execute(
+        select(TicketDependency).where(TicketDependency.ticket_id == ticket_id)
+    )
+    n_deps = len(dep_result.scalars().all())
+
+    if n_files <= 2 and n_deps <= 1:
+        estimate, reason = "S", f"{n_files} file(s), {n_deps} dep(s)"
+    elif n_files <= 5 or n_deps <= 3:
+        estimate, reason = "M", f"{n_files} file(s), {n_deps} dep(s)"
+    else:
+        estimate, reason = "L", f"{n_files} file(s), {n_deps} dep(s) — large scope"
+
+    return {"estimate": estimate, "reason": reason}
 
 
 async def list_tickets(db: AsyncSession, sprint_id: int | None = None) -> list[Ticket]:
