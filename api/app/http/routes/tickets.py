@@ -9,6 +9,7 @@ from app.domain.state_machine import DomainError
 from app.http.middleware.auth import require_auth
 from app.usecases import auto_assign as auto_assign_svc
 from app.usecases import ticket_search as ticket_search_svc
+from app.usecases.ticket_search import find_similar_tickets
 from app.usecases import tickets as svc
 
 router = APIRouter()
@@ -231,6 +232,21 @@ async def get_ticket_events(
 class SearchTicketsRequest(BaseModel):
     query: str
     top_n: int = 5
+
+
+@router.get("/tickets/{ticket_id}/similar")
+async def similar_tickets(
+    ticket_id: str,
+    top_n: int = Query(5, ge=1, le=20),
+    db: AsyncSession = Depends(get_db),
+    _agent=Depends(require_auth),
+):
+    results = await find_similar_tickets(db, ticket_id, top_n)
+    if results is None or (isinstance(results, list) and len(results) == 0):
+        ticket = await svc.get_ticket(db, ticket_id)
+        if ticket is None:
+            raise HTTPException(status_code=404, detail="Ticket not found")
+    return results
 
 
 @router.post("/tickets/{ticket_id}/suggest-estimate")

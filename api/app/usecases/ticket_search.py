@@ -54,5 +54,33 @@ async def search_tickets(db: AsyncSession, query: str, top_n: int = 5) -> list[d
             "title": t.title,
             "score": round(score, 6),
         })
-    scored.sort(key=lambda x: x["similarity_score"], reverse=True)
+    scored.sort(key=lambda x: x["score"], reverse=True)
+    return scored[:top_n]
+
+
+async def find_similar_tickets(db: AsyncSession, ticket_id: str, top_n: int = 5) -> list[dict]:
+    result = await db.execute(select(Ticket).where(Ticket.id == ticket_id))
+    source = result.scalar_one_or_none()
+    if source is None:
+        return []
+
+    if source.embedding is None:
+        try:
+            vec = await embed_adapter.get_embedding(f"{source.title} {source.body or ''}")
+            source.embedding = vec
+            await db.commit()
+        except Exception:
+            logger.warning("Embedding unavailable for ticket %s", ticket_id)
+            return []
+
+    all_result = await db.execute(
+        select(Ticket).where(Ticket.embedding.is_not(None), Ticket.id != ticket_id)
+    )
+    candidates = all_result.scalars().all()
+
+    scored = []
+    for t in candidates:
+        score = _cosine(list(source.embedding), list(t.embedding))
+        scored.append({"id": t.id, "title": t.title, "status": t.status, "score": round(score, 6)})
+    scored.sort(key=lambda x: x["score"], reverse=True)
     return scored[:top_n]

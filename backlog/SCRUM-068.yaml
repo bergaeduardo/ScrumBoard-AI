@@ -1,0 +1,13 @@
+id: SCRUM-068
+title: "docker-compose profiles dev/prod separation"
+type: chore
+phase: 5
+estimate: S
+assignee: "@dev"
+acceptance_criteria:
+  - desc: "docker-compose.dev.yml exists with SKIP_AUTH and reload overrides"
+    runner: pytest
+    target: "api/tests/test_docker_profiles.py::test_dev_compose_exists"
+  - desc: "Base docker-compose.yml uses SKIP_AUTH env var (not hardcoded true)"
+    runner: pytest
+    target: "api/tests/test_docker_profiles.py::test_prod_compose_no_hardcoded_skip_auth"

@@ -1,0 +1,13 @@
+id: SCRUM-067
+title: "GET /audit?format=csv — event audit CSV export"
+type: feature
+phase: 5
+estimate: S
+assignee: "@dev"
+acceptance_criteria:
+  - desc: "Returns CSV with correct headers when format=csv"
+    runner: pytest
+    target: "api/tests/test_audit_export.py::test_audit_csv_export"
+  - desc: "Returns JSON by default"
+    runner: pytest
+    target: "api/tests/test_audit_export.py::test_audit_json_default"
