@@ -1,0 +1,22 @@
+id: SCRUM-080
+title: 'CI real: build y e2e del frontend, cobertura ≥85%, build de todas las imágenes y auditoría de dependencias'
+type: chore
+phase: 5
+estimate: M
+assignee: '@dev'
+depends_on:
+- SCRUM-072
+files_touched:
+- .github/workflows/ci.yml
+- .github/dependabot.yml
+- api/pyproject.toml
+acceptance_criteria:
+- desc: CI ejecuta next build y Playwright contra docker compose con auth real
+  runner: pytest
+  target: api/tests/test_ci_workflows.py::test_frontend_build_and_e2e_jobs
+- desc: pytest falla si la cobertura de domain/ y usecases/ baja de 85%
+  runner: pytest
+  target: api/tests/test_ci_workflows.py::test_coverage_gate
+- desc: CI construye api, frontend y mcp-server y corre pip-audit/npm audit; Dependabot activo
+  runner: pytest
+  target: api/tests/test_ci_workflows.py::test_all_images_and_audits

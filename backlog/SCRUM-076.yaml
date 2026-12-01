@@ -1,0 +1,27 @@
+id: SCRUM-076
+title: 'Reglas de la máquina de estados: dueños de transiciones, deps, colisiones y concurrencia en claim'
+type: bug
+phase: 5
+estimate: M
+assignee: '@dev'
+depends_on:
+- SCRUM-074
+files_touched:
+- api/app/domain/state_machine.py
+- api/app/domain/rules.py
+- api/app/usecases/tickets.py
+- api/alembic/versions/0010_add_cancelled_status.py
+- api/tests/test_state_rules.py
+acceptance_criteria:
+- desc: submit_review solo por el assignee; reject solo desde in_review (sin sumar rework en otro estado)
+  runner: pytest
+  target: api/tests/test_state_rules.py::test_transition_ownership
+- desc: claim falla si hay depends_on no done o colisión con tickets in_progress o in_review
+  runner: pytest
+  target: api/tests/test_state_rules.py::test_claim_checks_deps_and_review_collisions
+- desc: 'Dos claims simultáneos del mismo ticket: exactamente uno gana (SELECT … FOR UPDATE)'
+  runner: pytest
+  target: api/tests/test_state_rules.py::test_concurrent_claim_single_winner
+- desc: Estado cancelled disponible vía migración Alembic
+  runner: pytest
+  target: api/tests/test_state_rules.py::test_cancelled_status

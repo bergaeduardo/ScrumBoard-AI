@@ -1,0 +1,20 @@
+id: SCRUM-071
+title: Unificar frontend en src/app (hoy app/ raíz anula src/app, /login y src/middleware.ts)
+type: bug
+phase: 5
+estimate: M
+assignee: '@dev'
+depends_on:
+- SCRUM-069
+files_touched:
+- frontend/app
+- frontend/src/app
+- frontend/src/middleware.ts
+- frontend/tsconfig.json
+acceptance_criteria:
+- desc: /login responde 200 y /api/auth/get-session responde (Better Auth montado)
+  runner: playwright
+  target: frontend/tests/e2e/auth_routes.spec.ts
+- desc: Sin sesión, /board, /admin, /agents y /sprints redirigen a /login
+  runner: playwright
+  target: frontend/tests/e2e/route_protection.spec.ts

@@ -1,0 +1,25 @@
+id: SCRUM-077
+title: Idempotency-Key real en todas las mutaciones + montar router de import/export
+type: feature
+phase: 5
+estimate: M
+assignee: '@dev'
+depends_on:
+- SCRUM-076
+files_touched:
+- api/app/http/idempotency.py
+- api/app/http/routes/tickets.py
+- api/app/http/routes/sprints.py
+- api/app/usecases/tickets.py
+- api/app/main.py
+- api/tests/test_idempotency.py
+acceptance_criteria:
+- desc: Mutación sin Idempotency-Key → 400; con clave repetida devuelve la misma respuesta sin duplicar events
+  runner: pytest
+  target: api/tests/test_idempotency.py::test_replay_returns_same_response
+- desc: events.idempotency_key guarda la clave del cliente, no un uuid aleatorio
+  runner: pytest
+  target: api/tests/test_idempotency.py::test_event_stores_client_key
+- desc: POST /import y GET /export responden (router montado en main.py)
+  runner: pytest
+  target: api/tests/test_idempotency.py::test_import_export_mounted

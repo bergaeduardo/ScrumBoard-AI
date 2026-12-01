@@ -1,0 +1,22 @@
+id: SCRUM-070
+title: POST /agents exige token de administrador (hoy es público)
+type: bug
+phase: 5
+estimate: S
+assignee: '@dev'
+depends_on: []
+files_touched:
+- api/app/http/routes/agents.py
+- api/app/http/middleware/auth.py
+- api/scripts/create_admin.py
+- api/tests/test_agent_admin_auth.py
+acceptance_criteria:
+- desc: POST /agents sin token devuelve 401
+  runner: pytest
+  target: api/tests/test_agent_admin_auth.py::test_create_agent_requires_auth
+- desc: Un agente no-admin recibe 403 al crear/borrar agentes o cambiar capabilities
+  runner: pytest
+  target: api/tests/test_agent_admin_auth.py::test_non_admin_forbidden
+- desc: El primer admin se crea por CLI (create_admin.py), nunca por HTTP anónimo
+  runner: pytest
+  target: api/tests/test_agent_admin_auth.py::test_bootstrap_admin_cli

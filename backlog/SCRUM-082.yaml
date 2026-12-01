@@ -1,0 +1,21 @@
+id: SCRUM-082
+title: claim asigna rama, worktree y puerto (pendiente del brief, Fase 3)
+type: feature
+phase: 5
+estimate: M
+assignee: '@dev'
+depends_on:
+- SCRUM-076
+files_touched:
+- api/app/usecases/tickets.py
+- api/app/adapters/workspace.py
+- scripts/worktree.sh
+- scripts/port_assigner.py
+- api/tests/test_claim_workspace.py
+acceptance_criteria:
+- desc: claim guarda branch_name feat/SCRUM-XXX-slug y un puerto libre en el ticket
+  runner: pytest
+  target: api/tests/test_claim_workspace.py::test_claim_sets_branch_and_port
+- desc: complete libera el puerto y marca el worktree para limpieza
+  runner: pytest
+  target: api/tests/test_claim_workspace.py::test_complete_releases_workspace

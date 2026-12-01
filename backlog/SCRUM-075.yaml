@@ -1,0 +1,25 @@
+id: SCRUM-075
+title: Endpoint POST /tickets/{id}/verify y complete condicionado a criterios verificados en el commit actual
+type: feature
+phase: 5
+estimate: L
+assignee: '@dev'
+depends_on:
+- SCRUM-073
+- SCRUM-074
+files_touched:
+- api/app/usecases/tickets.py
+- api/app/usecases/verification.py
+- api/app/http/routes/tickets.py
+- api/app/usecases/sprints.py
+- api/tests/test_verify_gate.py
+acceptance_criteria:
+- desc: verify ejecuta cada criterio y guarda passed, output_digest, verified_by y commit_sha_verified
+  runner: pytest
+  target: api/tests/test_verify_gate.py::test_verify_persists_results
+- desc: complete devuelve 409 si algún criterio no pasó o se verificó en otro commit_sha
+  runner: pytest
+  target: api/tests/test_verify_gate.py::test_complete_requires_verified_current_sha
+- desc: El cierre de sprint trata passed NULL como no verificado
+  runner: pytest
+  target: api/tests/test_verify_gate.py::test_sprint_close_blocks_unverified_null

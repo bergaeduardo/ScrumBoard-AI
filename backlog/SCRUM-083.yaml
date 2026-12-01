@@ -1,0 +1,21 @@
+id: SCRUM-083
+title: 'Limpieza: rate limit también por IP, pool de Redis, deps del MCP, home y docs'
+type: chore
+phase: 5
+estimate: S
+assignee: '@dev'
+depends_on:
+- SCRUM-078
+files_touched:
+- api/app/http/middleware/rate_limit.py
+- mcp-server/pyproject.toml
+- frontend/src/app/page.tsx
+- README.md
+- api/tests/test_rate_limit.py
+acceptance_criteria:
+- desc: Requests sin token se limitan por IP y el middleware reutiliza un pool de Redis
+  runner: pytest
+  target: api/tests/test_rate_limit.py::test_anonymous_limited_by_ip
+- desc: pytest sale de las deps de runtime del MCP y se declara prometheus-client
+  runner: pytest
+  target: mcp-server/tests/test_mcp_transport.py::test_runtime_deps_clean

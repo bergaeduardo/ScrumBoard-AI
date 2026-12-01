@@ -1,0 +1,25 @@
+id: SCRUM-072
+title: 'Auth humana end-to-end: API acepta JWT de Better Auth (JWKS) y la UI lo envía; SKIP_AUTH prohibido en producción'
+type: feature
+phase: 5
+estimate: L
+assignee: '@dev'
+depends_on:
+- SCRUM-071
+files_touched:
+- api/app/http/middleware/auth.py
+- api/app/http/middleware/jwks_auth.py
+- frontend/src/lib/api-client.ts
+- frontend/app/api
+- frontend/next.config.ts
+- api/tests/test_human_auth.py
+acceptance_criteria:
+- desc: require_auth acepta Bearer de agente o JWT humano válido; rechaza JWT con firma inválida
+  runner: pytest
+  target: api/tests/test_human_auth.py::test_accepts_agent_or_human_jwt
+- desc: La API no arranca con SKIP_AUTH=true si APP_ENV=production
+  runner: pytest
+  target: api/tests/test_human_auth.py::test_skip_auth_refused_in_production
+- desc: Login real → board → mover ticket, sin E2E_SKIP_AUTH
+  runner: playwright
+  target: frontend/tests/e2e/real_login_flow.spec.ts

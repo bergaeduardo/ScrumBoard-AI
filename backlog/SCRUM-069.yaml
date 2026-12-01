@@ -1,0 +1,21 @@
+id: SCRUM-069
+title: Actualizar Next.js a versión parcheada (CVE-2025-66478 y posteriores) + React 19
+type: bug
+phase: 5
+estimate: M
+assignee: '@dev'
+depends_on: []
+files_touched:
+- frontend/package.json
+- frontend/package-lock.json
+- frontend/Dockerfile
+acceptance_criteria:
+- desc: next >= última 15.5.x parcheada y react/react-dom 19.x parcheados en package-lock
+  runner: pytest
+  target: api/tests/test_frontend_deps.py::test_next_version_patched
+- desc: Dockerfile del frontend usa npm ci (respeta el lockfile)
+  runner: pytest
+  target: api/tests/test_frontend_deps.py::test_dockerfile_uses_npm_ci
+- desc: El board carga tras el upgrade
+  runner: playwright
+  target: frontend/tests/kanban.spec.ts

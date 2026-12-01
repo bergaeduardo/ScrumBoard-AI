@@ -1,0 +1,22 @@
+id: SCRUM-079
+title: 'Backlog válido: corregir 61/68 YAML que no cumplen el schema y validar en CI'
+type: chore
+phase: 5
+estimate: M
+assignee: '@dev'
+depends_on: []
+files_touched:
+- backlog
+- scripts/validate_yaml.py
+- docs/ticket-schema.json
+- .github/workflows/ci.yml
+acceptance_criteria:
+- desc: validate_yaml.py acepta un directorio y todos los backlog/*.yaml pasan
+  runner: pytest
+  target: api/tests/test_yaml_tools.py::test_all_backlog_valid
+- desc: El schema valida target con regex estricta (sin ; && | $())
+  runner: pytest
+  target: api/tests/test_yaml_tools.py::test_schema_rejects_shell_operators
+- desc: CI tiene un job que valida backlog/ en cada push
+  runner: pytest
+  target: api/tests/test_ci_workflows.py::test_backlog_validation_job

@@ -1,0 +1,24 @@
+id: SCRUM-081
+title: docker compose seguro por defecto y embeddings funcionales dentro del stack
+type: chore
+phase: 5
+estimate: M
+assignee: '@dev'
+depends_on: []
+files_touched:
+- docker-compose.yml
+- docker-compose.prod.yml
+- api/app/adapters/embeddings.py
+- .env.example
+- README.md
+- api/tests/test_compose_security.py
+acceptance_criteria:
+- desc: Postgres y Redis no se publican en el host (o solo en 127.0.0.1)
+  runner: pytest
+  target: api/tests/test_compose_security.py::test_db_and_redis_not_public
+- desc: En prod la API falla al arrancar si SECRET_KEY o POSTGRES_PASSWORD son los valores por defecto
+  runner: pytest
+  target: api/tests/test_compose_security.py::test_prod_rejects_default_secrets
+- desc: Servicio de embeddings opcional por perfil y degradación controlada si no está
+  runner: pytest
+  target: api/tests/test_compose_security.py::test_embeddings_profile_and_fallback

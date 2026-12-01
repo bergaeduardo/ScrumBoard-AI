@@ -1,0 +1,25 @@
+id: SCRUM-078
+title: 'MCP: un token por agente, sin actor_id manual, y herramientas faltantes del brief'
+type: feature
+phase: 5
+estimate: M
+assignee: '@dev'
+depends_on:
+- SCRUM-075
+- SCRUM-077
+files_touched:
+- mcp-server/server.py
+- mcp-server/tools/tickets.py
+- mcp-server/tools/coordination.py
+- mcp-server/pyproject.toml
+- mcp-server/tests/test_brief_tools.py
+acceptance_criteria:
+- desc: Existen wait_for_transition, verify_ticket y post_comment
+  runner: pytest
+  target: mcp-server/tests/test_brief_tools.py::test_brief_tools_registered
+- desc: Se elimina update_ticket_status y ninguna tool acepta actor_id
+  runner: pytest
+  target: mcp-server/tests/test_brief_tools.py::test_no_actor_id_and_no_generic_status
+- desc: Cada mutación envía Idempotency-Key
+  runner: pytest
+  target: mcp-server/tests/test_brief_tools.py::test_mutations_send_idempotency_key

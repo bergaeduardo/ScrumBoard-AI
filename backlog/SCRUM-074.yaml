@@ -1,0 +1,20 @@
+id: SCRUM-074
+title: Cerrar el bypass del review gate en POST /tickets/{id}/transition
+type: bug
+phase: 5
+estimate: S
+assignee: '@dev'
+depends_on:
+- SCRUM-072
+files_touched:
+- api/app/usecases/tickets.py
+- api/app/http/routes/tickets.py
+- frontend/src/components/kanban/KanbanBoard.tsx
+- api/tests/test_transition_guard.py
+acceptance_criteria:
+- desc: /transition rechaza (422) cualquier paso a done o in_review→in_progress
+  runner: pytest
+  target: api/tests/test_transition_guard.py::test_generic_transition_cannot_complete
+- desc: Arrastrar a Done en la UI llama a /complete y respeta actor != assignee
+  runner: playwright
+  target: frontend/tests/e2e/drag_respects_gate.spec.ts
