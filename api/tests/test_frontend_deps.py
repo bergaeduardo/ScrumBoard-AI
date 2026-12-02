@@ -73,3 +73,44 @@ class TestDockerfileUsesNpmCi:
         assert not re.search(r"\bnpm install\b", content), (
             "Dockerfile still contains `npm install` — replace with `npm ci`"
         )
+
+
+_CI_WORKFLOW = _ROOT / ".github" / "workflows" / "ci.yml"
+
+
+class TestDockerfileCopiesLockfile:
+    def test_dockerfile_copies_lockfile_before_install(self):
+        """frontend/Dockerfile must COPY package-lock.json before running npm ci."""
+        assert _DOCKERFILE.exists(), f"Dockerfile not found at {_DOCKERFILE}"
+
+        content = _DOCKERFILE.read_text(encoding="utf-8")
+
+        lockfile_pos = content.find("package-lock.json")
+        npm_ci_pos = content.find("npm ci")
+
+        assert lockfile_pos != -1, (
+            "Dockerfile does not COPY package-lock.json — required for npm ci to work"
+        )
+        assert npm_ci_pos != -1, "Dockerfile does not contain `npm ci`"
+        assert lockfile_pos < npm_ci_pos, (
+            f"package-lock.json (pos {lockfile_pos}) must appear BEFORE npm ci "
+            f"(pos {npm_ci_pos}) in the Dockerfile"
+        )
+
+
+class TestCIBuildsAllThreeImages:
+    def test_ci_builds_all_three_images(self):
+        """CI workflow must build docker images for api/, frontend/, and mcp-server/."""
+        assert _CI_WORKFLOW.exists(), f"ci.yml not found at {_CI_WORKFLOW}"
+
+        content = _CI_WORKFLOW.read_text(encoding="utf-8")
+
+        assert "api/" in content and "docker build" in content, (
+            "CI workflow does not build the api/ Docker image"
+        )
+        assert "frontend/" in content, (
+            "CI workflow does not build the frontend/ Docker image — missing 'frontend/' target"
+        )
+        assert "mcp-server/" in content, (
+            "CI workflow does not build the mcp-server/ Docker image — missing 'mcp-server/' target"
+        )
