@@ -1,10 +1,20 @@
 import os
 import re
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 
-if os.environ.get("APP_ENV") == "production" and os.environ.get("SKIP_AUTH", "").lower() == "true":
-    raise RuntimeError("SKIP_AUTH=true is not allowed in production (APP_ENV=production)")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    if os.environ.get("APP_ENV") == "production":
+        if os.environ.get("SKIP_AUTH", "").lower() == "true":
+            raise RuntimeError("SKIP_AUTH=true no está permitido en producción")
+        for var in ["JWKS_URL", "BETTER_AUTH_ISSUER", "BETTER_AUTH_AUDIENCE"]:
+            if not os.environ.get(var):
+                raise RuntimeError(f"Variable de entorno requerida en producción: {var}")
+    yield
+
 
 from app.adapters.logging import RequestLoggingMiddleware
 from app.http.middleware.rate_limit import RateLimitMiddleware
@@ -21,7 +31,7 @@ from app.http.routes.tickets import router as tickets_router
 from app.http.routes.health import router as health_router
 from app.http.routes.webhooks import router as webhooks_router
 
-app = FastAPI(title="ScrumBoard-AI API", version="0.1.0")
+app = FastAPI(title="ScrumBoard-AI API", version="0.1.0", lifespan=lifespan)
 
 app.add_middleware(RequestLoggingMiddleware)
 app.add_middleware(RateLimitMiddleware)
@@ -50,5 +60,3 @@ app.include_router(stream_router)
 app.include_router(subscriptions_router)
 app.include_router(tickets_router)
 app.include_router(webhooks_router)
-
-

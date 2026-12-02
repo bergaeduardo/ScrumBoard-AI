@@ -1,14 +1,20 @@
 import base64
 import hashlib
-import hmac
-import json
 import os
+import time
 from fastapi import Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+import httpx
+import jwt as pyjwt
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+
 from app.adapters.db import get_db
 from app.domain.models import Agent
+
+_JWKS_CACHE: dict = {}  # kid -> (Ed25519PublicKey, cached_at)
+_JWKS_TTL = 300  # 5 minutes
 
 
 def hash_token(raw: str) -> str:
@@ -22,18 +28,84 @@ def _b64url_decode(s: str) -> bytes:
     return base64.urlsafe_b64decode(s)
 
 
-def _verify_hs256_jwt(token: str, secret: str) -> dict:
-    """Verify an HS256 JWT using HMAC-SHA256. Returns payload dict or raises ValueError."""
-    parts = token.split(".")
-    if len(parts) != 3:
+async def _get_jwks_public_key(kid: str) -> Ed25519PublicKey:
+    now = time.monotonic()
+    if kid in _JWKS_CACHE:
+        key, cached_at = _JWKS_CACHE[kid]
+        if now - cached_at < _JWKS_TTL:
+            return key
+
+    jwks_url = os.environ.get("JWKS_URL", "")
+    if not jwks_url:
+        raise ValueError("JWKS_URL not configured")
+
+    async with httpx.AsyncClient() as client:
+        resp = await client.get(jwks_url)
+        resp.raise_for_status()
+        jwks = resp.json()
+
+    for jwk in jwks.get("keys", []):
+        if (
+            jwk.get("kid") == kid
+            and jwk.get("kty") == "OKP"
+            and jwk.get("crv") == "Ed25519"
+        ):
+            raw = _b64url_decode(jwk["x"])
+            pub_key = Ed25519PublicKey.from_public_bytes(raw)
+            _JWKS_CACHE[kid] = (pub_key, now)
+            return pub_key
+
+    raise ValueError(f"Key {kid!r} not found in JWKS")
+
+
+async def _verify_eddsa_jwt(token: str) -> dict:
+    """Verify an EdDSA JWT via JWKS. Returns payload dict or raises ValueError."""
+    if token.count(".") != 2:
         raise ValueError("not a JWT")
-    h, p, sig = parts
-    signing_input = f"{h}.{p}".encode()
-    expected = hmac.new(secret.encode(), signing_input, hashlib.sha256).digest()
-    actual = _b64url_decode(sig)
-    if not hmac.compare_digest(expected, actual):
-        raise ValueError("bad signature")
-    return json.loads(_b64url_decode(p))
+
+    try:
+        header = pyjwt.get_unverified_header(token)
+    except Exception as exc:
+        raise ValueError(f"invalid JWT header: {exc}") from exc
+
+    alg = header.get("alg", "")
+    if alg != "EdDSA":
+        raise ValueError(f"unsupported algorithm: {alg!r} — only EdDSA accepted")
+
+    kid = header.get("kid", "")
+    if not kid:
+        raise ValueError("missing kid in JWT header")
+
+    pub_key = await _get_jwks_public_key(kid)
+
+    issuer = os.environ.get("BETTER_AUTH_ISSUER") or None
+    audience = os.environ.get("BETTER_AUTH_AUDIENCE") or None
+
+    decode_options: dict = {"verify_exp": True}
+    if not issuer:
+        decode_options["verify_iss"] = False
+    if not audience:
+        decode_options["verify_aud"] = False
+
+    try:
+        payload = pyjwt.decode(
+            token,
+            pub_key,
+            algorithms=["EdDSA"],
+            issuer=issuer,
+            audience=audience,
+            options=decode_options,
+        )
+    except pyjwt.ExpiredSignatureError as exc:
+        raise ValueError("token expired") from exc
+    except pyjwt.InvalidAudienceError as exc:
+        raise ValueError("invalid audience") from exc
+    except pyjwt.InvalidIssuerError as exc:
+        raise ValueError("invalid issuer") from exc
+    except pyjwt.PyJWTError as exc:
+        raise ValueError(f"JWT verification failed: {exc}") from exc
+
+    return payload
 
 
 class _DevAgent:
@@ -57,9 +129,6 @@ class _HumanUser:
 
 
 async def require_auth(request: Request, db: AsyncSession = Depends(get_db)) -> Agent:
-    if os.environ.get("APP_ENV") == "production" and os.environ.get("SKIP_AUTH", "").lower() == "true":
-        raise HTTPException(status_code=500, detail="SKIP_AUTH=true is not allowed in production (APP_ENV=production)")
-
     if os.environ.get("SKIP_AUTH", "").lower() == "true":
         return _DevAgent()  # type: ignore[return-value]
 
@@ -73,11 +142,10 @@ async def require_auth(request: Request, db: AsyncSession = Depends(get_db)) -> 
     if agent is not None:
         return agent
 
-    # Fallback: verify as a human JWT (HS256 via Better Auth secret)
+    # Fallback: verify as a human JWT (EdDSA via JWKS per ADR-001)
     if raw_token.count(".") == 2:
-        secret = os.environ.get("BETTER_AUTH_SECRET", "")
         try:
-            payload = _verify_hs256_jwt(raw_token, secret)
+            payload = await _verify_eddsa_jwt(raw_token)
             return _HumanUser(payload.get("sub", ""))  # type: ignore[return-value]
         except ValueError:
             pass
