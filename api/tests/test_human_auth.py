@@ -33,7 +33,11 @@ from fastapi import Depends, FastAPI
 from httpx import ASGITransport, AsyncClient, Response
 
 from app.adapters.db import get_db
-from app.http.middleware.auth import require_auth as prod_require_auth
+from app.http.middleware.auth import (
+    require_auth as prod_require_auth,
+    _JWKS_CACHE,
+    _verify_eddsa_jwt,
+)
 
 # ---------------------------------------------------------------------------
 # Key material — shared across EdDSA tests (generated once at module load)
@@ -432,3 +436,63 @@ async def test_skip_auth_refused_in_production_lifespan(monkeypatch):
         )
     finally:
         _test_app.dependency_overrides.pop(get_db, None)
+
+
+# ---------------------------------------------------------------------------
+# Test 9 — Negative JWKS cache: unknown kid must not trigger repeated downloads
+# ---------------------------------------------------------------------------
+
+async def test_negative_jwks_cache(monkeypatch):
+    """
+    When a JWT carries an unknown kid (not in JWKS), _get_jwks_public_key()
+    must cache the negative result and NOT call the JWKS endpoint again within
+    the TTL window (≥ 60 seconds).
+
+    TODAY FAILS: auth.py has no negative cache. Each call with an unknown kid
+    triggers a fresh JWKS download — the endpoint is called 2 times instead of 1.
+
+    Security: without negative caching, bursts of requests with unknown kids
+    amplify JWKS endpoint load (DoS / rate-limit bypass on the JWKS server).
+    Fix requires: cache negative results (None or sentinel) with TTL ≥ 60 s.
+    """
+    monkeypatch.setenv("JWKS_URL", _JWKS_URL)
+    monkeypatch.delenv("SKIP_AUTH", raising=False)
+    monkeypatch.delenv("BETTER_AUTH_ISSUER", raising=False)
+    monkeypatch.delenv("BETTER_AUTH_AUDIENCE", raising=False)
+
+    # Clean slate — remove any cached keys from previous tests
+    _JWKS_CACHE.clear()
+
+    _UNKNOWN_KID = "unknown-kid-not-in-jwks-9999"
+    now = int(time.time())
+    unknown_token = jwt.encode(
+        {"sub": "attacker", "iat": now, "exp": now + 3600},
+        _ED_PRIVATE_KEY,
+        algorithm="EdDSA",
+        headers={"kid": _UNKNOWN_KID},
+    )
+
+    with respx.mock:
+        jwks_route = respx.get(_JWKS_URL).mock(
+            return_value=Response(200, json=_TEST_JWKS)  # _TEST_JWKS only has "test-key-1"
+        )
+
+        # First call: must fetch JWKS, find kid absent, raise ValueError
+        try:
+            await _verify_eddsa_jwt(unknown_token)
+        except ValueError:
+            pass  # expected — kid not in JWKS
+
+        # Second call, immediate (no sleep) — negative cache must block JWKS download
+        try:
+            await _verify_eddsa_jwt(unknown_token)
+        except ValueError:
+            pass  # expected
+
+        assert jwks_route.call_count == 1, (
+            f"SCRUM-072: JWKS endpoint was called {jwks_route.call_count} times for the "
+            f"same unknown kid {_UNKNOWN_KID!r}. auth.py has no negative cache — each "
+            "request with an unknown kid triggers a fresh JWKS download. "
+            "Fix: store negative results in _JWKS_CACHE with TTL ≥ 60 s so the second "
+            "call is served from cache without hitting the endpoint again."
+        )

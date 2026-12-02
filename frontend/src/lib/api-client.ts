@@ -91,21 +91,53 @@ export interface SearchResult {
   score: number
 }
 
-let _bearerToken: string | null = null
-
-export function setBearerToken(token: string | null): void {
-  _bearerToken = token
+interface _JwtCache {
+  token: string
+  exp: number
 }
 
-function _authHeaders(extra: Record<string, string> = {}): Record<string, string> {
-  return _bearerToken
-    ? { Authorization: `Bearer ${_bearerToken}`, ...extra }
-    : { ...extra }
+let _jwtCache: _JwtCache | null = null
+
+function _decodeJwtExp(token: string): number | null {
+  try {
+    const parts = token.split(".")
+    if (parts.length !== 3) return null
+    const pad = parts[1].length % 4
+    const b64 = parts[1] + (pad ? "=".repeat(4 - pad) : "")
+    const payload = JSON.parse(atob(b64.replace(/-/g, "+").replace(/_/g, "/")))
+    return typeof payload.exp === "number" ? payload.exp : null
+  } catch {
+    return null
+  }
+}
+
+async function _getJwt(): Promise<string | null> {
+  const now = Math.floor(Date.now() / 1000)
+  if (_jwtCache && _jwtCache.exp - now > 60) {
+    return _jwtCache.token
+  }
+  try {
+    const res = await fetch("/api/auth/token", { credentials: "include" })
+    if (!res.ok) return null
+    const data = await res.json()
+    const token: string | undefined = data?.token
+    if (!token) return null
+    const exp = _decodeJwtExp(token)
+    if (exp) _jwtCache = { token, exp }
+    return token
+  } catch {
+    return null
+  }
+}
+
+async function _authHeaders(extra: Record<string, string> = {}): Promise<Record<string, string>> {
+  const token = await _getJwt()
+  return token ? { Authorization: `Bearer ${token}`, ...extra } : { ...extra }
 }
 
 export const apiClient = {
   async getTickets(): Promise<Ticket[]> {
-    const res = await fetch("/api/tickets", { headers: _authHeaders() })
+    const res = await fetch("/api/tickets", { headers: await _authHeaders() })
     if (!res.ok) throw new Error("Failed to fetch tickets")
     return res.json()
   },
@@ -113,7 +145,7 @@ export const apiClient = {
   async transitionTicket(ticketId: string, status: string): Promise<Ticket> {
     const res = await fetch(`/api/tickets/${ticketId}/transition`, {
       method: "POST",
-      headers: _authHeaders({ "Content-Type": "application/json" }),
+      headers: await _authHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ status }),
     })
     if (!res.ok) throw new Error(`Failed to transition ticket ${ticketId}`)
@@ -121,25 +153,25 @@ export const apiClient = {
   },
 
   async getTicketDetail(ticketId: string): Promise<TicketDetail> {
-    const res = await fetch(`/api/tickets/${ticketId}`, { headers: _authHeaders() })
+    const res = await fetch(`/api/tickets/${ticketId}`, { headers: await _authHeaders() })
     if (!res.ok) throw new Error(`Failed to fetch ticket ${ticketId}`)
     return res.json()
   },
 
   async getCriteria(ticketId: string): Promise<Criterion[]> {
-    const res = await fetch(`/api/tickets/${ticketId}/criteria`, { headers: _authHeaders() })
+    const res = await fetch(`/api/tickets/${ticketId}/criteria`, { headers: await _authHeaders() })
     if (!res.ok) throw new Error(`Failed to fetch criteria for ${ticketId}`)
     return res.json()
   },
 
   async getEvents(ticketId: string): Promise<TicketEvent[]> {
-    const res = await fetch(`/api/tickets/${ticketId}/events`, { headers: _authHeaders() })
+    const res = await fetch(`/api/tickets/${ticketId}/events`, { headers: await _authHeaders() })
     if (!res.ok) throw new Error(`Failed to fetch events for ${ticketId}`)
     return res.json()
   },
 
   async getComments(ticketId: string): Promise<Comment[]> {
-    const res = await fetch(`/api/tickets/${ticketId}/comments`, { headers: _authHeaders() })
+    const res = await fetch(`/api/tickets/${ticketId}/comments`, { headers: await _authHeaders() })
     if (!res.ok) throw new Error(`Failed to fetch comments for ${ticketId}`)
     return res.json()
   },
@@ -147,7 +179,7 @@ export const apiClient = {
   async postComment(ticketId: string, body: string): Promise<Comment> {
     const res = await fetch(`/api/tickets/${ticketId}/comments`, {
       method: "POST",
-      headers: _authHeaders({ "Content-Type": "application/json" }),
+      headers: await _authHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ body }),
     })
     if (!res.ok) throw new Error(`Failed to post comment on ${ticketId}`)
@@ -157,7 +189,7 @@ export const apiClient = {
   async createTicket(payload: CreateTicketPayload): Promise<Ticket> {
     const res = await fetch("/api/tickets", {
       method: "POST",
-      headers: _authHeaders({ "Content-Type": "application/json" }),
+      headers: await _authHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify(payload),
     })
     if (!res.ok) throw new Error("Failed to create ticket")
@@ -167,7 +199,7 @@ export const apiClient = {
   async searchTickets(query: string, limit = 10): Promise<SearchResult[]> {
     const res = await fetch("/api/tickets/search", {
       method: "POST",
-      headers: _authHeaders({ "Content-Type": "application/json" }),
+      headers: await _authHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ query, top_n: limit }),
     })
     if (!res.ok) throw new Error("Search failed")
@@ -176,7 +208,7 @@ export const apiClient = {
   },
 
   async getSprints(boardId: number): Promise<Sprint[]> {
-    const res = await fetch(`/api/boards/${boardId}/sprints`, { headers: _authHeaders() })
+    const res = await fetch(`/api/boards/${boardId}/sprints`, { headers: await _authHeaders() })
     if (!res.ok) throw new Error("Failed to fetch sprints")
     return res.json()
   },
@@ -184,7 +216,7 @@ export const apiClient = {
   async createSprint(boardId: number, payload: CreateSprintPayload): Promise<Sprint> {
     const res = await fetch(`/api/boards/${boardId}/sprints`, {
       method: "POST",
-      headers: _authHeaders({ "Content-Type": "application/json" }),
+      headers: await _authHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify(payload),
     })
     if (!res.ok) throw new Error("Failed to create sprint")
@@ -199,7 +231,7 @@ export const apiClient = {
   }> {
     const res = await fetch(`/api/boards/${boardId}/plan-sprint`, {
       method: "POST",
-      headers: _authHeaders({ "Content-Type": "application/json" }),
+      headers: await _authHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ capacity_points: capacityPoints }),
     })
     if (!res.ok) throw new Error("Failed to plan sprint")
@@ -215,7 +247,7 @@ export const apiClient = {
   }> {
     const res = await fetch(`/api/sprints/${sprintId}/report`, {
       method: "POST",
-      headers: _authHeaders(),
+      headers: await _authHeaders(),
     })
     if (!res.ok) throw new Error("Failed to generate sprint report")
     return res.json()
@@ -224,7 +256,7 @@ export const apiClient = {
   async patchSprint(sprintId: number, status: string): Promise<Sprint> {
     const res = await fetch(`/api/sprints/${sprintId}`, {
       method: "PATCH",
-      headers: _authHeaders({ "Content-Type": "application/json" }),
+      headers: await _authHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ status }),
     })
     if (!res.ok) throw new Error(`Failed to update sprint ${sprintId}`)
@@ -232,13 +264,13 @@ export const apiClient = {
   },
 
   async getAgents(): Promise<Agent[]> {
-    const res = await fetch("/api/agents", { headers: _authHeaders() })
+    const res = await fetch("/api/agents", { headers: await _authHeaders() })
     if (!res.ok) throw new Error("Failed to fetch agents")
     return res.json()
   },
 
   async getAgentStats(agentId: number): Promise<AgentStats> {
-    const res = await fetch(`/api/agents/${agentId}/stats`, { headers: _authHeaders() })
+    const res = await fetch(`/api/agents/${agentId}/stats`, { headers: await _authHeaders() })
     if (!res.ok) throw new Error(`Failed to fetch stats for agent ${agentId}`)
     return res.json()
   },
@@ -246,7 +278,7 @@ export const apiClient = {
   async deleteAgent(agentId: number): Promise<void> {
     const res = await fetch(`/api/agents/${agentId}`, {
       method: "DELETE",
-      headers: _authHeaders(),
+      headers: await _authHeaders(),
     })
     if (!res.ok) throw new Error(`Failed to delete agent ${agentId}`)
   },

@@ -13,8 +13,9 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from app.adapters.db import get_db
 from app.domain.models import Agent
 
-_JWKS_CACHE: dict = {}  # kid -> (Ed25519PublicKey, cached_at)
-_JWKS_TTL = 300  # 5 minutes
+_JWKS_CACHE: dict = {}  # kid -> (Ed25519PublicKey | None, cached_at); None = negative (key not found)
+_JWKS_TTL = 300  # 5 minutes for positive cache entries
+_JWKS_NEG_TTL = 60  # 1 minute for negative cache entries (unknown kid)
 
 
 def hash_token(raw: str) -> str:
@@ -32,7 +33,12 @@ async def _get_jwks_public_key(kid: str) -> Ed25519PublicKey:
     now = time.monotonic()
     if kid in _JWKS_CACHE:
         key, cached_at = _JWKS_CACHE[kid]
-        if now - cached_at < _JWKS_TTL:
+        if key is None:
+            # Negative cache hit: unknown kid — skip download if TTL not expired
+            if now - cached_at < _JWKS_NEG_TTL:
+                raise ValueError(f"Key {kid!r} not found in JWKS (cached negative)")
+            del _JWKS_CACHE[kid]
+        elif now - cached_at < _JWKS_TTL:
             return key
 
     jwks_url = os.environ.get("JWKS_URL", "")
@@ -55,6 +61,8 @@ async def _get_jwks_public_key(kid: str) -> Ed25519PublicKey:
             _JWKS_CACHE[kid] = (pub_key, now)
             return pub_key
 
+    # Cache the negative result to avoid repeated JWKS downloads for the same unknown kid
+    _JWKS_CACHE[kid] = (None, now)
     raise ValueError(f"Key {kid!r} not found in JWKS")
 
 
