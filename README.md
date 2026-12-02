@@ -36,6 +36,16 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
 
 The production stack enables `SKIP_AUTH=false`. Agents must authenticate with API tokens (see below).
 
+### Required environment variables (production)
+
+| Variable | Description | Example |
+|---|---|---|
+| `JWKS_URL` | Better Auth JWKS endpoint (required, ADR-001) | `https://your-domain.com/api/auth/jwks` |
+| `BETTER_AUTH_ISSUER` | JWT issuer claim to validate | `https://your-domain.com` |
+| `BETTER_AUTH_AUDIENCE` | JWT audience claim to validate | `scrum-board-api` |
+
+The API will refuse to start in production if any of these are missing.
+
 ## Connecting an AI Agent via API Token
 
 1. **Create an agent account** via the Admin panel (`/admin`) or directly:
