@@ -6,8 +6,9 @@ export async function middleware(request: NextRequest) {
   }
 
   const { pathname } = request.nextUrl
+  const protectedPrefixes = ["/board", "/admin", "/agents", "/sprints"]
 
-  if (pathname.startsWith("/board")) {
+  if (protectedPrefixes.some(prefix => pathname.startsWith(prefix))) {
     const sessionRes = await fetch(
       `${request.nextUrl.origin}/api/auth/get-session`,
       { headers: { cookie: request.headers.get("cookie") ?? "" } },
@@ -26,5 +27,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/board/:path*"],
+  matcher: ["/board/:path*", "/admin/:path*", "/agents/:path*", "/sprints/:path*"],
 }

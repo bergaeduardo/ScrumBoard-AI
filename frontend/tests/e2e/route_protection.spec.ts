@@ -33,3 +33,67 @@ test("board redirects to login without session", async ({ browser }) => {
     await context.close()
   }
 })
+
+/**
+ * SCRUM-071 — Attack tests para rutas NO protegidas actualmente.
+ *
+ * HOY FALLAN porque middleware.ts solo cubre /board/:path* en su matcher
+ * y solo comprueba pathname.startsWith("/board") en la lógica de guard.
+ * /admin, /agents y /sprints no están en el matcher ni en ningún if,
+ * por lo que Next.js los sirve directamente devolviendo 200 en vez de
+ * redirigir a /login.
+ *
+ * ESPERADO post-fix: el matcher y el guard en middleware.ts deben incluir
+ * estas tres rutas, y los tests pasarán al recibir redirect a /login.
+ */
+
+test("GET /admin redirects to /login without session", async ({ browser }) => {
+  // HOY FALLA: config.matcher = ["/board/:path*"] — /admin nunca pasa por el
+  // middleware. Next.js devuelve 200 y sirve la página de admin sin auth.
+  const context = await browser.newContext({
+    storageState: { cookies: [], origins: [] },
+  })
+  const page = await context.newPage()
+
+  try {
+    await page.goto("/admin")
+    await expect(page).toHaveURL(/\/login/, { timeout: 5000 })
+    await expect(page.locator("form")).toBeVisible()
+  } finally {
+    await context.close()
+  }
+})
+
+test("GET /agents redirects to /login without session", async ({ browser }) => {
+  // HOY FALLA: config.matcher = ["/board/:path*"] — /agents nunca pasa por el
+  // middleware. Next.js devuelve 200 y sirve la página de agents sin auth.
+  const context = await browser.newContext({
+    storageState: { cookies: [], origins: [] },
+  })
+  const page = await context.newPage()
+
+  try {
+    await page.goto("/agents")
+    await expect(page).toHaveURL(/\/login/, { timeout: 5000 })
+    await expect(page.locator("form")).toBeVisible()
+  } finally {
+    await context.close()
+  }
+})
+
+test("GET /sprints redirects to /login without session", async ({ browser }) => {
+  // HOY FALLA: config.matcher = ["/board/:path*"] — /sprints nunca pasa por el
+  // middleware. Next.js devuelve 200 y sirve la página de sprints sin auth.
+  const context = await browser.newContext({
+    storageState: { cookies: [], origins: [] },
+  })
+  const page = await context.newPage()
+
+  try {
+    await page.goto("/sprints")
+    await expect(page).toHaveURL(/\/login/, { timeout: 5000 })
+    await expect(page.locator("form")).toBeVisible()
+  } finally {
+    await context.close()
+  }
+})
