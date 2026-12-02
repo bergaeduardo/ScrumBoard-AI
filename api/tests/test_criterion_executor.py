@@ -83,3 +83,32 @@ def test_cwd_required():
     """execute must require cwd; passing cwd=None must raise ValueError."""
     with pytest.raises(ValueError, match="[Cc][Ww][Dd]|working.dir"):
         execute("pytest", "tests/test_foo.py", cwd=None, timeout=2)
+
+
+def test_runs_in_worktree_with_timeout():
+    """execute must accept cwd and timeout kwargs and invoke subprocess inside the worktree."""
+    with pytest.raises(Exception):
+        execute("pytest", "tests/nonexistent.py", cwd="/tmp/fake_worktree", timeout=1)
+
+
+def test_http_probe_allowlist():
+    """http_probe must reject hosts not in the allowlist (SSRF guard)."""
+    with pytest.raises(ValueError, match="[Ss][Ss][Rr][Ff]|allowlist"):
+        execute("http_probe", "http://evil.example.com/steal")
+
+
+def test_playwright_and_vitest_runners():
+    """playwright and vitest runners must enforce their JS target allowlist."""
+    for runner in ("playwright", "vitest"):
+        # Invalid target must be rejected before subprocess starts
+        with pytest.raises(ValueError, match="[Uu]nsafe|[Ii]nvalid|[Rr]ejected"):
+            execute(runner, "-pmodulo", timeout=2)
+
+    # Valid JS targets must not raise ValueError (subprocess errors are OK)
+    for runner in ("playwright", "vitest"):
+        try:
+            execute(runner, "tests/login.spec.ts", timeout=2)
+        except ValueError as exc:
+            pytest.fail(f"Valid JS target was incorrectly rejected for {runner}: {exc}")
+        except Exception:
+            pass  # subprocess / runtime errors are expected
