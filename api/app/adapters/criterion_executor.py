@@ -60,7 +60,7 @@ def execute(runner: str, target: str, cwd=_UNSET, timeout: int = 60) -> Criterio
 
     if runner == "pytest":
         result = subprocess.run(
-            ["python", "-m", "pytest", "--", target, "-v"],
+            ["python", "-m", "pytest", "-v", "--", target],
             capture_output=True,
             text=True,
             cwd=actual_cwd,

@@ -54,6 +54,9 @@ def manage_agent_db_state(request):
 
     All other tests run with no conftest-seeded agent so the table is clean.
     """
+    if request.node.get_closest_marker("no_db"):
+        yield
+        return
     if request.node.name == "test_create_agent_requires_auth":
         _create_admin_agent_sync()
     yield
