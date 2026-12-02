@@ -56,34 +56,39 @@ async def test_create_agent_requires_auth(client):
     )
 
 
-async def test_non_admin_forbidden(client):
+async def test_non_admin_forbidden():
     """POST /agents with a non-admin token (role @dev) must return 403.
 
-    Currently returns 201 — no RBAC enforcement exists.
-    Fix: add admin-role guard inside create_agent (or via a dedicated dependency).
+    Uses app.dependency_overrides to inject a non-admin agent into require_auth,
+    so require_admin_auth executes its RBAC check without hitting the database.
     """
-    # Exploit the current vulnerability to obtain a real dev token
-    bootstrap = await client.post(
-        "/agents",
-        json={"name": "dev-bootstrap-scrum070", "role_scrum": "dev", "max_budget_usd": 1.0},
-    )
-    assert bootstrap.status_code == 201, (
-        "Bootstrap step failed unexpectedly — cannot proceed with RBAC assertion"
-    )
-    dev_token = bootstrap.json()["token"]
+    from unittest.mock import MagicMock
 
-    resp = await client.post(
-        "/agents",
-        json={"name": "forbidden-child-scrum070", "role_scrum": "dev", "max_budget_usd": 1.0},
-        headers={"Authorization": f"Bearer {dev_token}"},
-    )
-    _cleanup_sync("dev-bootstrap-scrum070")
-    if resp.status_code == 201:
-        _cleanup_sync("forbidden-child-scrum070")
+    from app.domain.models import Agent
+    from app.http.middleware.auth import require_auth
+
+    non_admin_agent = MagicMock(spec=Agent)
+    non_admin_agent.is_admin = False
+    non_admin_agent.id = "non-admin-id"
+    non_admin_agent.name = "non-admin"
+
+    async def _non_admin_auth():
+        return non_admin_agent
+
+    app.dependency_overrides[require_auth] = _non_admin_auth
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            resp = await client.post(
+                "/agents",
+                json={"name": "another-agent", "role_scrum": "dev", "max_budget_usd": 10.0},
+                headers={"Authorization": "Bearer fake-token"},
+            )
+    finally:
+        app.dependency_overrides.pop(require_auth, None)
 
     assert resp.status_code == 403, (
         f"Expected 403 Forbidden but got {resp.status_code}. "
-        "Non-admin agents must not be allowed to create agents — SCRUM-070 RBAC gap confirmed."
+        "require_admin_auth must reject non-admin agents — SCRUM-070 RBAC check."
     )
 
 
