@@ -16,18 +16,15 @@ HTTP_PROBE_ALLOWLIST = (
     else {"localhost", "127.0.0.1", "api"}
 )
 
-# Shell metacharacters, dangerous pytest flags, and path traversal
-_UNSAFE_TARGET_RE = re.compile(
-    r"""
-    [;|`]           |   # shell metacharacters
-    \$\(            |   # command substitution
-    \.\.[\\/]       |   # path traversal
-    \s+-p\s         |   # pytest plugin injection
-    --rootdir       |   # pytest rootdir override
-    --co\b          |   # pytest --collect-only short form
-    --collect-only      # pytest collect-only long form
-    """,
-    re.VERBOSE,
+# Allowlist estricta: solo rutas de archivo Python + selección de test opcional
+# (?!.*\.\.) rechaza explícitamente path traversal "../"
+_PYTEST_TARGET_ALLOWLIST = re.compile(
+    r'^(?!.*\.\.)[\w/.-]+\.py(::[\w\[\]-]+)*$'
+)
+
+# Allowlist equivalente para playwright/vitest
+_JS_TARGET_ALLOWLIST = re.compile(
+    r'^[\w/.-]+(\.spec|\.test)\.(ts|js)(::[\w\[\]-]+)?$'
 )
 
 
@@ -42,19 +39,31 @@ class CriterionResult:
     output_digest: str
 
 
-def execute(runner: str, target: str, cwd=None, timeout=60) -> CriterionResult:
+_UNSET = object()
+
+
+def execute(runner: str, target: str, cwd=_UNSET, timeout: int = 60) -> CriterionResult:
+    if cwd is None:
+        raise ValueError("cwd is required and must be an absolute path inside a worktree")
+
+    actual_cwd = None if cwd is _UNSET else cwd
+
     if runner not in ALLOWED_RUNNERS:
         raise ForbiddenRunnerError(f"Runner '{runner}' is not allowed")
 
-    if _UNSAFE_TARGET_RE.search(target):
-        raise ValueError(f"Unsafe target rejected: {target!r}")
+    if runner == "pytest":
+        if not _PYTEST_TARGET_ALLOWLIST.match(target):
+            raise ValueError(f"Unsafe target rejected: {target!r}")
+    elif runner in ("playwright", "vitest"):
+        if not _JS_TARGET_ALLOWLIST.match(target):
+            raise ValueError(f"Unsafe target rejected: {target!r}")
 
     if runner == "pytest":
         result = subprocess.run(
-            ["python", "-m", "pytest", target, "-v"],
+            ["python", "-m", "pytest", "--", target, "-v"],
             capture_output=True,
             text=True,
-            cwd=cwd,
+            cwd=actual_cwd,
             timeout=timeout,
         )
         output = result.stdout + result.stderr
@@ -74,7 +83,7 @@ def execute(runner: str, target: str, cwd=None, timeout=60) -> CriterionResult:
             ["npx", "playwright", "test", target],
             capture_output=True,
             text=True,
-            cwd=cwd,
+            cwd=actual_cwd,
             timeout=timeout,
         )
         output = result.stdout + result.stderr
@@ -85,7 +94,7 @@ def execute(runner: str, target: str, cwd=None, timeout=60) -> CriterionResult:
             ["npx", "vitest", "run", target],
             capture_output=True,
             text=True,
-            cwd=cwd,
+            cwd=actual_cwd,
             timeout=timeout,
         )
         output = result.stdout + result.stderr
