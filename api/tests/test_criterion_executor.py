@@ -112,3 +112,19 @@ def test_playwright_and_vitest_runners():
             pytest.fail(f"Valid JS target was incorrectly rejected for {runner}: {exc}")
         except Exception:
             pass  # subprocess / runtime errors are expected
+
+
+# SCRUM-073: regression tests — deben FALLAR con el código actual (bug: -v tratado como path)
+
+def test_execute_real_passing_test(tmp_path):
+    test_file = tmp_path / "test_always_pass.py"
+    test_file.write_text("def test_always_pass():\n    assert True\n")
+    result = execute("pytest", "test_always_pass.py", cwd=str(tmp_path))
+    assert result.passed is True, f"Expected passed=True but got False.\nOutput:\n{result.output}"
+
+
+def test_execute_real_failing_test(tmp_path):
+    test_file = tmp_path / "test_always_fail.py"
+    test_file.write_text('def test_always_fail():\n    assert False, "this should fail"\n')
+    result = execute("pytest", "test_always_fail.py", cwd=str(tmp_path))
+    assert result.passed is False, f"Expected passed=False but got True.\nOutput:\n{result.output}"
