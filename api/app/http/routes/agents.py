@@ -1,6 +1,5 @@
-import os
 import secrets
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -36,23 +35,11 @@ async def list_agents(
 
 
 @router.post("/agents", status_code=201)
-async def create_agent(body: CreateAgentRequest, request: Request, db: AsyncSession = Depends(get_db)):
-    if os.environ.get("SKIP_AUTH", "").lower() != "true":
-        # Bootstrap mode: allow unauthenticated creation only when no agents exist yet.
-        # Once any agent exists, admin auth is required.
-        existing = (await db.execute(select(Agent).limit(1))).scalar_one_or_none()
-        if existing is not None:
-            auth_header = request.headers.get("Authorization")
-            if not auth_header or not auth_header.startswith("Bearer "):
-                raise HTTPException(status_code=401, detail="Missing or invalid Authorization header")
-            raw_token = auth_header[len("Bearer "):]
-            result = await db.execute(select(Agent).where(Agent.token_hash == hash_token(raw_token)))
-            caller = result.scalar_one_or_none()
-            if caller is None:
-                raise HTTPException(status_code=401, detail="Invalid token")
-            if not caller.is_admin:
-                raise HTTPException(status_code=403, detail="Admin privileges required")
-
+async def create_agent(
+    body: CreateAgentRequest,
+    db: AsyncSession = Depends(get_db),
+    _admin: Agent = Depends(require_admin_auth),
+):
     user = User(
         email=f"agent.{body.name}@scrumboard.local",
         kind="agent",
