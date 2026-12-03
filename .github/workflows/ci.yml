@@ -199,6 +199,7 @@ jobs:
           BETTER_AUTH_ISSUER: http://localhost:3000
           BETTER_AUTH_AUDIENCE: scrum-board-api
           BETTER_AUTH_TRUSTED_ORIGINS: http://localhost:3000
+          BETTER_AUTH_URL: http://localhost:3000
 
       - name: Run Better Auth migrations
         run: |
