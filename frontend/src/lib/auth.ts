@@ -8,10 +8,15 @@ const dbUrl =
   process.env.DATABASE_URL ??
   (process.env.DB_URL ?? "").replace("postgresql+asyncpg://", "postgresql://")
 
+const trustedOrigins = process.env.BETTER_AUTH_TRUSTED_ORIGINS
+  ? process.env.BETTER_AUTH_TRUSTED_ORIGINS.split(",").map((o) => o.trim())
+  : []
+
 export const auth = betterAuth({
   database: new Pool({ connectionString: dbUrl }),
   emailAndPassword: { enabled: true },
   secret: process.env.BETTER_AUTH_SECRET,
+  ...(trustedOrigins.length > 0 && { trustedOrigins }),
   plugins: [
     jwt({
       jwt: {
