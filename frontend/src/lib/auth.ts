@@ -2,10 +2,11 @@ import { betterAuth } from "better-auth"
 import { jwt } from "better-auth/plugins"
 import { Pool } from "pg"
 
-const dbUrl = (process.env.DB_URL ?? "").replace(
-  "postgresql+asyncpg://",
-  "postgresql://",
-)
+// docker-compose exposes DATABASE_URL; SQLAlchemy-style DB_URL is for the
+// Python API. Support both so the same auth.ts works in every environment.
+const dbUrl =
+  process.env.DATABASE_URL ??
+  (process.env.DB_URL ?? "").replace("postgresql+asyncpg://", "postgresql://")
 
 export const auth = betterAuth({
   database: new Pool({ connectionString: dbUrl }),
