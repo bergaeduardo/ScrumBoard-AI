@@ -57,10 +57,10 @@ async def suggest_estimate(db: AsyncSession, ticket_id: str) -> dict | None:
 
     if n_files <= 2 and n_deps <= 1:
         estimate, reason = "S", f"{n_files} file(s), {n_deps} dep(s)"
-    elif n_files <= 5 or n_deps <= 3:
-        estimate, reason = "M", f"{n_files} file(s), {n_deps} dep(s)"
-    else:
+    elif n_files > 5 or n_deps > 3:
         estimate, reason = "L", f"{n_files} file(s), {n_deps} dep(s) — large scope"
+    else:
+        estimate, reason = "M", f"{n_files} file(s), {n_deps} dep(s)"
 
     return {"estimate": estimate, "reason": reason}
 

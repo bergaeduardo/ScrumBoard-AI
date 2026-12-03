@@ -26,8 +26,7 @@ services:
       retries: 10
 
   api:
-    build:
-      context: ./api
+    image: ghcr.io/bergaeduardo/scrumboard-ai/api:latest
     restart: unless-stopped
     env_file: .env.prod
     environment:
@@ -50,8 +49,7 @@ services:
       start_period: 20s
 
   frontend:
-    build:
-      context: ./frontend
+    image: ghcr.io/bergaeduardo/scrumboard-ai/frontend:latest
     restart: unless-stopped
     environment:
       NODE_ENV: production
@@ -62,8 +60,7 @@ services:
         condition: service_healthy
 
   mcp-server:
-    build:
-      context: ./mcp-server
+    image: ghcr.io/bergaeduardo/scrumboard-ai/mcp-server:latest
     restart: unless-stopped
     env_file: .env.prod
     environment:

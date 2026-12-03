@@ -71,16 +71,26 @@ def test_compose_override_validates():
     if shutil.which("docker") is None:
         pytest.skip("docker not available")
 
-    result = subprocess.run(
-        [
-            "docker", "compose",
-            "-f", str(ROOT / "docker-compose.yml"),
-            "-f", str(ROOT / "docker-compose.prod.yml"),
-            "config", "--quiet",
-        ],
-        capture_output=True,
-        text=True,
-        timeout=30,
-        cwd=str(ROOT),
-    )
-    assert result.returncode == 0, f"docker compose config failed:\n{result.stderr}"
+    env_prod = ROOT / ".env.prod"
+    created = not env_prod.exists()
+    if created:
+        env_prod.write_text(
+            "POSTGRES_USER=test\nPOSTGRES_PASSWORD=test\nSECRET_KEY=test\nAGENT_TOKEN=test\n"
+        )
+    try:
+        result = subprocess.run(
+            [
+                "docker", "compose",
+                "-f", str(ROOT / "docker-compose.yml"),
+                "-f", str(ROOT / "docker-compose.prod.yml"),
+                "config", "--quiet",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            cwd=str(ROOT),
+        )
+        assert result.returncode == 0, f"docker compose config failed:\n{result.stderr}"
+    finally:
+        if created:
+            env_prod.unlink(missing_ok=True)
