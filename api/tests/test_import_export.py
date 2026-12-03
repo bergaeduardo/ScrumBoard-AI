@@ -41,7 +41,7 @@ async def client():
 
 
 @pytest_asyncio.fixture
-async def tokens(client):
+async def tokens(client, admin_headers):
     _db_cleanup()
     tokens = []
     for _ in range(2):
@@ -49,6 +49,7 @@ async def tokens(client):
         resp = await client.post(
             "/agents",
             json={"name": name, "role_scrum": "dev", "max_budget_usd": 1.0},
+            headers=admin_headers,
         )
         assert resp.status_code == 201
         tokens.append(resp.json()["token"])

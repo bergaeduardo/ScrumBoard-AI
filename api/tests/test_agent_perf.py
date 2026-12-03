@@ -29,18 +29,18 @@ def _db_cleanup(agent_name_prefix: str) -> None:
 
 
 @pytest_asyncio.fixture
-async def setup():
+async def setup(admin_headers):
     prefix = f"ap-tst-{uuid.uuid4().hex[:6]}"
     _db_cleanup(prefix)
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         # Create two agents: assignee and reviewer
-        resp = await client.post("/agents", json={"name": f"{prefix}-dev", "role_scrum": "dev", "max_budget_usd": 1.0})
+        resp = await client.post("/agents", json={"name": f"{prefix}-dev", "role_scrum": "dev", "max_budget_usd": 1.0}, headers=admin_headers)
         assert resp.status_code == 201
         dev = resp.json()
         dev_headers = {"Authorization": f"Bearer {dev['token']}"}
 
-        resp = await client.post("/agents", json={"name": f"{prefix}-qa", "role_scrum": "qa", "max_budget_usd": 1.0})
+        resp = await client.post("/agents", json={"name": f"{prefix}-qa", "role_scrum": "qa", "max_budget_usd": 1.0}, headers=admin_headers)
         assert resp.status_code == 201
         qa = resp.json()
         qa_headers = {"Authorization": f"Bearer {qa['token']}"}

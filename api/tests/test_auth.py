@@ -29,8 +29,8 @@ async def client():
         yield c
 
 
-async def test_create_agent_returns_token(client):
-    resp = await client.post("/agents", json={"name": "test-agent", "role_scrum": "dev", "max_budget_usd": 1.0})
+async def test_create_agent_returns_token(client, admin_headers):
+    resp = await client.post("/agents", json={"name": "test-agent", "role_scrum": "dev", "max_budget_usd": 1.0}, headers=admin_headers)
     assert resp.status_code == 201
     data = resp.json()
     assert "token" in data
@@ -39,8 +39,8 @@ async def test_create_agent_returns_token(client):
     _cleanup_sync("test-agent")
 
 
-async def test_bearer_auth_required(client):
-    resp = await client.post("/agents", json={"name": "auth-test-agent", "role_scrum": "dev", "max_budget_usd": 1.0})
+async def test_bearer_auth_required(client, admin_headers):
+    resp = await client.post("/agents", json={"name": "auth-test-agent", "role_scrum": "dev", "max_budget_usd": 1.0}, headers=admin_headers)
     assert resp.status_code == 201
     token = resp.json()["token"]
 
@@ -53,8 +53,8 @@ async def test_bearer_auth_required(client):
     _cleanup_sync("auth-test-agent")
 
 
-async def test_token_hash_stored_correctly(client):
-    resp = await client.post("/agents", json={"name": "hash-test-agent", "role_scrum": "dev", "max_budget_usd": 1.0})
+async def test_token_hash_stored_correctly(client, admin_headers):
+    resp = await client.post("/agents", json={"name": "hash-test-agent", "role_scrum": "dev", "max_budget_usd": 1.0}, headers=admin_headers)
     assert resp.status_code == 201
     raw_token = resp.json()["token"]
     expected_hash = hashlib.sha256(raw_token.encode()).hexdigest()

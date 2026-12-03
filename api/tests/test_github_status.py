@@ -32,7 +32,7 @@ def _db_cleanup(ticket_id: str, agent_name_prefix: str) -> None:
 
 
 @pytest_asyncio.fixture
-async def setup(monkeypatch):
+async def setup(monkeypatch, admin_headers):
     monkeypatch.setattr(github_api, "_GITHUB_TOKEN", _TEST_TOKEN)
     monkeypatch.setattr(github_api, "_GITHUB_REPO", _TEST_REPO)
 
@@ -42,13 +42,13 @@ async def setup(monkeypatch):
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         # dev agent (assignee)
-        resp = await client.post("/agents", json={"name": f"{prefix}-dev", "role_scrum": "dev", "max_budget_usd": 1.0})
+        resp = await client.post("/agents", json={"name": f"{prefix}-dev", "role_scrum": "dev", "max_budget_usd": 1.0}, headers=admin_headers)
         assert resp.status_code == 201
         dev = resp.json()
         dev_headers = {"Authorization": f"Bearer {dev['token']}"}
 
         # qa agent (reviewer — must be different from assignee for review_gate)
-        resp = await client.post("/agents", json={"name": f"{prefix}-qa", "role_scrum": "qa", "max_budget_usd": 1.0})
+        resp = await client.post("/agents", json={"name": f"{prefix}-qa", "role_scrum": "qa", "max_budget_usd": 1.0}, headers=admin_headers)
         assert resp.status_code == 201
         qa = resp.json()
         qa_headers = {"Authorization": f"Bearer {qa['token']}"}

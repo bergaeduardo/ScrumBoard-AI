@@ -34,7 +34,7 @@ def _db_cleanup(prefix: str) -> None:
 
 
 @pytest_asyncio.fixture
-async def setup(monkeypatch):
+async def setup(monkeypatch, admin_headers):
     prefix = f"rpt-tst-{uuid.uuid4().hex[:6]}"
     _db_cleanup(prefix)
 
@@ -42,7 +42,7 @@ async def setup(monkeypatch):
     monkeypatch.setattr(llm_adapter, "generate", AsyncMock(return_value=_MOCK_NARRATIVE))
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        resp = await client.post("/agents", json={"name": f"rpt-tst-{prefix[-6:]}", "role_scrum": "po", "max_budget_usd": 1.0})
+        resp = await client.post("/agents", json={"name": f"rpt-tst-{prefix[-6:]}", "role_scrum": "po", "max_budget_usd": 1.0}, headers=admin_headers)
         assert resp.status_code == 201
         agent = resp.json()
         headers = {"Authorization": f"Bearer {agent['token']}"}

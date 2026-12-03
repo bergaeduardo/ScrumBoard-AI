@@ -30,12 +30,13 @@ async def client():
 
 
 @pytest_asyncio.fixture
-async def token(client):
+async def token(client, admin_headers):
     _db_cleanup()
     name = f"boards-tst-{uuid.uuid4().hex[:8]}"
     resp = await client.post(
         "/agents",
         json={"name": name, "role_scrum": "dev", "max_budget_usd": 1.0},
+        headers=admin_headers,
     )
     assert resp.status_code == 201
     tok = resp.json()["token"]

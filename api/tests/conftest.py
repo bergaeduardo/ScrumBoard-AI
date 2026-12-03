@@ -1,11 +1,9 @@
 """
-Test configuration for SCRUM-070 auth tests.
+Test configuration for ScrumBoard-AI.
 
-test_create_agent_requires_auth needs at least one agent in the DB so that
-bootstrap mode is NOT active and the endpoint enforces auth (401).
-
-test_non_admin_forbidden needs an EMPTY agents table so that bootstrap mode
-IS active and the unauthenticated setup call returns 201.
+POST /agents requires admin auth (require_admin_auth, no bootstrap mode).
+Every test run seeds one admin agent so fixtures can call POST /agents with
+valid credentials. The token is exposed via the `admin_headers` fixture.
 """
 import hashlib
 import secrets
@@ -18,13 +16,20 @@ from app.adapters.db import DATABASE_URL
 _SYNC_DSN = DATABASE_URL.replace("postgresql+asyncpg://", "postgresql://")
 _CONFTEST_AGENT_NAME = "_conftest-admin-scrum070"
 
+# Populated by manage_agent_db_state before each test; consumed by admin_headers.
+_conftest_admin_raw_token: str = ""
 
-def _create_admin_agent_sync() -> None:
+
+def _create_admin_agent_sync() -> str:
+    """Upsert the conftest admin agent and return its raw bearer token."""
+    global _conftest_admin_raw_token
     raw_token = secrets.token_hex(32)
+    _conftest_admin_raw_token = raw_token
     token_hash = hashlib.sha256(raw_token.encode()).hexdigest()
     conn = psycopg2.connect(_SYNC_DSN)
     try:
         with conn.cursor() as cur:
+            cur.execute("DELETE FROM agents WHERE name = %s", (_CONFTEST_AGENT_NAME,))
             cur.execute(
                 "INSERT INTO agents (name, role_scrum, token_hash, is_admin) "
                 "VALUES (%s, %s, %s, TRUE)",
@@ -33,6 +38,7 @@ def _create_admin_agent_sync() -> None:
         conn.commit()
     finally:
         conn.close()
+    return raw_token
 
 
 def _remove_conftest_agent_sync() -> None:
@@ -47,17 +53,20 @@ def _remove_conftest_agent_sync() -> None:
 
 @pytest.fixture(autouse=True)
 def manage_agent_db_state(request):
-    """Pre-seed an admin agent for tests that require auth enforcement.
+    """Seed the conftest admin agent before every test, remove it after.
 
-    test_create_agent_requires_auth: an admin must exist so bootstrap mode
-    is inactive and the unauthenticated POST returns 401.
-
-    All other tests run with no conftest-seeded agent so the table is clean.
+    This ensures POST /agents (which requires admin auth) is always callable
+    via the `admin_headers` fixture regardless of test order.
     """
     if request.node.get_closest_marker("no_db"):
         yield
         return
-    if request.node.name == "test_create_agent_requires_auth":
-        _create_admin_agent_sync()
+    _create_admin_agent_sync()
     yield
     _remove_conftest_agent_sync()
+
+
+@pytest.fixture
+def admin_headers():
+    """Return Authorization headers for the conftest admin agent."""
+    return {"Authorization": f"Bearer {_conftest_admin_raw_token}"}

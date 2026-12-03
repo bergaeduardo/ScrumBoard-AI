@@ -25,11 +25,11 @@ def _db_cleanup():
 
 
 @pytest_asyncio.fixture
-async def setup():
+async def setup(admin_headers):
     _db_cleanup()
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         name = f"{_PREFIX}-{uuid.uuid4().hex[:8]}"
-        resp = await client.post("/agents", json={"name": name, "role_scrum": "sm", "max_budget_usd": 1.0})
+        resp = await client.post("/agents", json={"name": name, "role_scrum": "sm", "max_budget_usd": 1.0}, headers=admin_headers)
         assert resp.status_code == 201
         token = resp.json()["token"]
         agent_id = resp.json()["id"]

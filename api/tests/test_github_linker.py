@@ -53,7 +53,7 @@ def _db_cleanup(prefix: str, ticket_id: str | None = None) -> None:
 
 
 @pytest_asyncio.fixture
-async def setup(monkeypatch):
+async def setup(monkeypatch, admin_headers):
     monkeypatch.setattr(github_route, "_SECRET", _TEST_SECRET)
     monkeypatch.setattr(github_linker, "GITHUB_ACTOR_ID", _SYSTEM_ACTOR)
 
@@ -62,7 +62,7 @@ async def setup(monkeypatch):
     _db_cleanup(prefix, ticket_id)
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        resp = await client.post("/agents", json={"name": f"lnk-tst-dev-{prefix[-6:]}", "role_scrum": "dev", "max_budget_usd": 1.0})
+        resp = await client.post("/agents", json={"name": f"lnk-tst-dev-{prefix[-6:]}", "role_scrum": "dev", "max_budget_usd": 1.0}, headers=admin_headers)
         assert resp.status_code == 201
         dev = resp.json()
         dev_headers = {"Authorization": f"Bearer {dev['token']}"}

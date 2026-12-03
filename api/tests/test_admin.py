@@ -1,5 +1,8 @@
 """SCRUM-055: admin panel — agent list and delete endpoints."""
+import hashlib
+import secrets
 import uuid
+
 import psycopg2
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
@@ -29,15 +32,27 @@ async def client():
 
 @pytest_asyncio.fixture
 async def ctx(client):
+    """Create a test admin agent directly in DB (DELETE /agents requires admin)."""
     prefix = f"adm-tst-{uuid.uuid4().hex[:6]}"
     _cleanup(prefix)
-    resp = await client.post(
-        "/agents",
-        json={"name": prefix, "role_scrum": "dev", "max_budget_usd": 1.0},
-    )
-    assert resp.status_code == 201
-    data = resp.json()
-    headers = {"Authorization": f"Bearer {data['token']}"}
+
+    raw_token = secrets.token_hex(32)
+    token_hash = hashlib.sha256(raw_token.encode()).hexdigest()
+    conn = psycopg2.connect(_SYNC_DSN)
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO agents (name, role_scrum, token_hash, is_admin) "
+                "VALUES (%s, %s, %s, TRUE) RETURNING id",
+                (prefix, "dev", token_hash),
+            )
+            agent_id = cur.fetchone()[0]
+        conn.commit()
+    finally:
+        conn.close()
+
+    data = {"id": agent_id, "name": prefix, "role_scrum": "dev", "token": raw_token}
+    headers = {"Authorization": f"Bearer {raw_token}"}
     yield {"client": client, "headers": headers, "agent": data}
     _cleanup(prefix)
 
