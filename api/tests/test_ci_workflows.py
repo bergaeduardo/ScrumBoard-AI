@@ -1,6 +1,5 @@
 import pathlib
 
-import pytest
 import yaml
 
 ROOT = pathlib.Path(__file__).parent.parent.parent

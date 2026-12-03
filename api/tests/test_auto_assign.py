@@ -2,7 +2,6 @@ import uuid
 import psycopg2
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-from unittest.mock import patch
 
 from app.adapters.db import DATABASE_URL
 from app.main import app
@@ -119,7 +118,7 @@ async def test_score_formula_weights(setup):
         with conn.cursor() as cur:
             cur.execute(
                 "INSERT INTO agent_actions (agent_id, action, ticket_id) VALUES (%s, %s, %s), (%s, %s, %s)",
-                (agent_id, "complete", past_id, agent_id, "reject", f"aa-tst-other"),
+                (agent_id, "complete", past_id, agent_id, "reject", "aa-tst-other"),
             )
         conn.commit()
     finally:

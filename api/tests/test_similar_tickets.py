@@ -37,7 +37,7 @@ async def setup():
         headers = {"Authorization": f"Bearer {token}"}
 
         resp = await client.post("/boards", json={"name": f"{_PREFIX}-board"}, headers=headers)
-        board_id = resp.json()["id"]
+        assert resp.status_code == 201
 
     conn = psycopg2.connect(_SYNC_DSN)
     try:

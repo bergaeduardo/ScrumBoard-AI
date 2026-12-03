@@ -1,23 +1,42 @@
 id: SCRUM-073
-title: 'Endurecer criterion_executor: regex de target, cwd del worktree, timeout y allowlist de http_probe'
-type: bug
-phase: 5
-estimate: M
-assignee: '@dev'
-depends_on: []
+title: "criterion_executor: orden de argumentos pytest + test real de ejecucion"
+sprint: "15.2"
+priority: critical
+assignee: "@dev"
+reviewer: "@qa"
+rework_count: 1
+
+description: |
+  Bug bloqueante: ["python", "-m", "pytest", "--", target, "-v"] hace que pytest
+  tome `-v` como archivo ("file or directory not found: -v"): todo criterio pytest
+  falla siempre aunque el test sea correcto.
+
+  Correccion obligatoria:
+  - pytest: ["python", "-m", "pytest", "-v", "--", target]
+  - Revisar tambien el orden de argumentos de playwright y vitest.
+
 files_touched:
-- api/app/adapters/criterion_executor.py
-- api/tests/test_criterion_executor.py
+  - api/app/adapters/criterion_executor.py
+  - api/tests/test_criterion_executor.py
+
 acceptance_criteria:
-- desc: Rechaza targets con opciones (-p, --rootdir…) u operadores de shell
-  runner: pytest
-  target: api/tests/test_criterion_executor.py::test_rejects_unsafe_targets
-- desc: Ejecuta dentro del worktree del ticket y corta por timeout
-  runner: pytest
-  target: api/tests/test_criterion_executor.py::test_runs_in_worktree_with_timeout
-- desc: http_probe solo permite hosts de la allowlist (sin SSRF a la red interna)
-  runner: pytest
-  target: api/tests/test_criterion_executor.py::test_http_probe_allowlist
-- desc: Soporta runners playwright y vitest declarados en el schema
-  runner: pytest
-  target: api/tests/test_criterion_executor.py::test_playwright_and_vitest_runners
+  - target: "pytest api/tests/test_criterion_executor.py::test_rejects_unsafe_targets -v"
+    expected: PASS
+  - target: "pytest api/tests/test_criterion_executor.py::test_runs_in_worktree_with_timeout -v"
+    expected: PASS
+  - target: "pytest api/tests/test_criterion_executor.py::test_http_probe_allowlist -v"
+    expected: PASS
+  - target: "pytest api/tests/test_criterion_executor.py::test_playwright_and_vitest_runners -v"
+    expected: PASS
+  - target: "pytest api/tests/test_criterion_executor.py::test_execute_real_passing_test -v"
+    expected: PASS
+  - target: "pytest api/tests/test_criterion_executor.py::test_execute_real_failing_test -v"
+    expected: PASS
+
+definition_of_done:
+  - Orden corregido a ["python", "-m", "pytest", "-v", "--", target]
+  - test_execute_real_passing_test escribe archivo .py real en tmp_path que pasa y verifica passed=True (sin mock de subprocess)
+  - test_execute_real_failing_test escribe archivo .py real que falla y verifica passed=False (sin mock de subprocess)
+  - Los 6 tests pasan
+
+blockers: []

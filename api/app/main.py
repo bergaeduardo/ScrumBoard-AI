@@ -4,6 +4,21 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 
+from app.adapters.logging import RequestLoggingMiddleware
+from app.http.middleware.rate_limit import RateLimitMiddleware
+from app.http.routes.agents import router as agents_router
+from app.http.routes.audit import router as audit_router
+from app.http.routes.boards import router as boards_router
+from app.http.routes.github import router as github_router
+from app.http.routes.health import router as health_router
+from app.http.routes.metrics import router as metrics_router
+from app.http.routes.sprint_planner import router as sprint_planner_router
+from app.http.routes.sprints import router as sprints_router
+from app.http.routes.stream import router as stream_router
+from app.http.routes.subscriptions import router as subscriptions_router
+from app.http.routes.tickets import router as tickets_router
+from app.http.routes.webhooks import router as webhooks_router
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -14,22 +29,6 @@ async def lifespan(app: FastAPI):
             if not os.environ.get(var):
                 raise RuntimeError(f"Variable de entorno requerida en producción: {var}")
     yield
-
-
-from app.adapters.logging import RequestLoggingMiddleware
-from app.http.middleware.rate_limit import RateLimitMiddleware
-from app.http.routes.agents import router as agents_router
-from app.http.routes.audit import router as audit_router
-from app.http.routes.github import router as github_router
-from app.http.routes.boards import router as boards_router
-from app.http.routes.metrics import router as metrics_router
-from app.http.routes.sprint_planner import router as sprint_planner_router
-from app.http.routes.sprints import router as sprints_router
-from app.http.routes.stream import router as stream_router
-from app.http.routes.subscriptions import router as subscriptions_router
-from app.http.routes.tickets import router as tickets_router
-from app.http.routes.health import router as health_router
-from app.http.routes.webhooks import router as webhooks_router
 
 app = FastAPI(title="ScrumBoard-AI API", version="0.1.0", lifespan=lifespan)
 

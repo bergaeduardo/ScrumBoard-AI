@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.db import get_db
-from app.domain.models import Board, Sprint, Ticket
+from app.domain.models import Sprint, Ticket
 from app.domain.state_machine import TicketStatus
 from app.http.middleware.auth import require_auth
 from app.usecases import conflict_detector

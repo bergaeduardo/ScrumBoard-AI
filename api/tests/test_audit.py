@@ -18,8 +18,8 @@ def _db_cleanup(prefix: str) -> None:
             cur.execute("DELETE FROM agent_actions WHERE ticket_id LIKE %s", (f"{prefix}%",))
             cur.execute("DELETE FROM events WHERE ticket_id LIKE %s", (f"{prefix}%",))
             cur.execute("DELETE FROM tickets WHERE id LIKE %s", (f"{prefix}%",))
-            cur.execute("DELETE FROM agents WHERE name LIKE %s", (f"aud-tst-%",))
-            cur.execute("DELETE FROM users WHERE email LIKE %s", (f"agent.aud-tst-%",))
+            cur.execute("DELETE FROM agents WHERE name LIKE %s", ("aud-tst-%",))
+            cur.execute("DELETE FROM users WHERE email LIKE %s", ("agent.aud-tst-%",))
         conn.commit()
     finally:
         conn.close()

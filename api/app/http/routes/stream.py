@@ -20,7 +20,7 @@ async def _event_stream(request: Request) -> AsyncGenerator[str, None]:
             yield f"data: {json.dumps(event)}\n\n"
     except PubSubUnavailableError as e:
         logger.error("PubSub unavailable: %s", e)
-        yield f'data: {{"error":"pubsub_unavailable"}}\n\n'
+        yield 'data: {"error":"pubsub_unavailable"}\n\n'
         while True:
             await asyncio.sleep(10)
             yield "data: {}\n\n"

@@ -1,25 +1,53 @@
 id: SCRUM-072
-title: 'Auth humana end-to-end: API acepta JWT de Better Auth (JWKS) y la UI lo envía; SKIP_AUTH prohibido en producción'
-type: feature
-phase: 5
-estimate: L
-assignee: '@dev'
-depends_on:
-- SCRUM-071
+title: "Auth humana E2E: jwt() issuer/audience + migración BA + E2E real sin page.route + CI e2e job"
+sprint: "15.3"
+priority: critical
+assignee: "@dev"
+reviewer: "@qa"
+rework_count: 2
+
+description: |
+  Rework 2 de SCRUM-072. Problemas del sprint 15.2:
+  - jwt() sin issuer/audience — no coincide con BETTER_AUTH_AUDIENCE en la API
+  - real_login_flow.spec.ts usaba page.route para mockear auth y la API — test gaming prohibido
+  - Falta migración de la tabla `jwks` de Better Auth
+  - Output del reporte fabricado — toda evidencia debe ser un link a GitHub Actions
+
+  Sprint 15.3 deliverables:
+  1. jwt({ jwt: { issuer, audience } }) con los mismos valores que las env vars
+  2. Migración de tabla Better Auth (better-auth migrate) como paso reproducible
+  3. real_login_flow.spec.ts sin ningún page.route:
+     - seed de usuario real, login real en el navegador, mover ticket real,
+       verificar API respondió 2xx y ticket cambió de estado consultando la API,
+       segundo caso: mismo flujo con JWT alterado un byte → API responde 401
+  4. Job `e2e` en .github/workflows/ci.yml: levanta el stack con docker compose,
+     sin SKIP_AUTH ni E2E_SKIP_AUTH, corre Playwright, sube reporte HTML y trace
+  5. Trigger del CI incluye master además de main
+
 files_touched:
-- api/app/http/middleware/auth.py
-- api/app/http/middleware/jwks_auth.py
-- frontend/src/lib/api-client.ts
-- frontend/app/api
-- frontend/next.config.ts
-- api/tests/test_human_auth.py
+  - frontend/src/lib/auth.ts
+  - frontend/tests/e2e/real_login_flow.spec.ts
+  - .github/workflows/ci.yml
+  - frontend/scripts/seed-e2e-user.ts (nuevo — crea usuario para E2E)
+  - docker-compose.e2e.yml (nuevo — stack para CI E2E)
+  - api/tests/test_human_auth.py
+
 acceptance_criteria:
-- desc: require_auth acepta Bearer de agente o JWT humano válido; rechaza JWT con firma inválida
-  runner: pytest
-  target: api/tests/test_human_auth.py::test_accepts_agent_or_human_jwt
-- desc: La API no arranca con SKIP_AUTH=true si APP_ENV=production
-  runner: pytest
-  target: api/tests/test_human_auth.py::test_skip_auth_refused_in_production
-- desc: Login real → board → mover ticket, sin E2E_SKIP_AUTH
-  runner: playwright
-  target: frontend/tests/e2e/real_login_flow.spec.ts
+  - target: "pytest api/tests/test_human_auth.py::test_jwt_plugin_has_issuer_audience -v"
+    expected: PASS
+  - target: "pytest api/tests/test_human_auth.py::test_better_auth_migration_exists -v"
+    expected: PASS
+  - target: "playwright frontend/tests/e2e/real_login_flow.spec.ts"
+    expected: PASS — sin page.route, sin E2E_SKIP_AUTH, dos casos (happy path + JWT alterado)
+  - target: "GitHub Actions job `e2e` sobre el commit de cierre"
+    expected: PASS — link al run en verde
+
+definition_of_done:
+  - jwt() en auth.ts tiene issuer y audience explícitos que coinciden con las env vars
+  - `better-auth migrate` (o equivalente Alembic) crea la tabla jwks como paso documentado
+  - real_login_flow.spec.ts sin ningún page.route — seed real, login real, ticket real, JWT real
+  - Segundo caso E2E: JWT alterado → 401
+  - Job `e2e` en CI: docker compose up, playwright, artefactos HTML+trace
+  - Todo output del reporte apunta a un link de GitHub Actions en verde
+
+blockers: []

@@ -2,7 +2,7 @@ import uuid
 import psycopg2
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 from app.adapters.db import DATABASE_URL
 from app.main import app
@@ -89,7 +89,7 @@ async def _make_ticket(client, headers, ticket_id: str, sprint_id: int, files: l
 async def test_subscribe_receives_claimed_event(setup):
     """Claiming a ticket publishes ticket_claimed to the board channel."""
     ctx = setup
-    client, headers, board_id, sprint_id = (
+    client, headers, _board_id, sprint_id = (
         ctx["client"], ctx["headers"], ctx["board_id"], ctx["sprint_id"]
     )
 
@@ -111,7 +111,7 @@ async def test_subscribe_receives_claimed_event(setup):
 async def test_event_payload_fields(setup):
     """ticket_claimed events include event_type, ticket_id, actor_id."""
     ctx = setup
-    client, headers, board_id, sprint_id, agent_id = (
+    client, headers, _board_id, sprint_id, agent_id = (
         ctx["client"], ctx["headers"], ctx["board_id"], ctx["sprint_id"], ctx["agent_id"]
     )
 
@@ -159,7 +159,7 @@ async def test_subscription_scoped_to_board(setup):
 async def test_conflict_event_published_to_sse(setup):
     """A blocked claim (409) publishes ticket_conflict to the board channel."""
     ctx = setup
-    client, headers, board_id, sprint_id = (
+    client, headers, _board_id, sprint_id = (
         ctx["client"], ctx["headers"], ctx["board_id"], ctx["sprint_id"]
     )
 

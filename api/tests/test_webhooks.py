@@ -63,7 +63,7 @@ async def setup(client):
         json={"board_id": board_id, "goal": "webhook test sprint", "status": "active"},
         headers=headers,
     )
-    sprint_id = resp.json()["id"] if resp.status_code == 201 else None
+    _sprint_id = resp.json()["id"] if resp.status_code == 201 else None
 
     # Create a ticket in todo state
     ticket_id = f"wh-tst-{uuid.uuid4().hex[:8]}"

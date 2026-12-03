@@ -54,6 +54,12 @@ jobs:
         working-directory: api
         run: pip install -e ".[dev]"
 
+      - name: Run migrations
+        working-directory: api
+        env:
+          DB_URL: postgresql+asyncpg://scrumboard:scrumboard_pass@localhost:5432/scrumboard_test
+        run: alembic upgrade head
+
       - name: Run pytest
         working-directory: api
         env:

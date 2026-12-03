@@ -1,5 +1,4 @@
 """SCRUM-068: docker-compose profiles dev/prod separation"""
-import os
 import pathlib
 
 REPO_ROOT = pathlib.Path(__file__).parent.parent.parent

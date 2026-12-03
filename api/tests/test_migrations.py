@@ -3,7 +3,6 @@ import subprocess
 from pathlib import Path
 
 import psycopg2
-import pytest
 
 _DB_URL_RAW = os.environ.get("DATABASE_URL") or os.environ.get(
     "DB_URL",

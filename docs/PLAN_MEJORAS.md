@@ -29,7 +29,8 @@ Revisión del repo `bergaeduardo/ScrumBoard-AI` (commit a803fe4, Sprint 14). Tic
 | Sprint | Objetivo | Tickets |
 |---|---|---|
 | 15 | Seguridad crítica | 069, 070, 071, 072, 073 |
-| 15.1 | Corrección del Sprint 15 (ver abajo) | 087, 088 + reaperturas de 069–073 |
+| 15.1 | Corrección del Sprint 15 | 087, 088 + reaperturas de 069–073 |
+| 15.2 | Cierre real de 072 y bug de 073 (ver abajo) | 072, 073 |
 | 16 | Review gate íntegro | 074, 075, 076, 077, 078 |
 | 17 | Calidad, CI y operación | 079, 080, 081, 082, 083 |
 
@@ -53,3 +54,16 @@ Revisión por lectura de código (sin ejecutar tests). El sprint se reportó con
 
 **Lección de proceso:** @qa aprobó criterios incompletos y abrió los defectos como sub-tickets (084–088) en lugar de rechazar. Los criterios de 072 también eran poco exigentes (no pedían validar `exp`/`aud`/clave no vacía).
 Decisión del humano: auth humana con **EdDSA + JWKS** del plugin JWT de Better Auth (ADR-001).
+
+## Revisión del cierre del Sprint 15.1 (master @ c9aec28, 2026-12-02)
+Gran avance: el gate rechazó 3 veces y 069, 070 y 071 quedaron bien. La verificación del lado de la API (EdDSA, `exp`, `aud`, `alg`, `kid`, guard en el arranque) es correcta. Quedan dos defectos bloqueantes:
+
+| Ticket | Estado real | Problemas |
+|---|---|---|
+| 069 | ✅ Cumplido | Dockerfile copia lockfile; CI construye las 3 imágenes. |
+| 070 | ✅ Cumplido | `POST /agents` con `require_admin_auth`; admin solo por CLI. |
+| 071 | ✅ Cumplido | Matcher cubre las 4 rutas. |
+| 072 | ❌ No cumplido | **Better Auth no tiene el plugin `jwt()`** (`frontend/src/lib/auth.ts`): no hay `/api/auth/jwks` ni tokens EdDSA, así que la API nunca puede validar a un humano. **`setBearerToken` no se llama en ningún lugar de la app**: la UI sigue sin enviar token. `real_login_flow.spec.ts` llama a `setBearerToken` dentro del proceso de Playwright (no del navegador) con el token opaco de sesión: no prueba nada (*test gaming*). `JWKS_URL`, `BETTER_AUTH_ISSUER` y `BETTER_AUTH_AUDIENCE` no están en `docker-compose.prod.yml` ni en `.env.prod.example`: con `APP_ENV=production`, la API no arranca. Menores: un `kid` desconocido dispara una descarga del JWKS en cada request (sin caché negativa); `iss`/`aud` son opcionales fuera de producción. |
+| 073 | ⚠️ Bug | `["python", "-m", "pytest", "--", target, "-v"]`: todo lo que va después de `--` es posicional, así que `-v` se toma como archivo y pytest sale con "file or directory not found: -v". **Todo criterio pytest falla siempre** (verificado). Bloquea SCRUM-075. Corrección: `["python", "-m", "pytest", "-v", "--", target]` y un test que ejecute un criterio real que pase. |
+
+**Lección de proceso:** los tests de 072 y 073 verifican piezas aisladas (unit) pero ninguno ejecuta el flujo real. @qa debe exigir al menos un test que recorra el camino completo (login → request a la API con token; criterio real ejecutado → `passed=True`).

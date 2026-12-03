@@ -18,9 +18,9 @@ def _db_cleanup(agent_name_prefix: str) -> None:
     conn = psycopg2.connect(_SYNC_DSN)
     try:
         with conn.cursor() as cur:
-            cur.execute(f"DELETE FROM agent_actions WHERE ticket_id LIKE 'ap-tst-%'")
-            cur.execute(f"DELETE FROM events WHERE ticket_id LIKE 'ap-tst-%'")
-            cur.execute(f"DELETE FROM tickets WHERE id LIKE 'ap-tst-%'")
+            cur.execute("DELETE FROM agent_actions WHERE ticket_id LIKE 'ap-tst-%'")
+            cur.execute("DELETE FROM events WHERE ticket_id LIKE 'ap-tst-%'")
+            cur.execute("DELETE FROM tickets WHERE id LIKE 'ap-tst-%'")
             cur.execute(f"DELETE FROM agents WHERE name LIKE '{agent_name_prefix}%'")
             cur.execute(f"DELETE FROM users WHERE email LIKE 'agent.{agent_name_prefix}%'")
         conn.commit()
