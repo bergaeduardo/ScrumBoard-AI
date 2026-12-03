@@ -25,12 +25,15 @@ test("board_renders_without_sse_errors", async ({ page }) => {
   expect(jsErrors).toHaveLength(0)
 })
 
+// Structural type alias evita el narrowing issue de TypeScript 5.6 con closures async
+type SSEController = { enqueue(chunk: Uint8Array): void }
+
 test("sse_claimed_event_moves_card_to_in_progress", async ({ page }) => {
-  let sseController: ReadableStreamDefaultController<Uint8Array> | null = null
+  let sseController: SSEController | null = null
 
   await page.route("**/api/boards/*/subscribe", route => {
     const stream = new ReadableStream<Uint8Array>({
-      start(controller) { sseController = controller }
+      start(controller) { sseController = controller as SSEController }
     })
     route.fulfill({
       status: 200,
@@ -43,10 +46,9 @@ test("sse_claimed_event_moves_card_to_in_progress", async ({ page }) => {
   await page.waitForSelector("[data-testid='ticket-T-001']", { timeout: 8000 }).catch(() => {})
 
   // Emit a ticket_claimed event via SSE
-  if (sseController) {
-    const event = JSON.stringify({ event_type: "ticket_claimed", ticket_id: "T-001", actor_id: "agent-1" })
-    sseController.enqueue(new TextEncoder().encode(`data: ${event}\n\n`))
-  }
+  // Optional chaining avoids TS5.6 control-flow narrowing issue (closure vars narrowed to null)
+  const event = JSON.stringify({ event_type: "ticket_claimed", ticket_id: "T-001", actor_id: "agent-1" })
+  ;(sseController as SSEController | null)?.enqueue(new TextEncoder().encode(`data: ${event}\n\n`))
 
   await page.waitForTimeout(500)
   // Card should move to in_progress column

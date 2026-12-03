@@ -34,6 +34,9 @@ services:
       REDIS_URL: redis://redis:6379/0
       SECRET_KEY: ${SECRET_KEY:-dev_secret}
       SKIP_AUTH: "${SKIP_AUTH:-false}"
+      JWKS_URL: ${JWKS_URL:-http://frontend:3000/api/auth/jwks}
+      BETTER_AUTH_ISSUER: ${BETTER_AUTH_ISSUER:-http://localhost:3000}
+      BETTER_AUTH_AUDIENCE: ${BETTER_AUTH_AUDIENCE:-scrum-board-api}
     ports:
       - "8000:8000"
     depends_on:
@@ -57,6 +60,10 @@ services:
       NODE_ENV: production
       HOSTNAME: "0.0.0.0"
       API_URL: http://api:8000
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-dev_better_auth_secret}
+      BETTER_AUTH_ISSUER: ${BETTER_AUTH_ISSUER:-http://localhost:3000}
+      BETTER_AUTH_AUDIENCE: ${BETTER_AUTH_AUDIENCE:-scrum-board-api}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-scrumboard}:${POSTGRES_PASSWORD:-scrumboard_pass}@postgres:5432/${POSTGRES_DB:-scrumboard}
     healthcheck:
       test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:3000',(r)=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
       interval: 10s

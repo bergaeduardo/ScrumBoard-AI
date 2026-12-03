@@ -180,27 +180,35 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Start stack
-        run: |
-          docker compose -f docker-compose.yml up -d --wait
+        run: >-
+          docker compose up -d --wait
         env:
-          APP_ENV: test
-          DB_URL: postgresql+asyncpg://scrumboard:scrumboard_pass@localhost:5432/scrumboard_test
-          REDIS_URL: redis://localhost:6379/0
+          POSTGRES_USER: scrumboard
+          POSTGRES_PASSWORD: scrumboard_pass
+          POSTGRES_DB: scrumboard
           SECRET_KEY: ci-e2e-secret
-          BETTER_AUTH_SECRET: ci-e2e-ba-secret
-          JWKS_URL: http://localhost:3000/api/auth/jwks
+          SKIP_AUTH: "false"
+          BETTER_AUTH_SECRET: ci-e2e-ba-secret-32chars-minimum!
+          JWKS_URL: http://frontend:3000/api/auth/jwks
           BETTER_AUTH_ISSUER: http://localhost:3000
           BETTER_AUTH_AUDIENCE: scrum-board-api
 
-      - name: Run database migrations
-        working-directory: frontend
-        run: npx drizzle-kit migrate --config=drizzle.config.ts
+      - name: Run Better Auth migrations
+        run: >-
+          docker compose exec frontend
+          npx @better-auth/cli migrate
+          --database-url
+          postgresql://scrumboard:scrumboard_pass@postgres:5432/scrumboard
         env:
-          DB_URL: postgresql://scrumboard:scrumboard_pass@localhost:5432/scrumboard_test
+          POSTGRES_USER: scrumboard
+          POSTGRES_PASSWORD: scrumboard_pass
+          POSTGRES_DB: scrumboard
 
-      - name: Run Playwright E2E
+      - name: Run Playwright E2E tests
         working-directory: frontend
-        run: npx playwright test tests/e2e/real_login_flow.spec.ts --reporter=html
+        run: >-
+          npx playwright test tests/e2e/real_login_flow.spec.ts
+          --reporter=html
         env:
           PLAYWRIGHT_BASE_URL: http://localhost:3000
           API_BASE_URL: http://localhost:8000
@@ -215,10 +223,30 @@ jobs:
           path: frontend/playwright-report/
           retention-days: 30
 
-      - name: Upload Playwright trace
+      - name: Upload trace on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-trace
           path: frontend/test-results/
           retention-days: 7
+
+  mcp-server-smoke:
+    name: mcp-server-smoke
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install mcp-server dependencies
+        working-directory: mcp-server
+        run: pip install fastmcp httpx prometheus-client pytest pytest-asyncio respx
+
+      - name: Run mcp-server tests
+        working-directory: mcp-server
+        run: python -m pytest tests/ -q
