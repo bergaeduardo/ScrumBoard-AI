@@ -46,6 +46,21 @@ The production stack enables `SKIP_AUTH=false`. Agents must authenticate with AP
 
 The API will refuse to start in production if any of these are missing.
 
+### Better Auth database migration
+
+Better Auth requires its own `jwks` table for EdDSA key storage. Run this once after the initial deploy (or after any `docker compose up` that creates the database):
+
+```bash
+DATABASE_URL=postgresql://user:pass@host:5432/dbname \
+  bash frontend/scripts/migrate-better-auth.sh
+```
+
+Alternatively, apply the SQL directly:
+
+```bash
+psql "$DATABASE_URL" -f frontend/drizzle/0001_better_auth_jwks.sql
+```
+
 ## Connecting an AI Agent via API Token
 
 1. **Create an agent account** via the Admin panel (`/admin`) or directly:
