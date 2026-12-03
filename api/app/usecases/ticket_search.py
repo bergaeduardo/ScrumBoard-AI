@@ -29,7 +29,7 @@ async def _sql_search(db: AsyncSession, query: str, top_n: int) -> list[dict]:
         stmt = stmt.where(cond)
     result = await db.execute(stmt.limit(top_n))
     return [
-        {"id": t.id, "title": t.title, "score": 1.0}
+        {"ticket_id": t.id, "title": t.title, "status": t.status, "similarity_score": 1.0}
         for t in result.scalars().all()
     ]
 
@@ -50,11 +50,12 @@ async def search_tickets(db: AsyncSession, query: str, top_n: int = 5) -> list[d
     for t in tickets:
         score = _cosine(query_vec, list(t.embedding))
         scored.append({
-            "id": t.id,
+            "ticket_id": t.id,
             "title": t.title,
-            "score": round(score, 6),
+            "status": t.status,
+            "similarity_score": round(score, 6),
         })
-    scored.sort(key=lambda x: x["score"], reverse=True)
+    scored.sort(key=lambda x: x["similarity_score"], reverse=True)
     return scored[:top_n]
 
 

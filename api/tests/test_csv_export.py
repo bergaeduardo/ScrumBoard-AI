@@ -4,6 +4,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 from httpx import ASGITransport, AsyncClient
 
+import pytest
+
 from app.main import app
 from app.adapters.db import get_db
 from app.http.middleware.auth import require_auth
@@ -14,9 +16,14 @@ class _FakeAgent:
     name = "test"
     token_hash = ""
     capabilities = []
+    is_admin = False
 
 
-app.dependency_overrides[require_auth] = lambda: _FakeAgent()
+@pytest.fixture(autouse=True)
+def _override_require_auth():
+    app.dependency_overrides[require_auth] = lambda: _FakeAgent()
+    yield
+    app.dependency_overrides.pop(require_auth, None)
 
 
 def _make_ticket(

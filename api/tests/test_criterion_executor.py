@@ -16,11 +16,19 @@ def test_pytest_runner_pass():
 
 
 def test_http_probe_runner():
-    ok = execute("http_probe", "http://localhost:8000/health")
-    assert ok.passed is True
+    from unittest.mock import MagicMock, patch
 
-    not_found = execute("http_probe", "http://localhost:8000/nonexistent-404")
-    assert not_found.passed is False
+    def _fake_get(url, timeout):
+        resp = MagicMock()
+        resp.status_code = 200 if url.endswith("/health") else 404
+        return resp
+
+    with patch("app.adapters.criterion_executor.httpx.get", side_effect=_fake_get):
+        ok = execute("http_probe", "http://localhost:8000/health")
+        assert ok.passed is True
+
+        not_found = execute("http_probe", "http://localhost:8000/nonexistent-404")
+        assert not_found.passed is False
 
 
 def test_forbidden_runner_raises():
