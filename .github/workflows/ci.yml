@@ -60,17 +60,13 @@ jobs:
           DB_URL: postgresql+asyncpg://scrumboard:scrumboard_pass@localhost:5432/scrumboard_test
         run: alembic upgrade head
 
-      - name: Show installed versions
-        working-directory: api
-        run: pip list | grep -E 'pytest|asyncio|anyio'
-
       - name: Run pytest
         working-directory: api
         env:
           DB_URL: postgresql+asyncpg://scrumboard:scrumboard_pass@localhost:5432/scrumboard_test
           REDIS_URL: redis://localhost:6379/0
           SECRET_KEY: ci_secret
-        run: python -m pytest --tb=long -p no:anyio
+        run: python -m pytest --tb=short -q -p no:anyio
 
   test-frontend:
     name: test-frontend
