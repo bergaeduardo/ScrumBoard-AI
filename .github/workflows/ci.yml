@@ -204,7 +204,7 @@ jobs:
           docker compose exec -T postgres psql \
             -U scrumboard \
             -d scrumboard \
-            < scripts/init-better-auth.sql
+            < scripts/migrate-better-auth.sql
         env:
           POSTGRES_USER: scrumboard
           POSTGRES_PASSWORD: scrumboard_pass
