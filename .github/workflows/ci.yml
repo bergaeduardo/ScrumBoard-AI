@@ -200,11 +200,11 @@ jobs:
           BETTER_AUTH_AUDIENCE: scrum-board-api
 
       - name: Run Better Auth migrations
-        run: >-
-          docker compose exec frontend
-          npx @better-auth/cli migrate
-          --database-url
-          postgresql://scrumboard:scrumboard_pass@postgres:5432/scrumboard
+        run: |
+          docker compose exec -T postgres psql \
+            -U scrumboard \
+            -d scrumboard \
+            < scripts/init-better-auth.sql
         env:
           POSTGRES_USER: scrumboard
           POSTGRES_PASSWORD: scrumboard_pass
