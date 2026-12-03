@@ -1,6 +1,6 @@
 import { test, expect } from "./fixtures"
 
-test.describe("real_login_flow — EdDSA JWT auth E2E (no page.route, no E2E_SKIP_AUTH)", () => {
+test.describe("real_login_flow — EdDSA JWT auth E2E sin mocks, sin E2E_SKIP_AUTH", () => {
   test("happy path: login → move ticket → API recibe JWT EdDSA", async ({ page, e2eUser }) => {
     // Step 1: Login real
     await page.goto("/login")

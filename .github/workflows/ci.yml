@@ -1,6 +1,6 @@
 name: CI
 
-on:
+"on":
   push:
     branches:
       - main
@@ -191,6 +191,12 @@ jobs:
           JWKS_URL: http://localhost:3000/api/auth/jwks
           BETTER_AUTH_ISSUER: http://localhost:3000
           BETTER_AUTH_AUDIENCE: scrum-board-api
+
+      - name: Run database migrations
+        working-directory: frontend
+        run: npx drizzle-kit migrate --config=drizzle.config.ts
+        env:
+          DB_URL: postgresql://scrumboard:scrumboard_pass@localhost:5432/scrumboard_test
 
       - name: Run Playwright E2E
         working-directory: frontend

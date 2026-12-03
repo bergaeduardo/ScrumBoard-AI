@@ -14,8 +14,8 @@ export const auth = betterAuth({
   plugins: [
     jwt({
       jwt: {
-        issuer: process.env.BETTER_AUTH_ISSUER ?? "https://localhost",
-        audience: process.env.BETTER_AUTH_AUDIENCE ?? "scrum-board-api",
+        issuer: process.env.BETTER_AUTH_ISSUER!,
+        audience: process.env.BETTER_AUTH_AUDIENCE!,
       },
     }),
   ],
