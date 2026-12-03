@@ -8,11 +8,18 @@ const dbUrl =
   process.env.DATABASE_URL ??
   (process.env.DB_URL ?? "").replace("postgresql+asyncpg://", "postgresql://")
 
+// Better Auth needs an explicit baseURL so post-login redirects resolve
+// to the public-facing host, not the internal Docker network hostname.
+// BETTER_AUTH_URL takes precedence; fall back to BETTER_AUTH_ISSUER (always set).
+const baseURL =
+  process.env.BETTER_AUTH_URL ?? process.env.BETTER_AUTH_ISSUER ?? "http://localhost:3000"
+
 const trustedOrigins = process.env.BETTER_AUTH_TRUSTED_ORIGINS
   ? process.env.BETTER_AUTH_TRUSTED_ORIGINS.split(",").map((o) => o.trim())
   : []
 
 export const auth = betterAuth({
+  baseURL,
   database: new Pool({ connectionString: dbUrl }),
   emailAndPassword: { enabled: true },
   secret: process.env.BETTER_AUTH_SECRET,
