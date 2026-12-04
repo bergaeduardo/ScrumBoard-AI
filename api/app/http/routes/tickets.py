@@ -153,6 +153,10 @@ async def complete_ticket(
     return _ticket_dict(ticket)
 
 
+_TRANSITION_RESERVED_TARGETS = {"done"}
+_TRANSITION_RESERVED_FROM_IN_REVIEW = {"in_progress"}
+
+
 @router.post("/tickets/{ticket_id}/transition")
 async def transition_ticket(
     ticket_id: str,
@@ -160,6 +164,19 @@ async def transition_ticket(
     db: AsyncSession = Depends(get_db),
     agent=Depends(require_auth),
 ):
+    if body.status in _TRANSITION_RESERVED_TARGETS:
+        raise HTTPException(
+            status_code=422,
+            detail="Transition to 'done' is not allowed via /transition. Use /complete.",
+        )
+    current = await svc.get_ticket(db, ticket_id)
+    if current is None:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+    if current.status == "in_review" and body.status in _TRANSITION_RESERVED_FROM_IN_REVIEW:
+        raise HTTPException(
+            status_code=422,
+            detail="Transition in_review→in_progress is not allowed via /transition. Use /reject.",
+        )
     # Human JWT users have string sub as id; events table needs int | None.
     actor_id: int | None = agent.id if isinstance(agent.id, int) else None
     try:
