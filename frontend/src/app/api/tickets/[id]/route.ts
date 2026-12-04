@@ -8,7 +8,10 @@ export async function GET(
 ) {
   const { id } = await context.params
   const res = await fetch(`${API}/tickets/${id}`, {
-    headers: { Cookie: req.headers.get("cookie") ?? "" },
+    headers: {
+      Authorization: req.headers.get("authorization") ?? "",
+      Cookie: req.headers.get("cookie") ?? "",
+    },
   })
   const data = await res.json()
   return Response.json(data, { status: res.status })

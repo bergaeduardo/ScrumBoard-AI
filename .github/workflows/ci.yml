@@ -212,6 +212,17 @@ jobs:
           POSTGRES_PASSWORD: scrumboard_pass
           POSTGRES_DB: scrumboard
 
+      - name: Seed E2E test data
+        run: |
+          docker compose exec -T postgres psql \
+            -U scrumboard \
+            -d scrumboard \
+            < scripts/seed-e2e.sql
+        env:
+          POSTGRES_USER: scrumboard
+          POSTGRES_PASSWORD: scrumboard_pass
+          POSTGRES_DB: scrumboard
+
       - name: Run Playwright E2E tests
         working-directory: frontend
         run: >-

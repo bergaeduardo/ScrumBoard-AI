@@ -17,7 +17,7 @@ async def _get_ticket_or_404(db: AsyncSession, ticket_id: str) -> Ticket:
     return ticket
 
 
-async def _write_event(db: AsyncSession, event_type: str, actor_id: int, ticket_id: str, payload: dict) -> None:
+async def _write_event(db: AsyncSession, event_type: str, actor_id: int | None, ticket_id: str, payload: dict) -> None:
     event = Event(
         idempotency_key=str(uuid.uuid4()),
         type=event_type,
@@ -73,7 +73,7 @@ async def list_tickets(db: AsyncSession, sprint_id: int | None = None) -> list[T
     return list(result.scalars().all())
 
 
-async def transition_ticket(db: AsyncSession, ticket_id: str, new_status_str: str, actor_id: int) -> Ticket:
+async def transition_ticket(db: AsyncSession, ticket_id: str, new_status_str: str, actor_id: int | None) -> Ticket:
     ticket = await _get_ticket_or_404(db, ticket_id)
     try:
         new_status = TicketStatus(new_status_str)

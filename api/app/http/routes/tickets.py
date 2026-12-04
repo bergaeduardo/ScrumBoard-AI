@@ -160,8 +160,10 @@ async def transition_ticket(
     db: AsyncSession = Depends(get_db),
     agent=Depends(require_auth),
 ):
+    # Human JWT users have string sub as id; events table needs int | None.
+    actor_id: int | None = agent.id if isinstance(agent.id, int) else None
     try:
-        ticket = await svc.transition_ticket(db, ticket_id, body.status, agent.id)
+        ticket = await svc.transition_ticket(db, ticket_id, body.status, actor_id)
     except (DomainError, ValueError) as e:
         raise HTTPException(status_code=422, detail=str(e))
     return _ticket_dict(ticket)

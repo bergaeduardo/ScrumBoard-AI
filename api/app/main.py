@@ -3,6 +3,7 @@ import re
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.adapters.logging import RequestLoggingMiddleware
 from app.http.middleware.rate_limit import RateLimitMiddleware
@@ -32,6 +33,14 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="ScrumBoard-AI API", version="0.1.0", lifespan=lifespan)
 
+_cors_origins = os.environ.get("CORS_ALLOW_ORIGINS", "http://localhost:3000").split(",")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_cors_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 app.add_middleware(RequestLoggingMiddleware)
 app.add_middleware(RateLimitMiddleware)
 
