@@ -194,6 +194,25 @@ browser / AI agent
 
 State lives exclusively in PostgreSQL. YAML files in `/backlog` are the declarative import/export interface — they never store runtime `status`.
 
+## Problemas conocidos
+
+### SCRUM-089 — Login humano en navegador vuelve a /login tras sign-in
+
+**Estado:** `blocked`
+
+El flujo de sign-in de Better Auth devuelve HTTP 200 y crea la cookie `better-auth.session_token`, pero el middleware de Next.js termina redirigiendo a `/login`. La sospecha es que `auth.api.getSession()` (o el `fetch` loopback equivalente) devuelve `null` dentro del contenedor Docker, posiblemente por un problema de resolución de red interna o de secret mismatch entre el runtime y el build.
+
+**Evidencia:**
+- Sign-in retorna 200, cookie presente en el header `Set-Cookie`
+- Middleware redirige a `/login` inmediatamente después
+- Último run fallido: https://github.com/bergaeduardo/ScrumBoard-AI/actions/runs/47371983628
+
+**Impacto:** El job `e2e` de CI está en `continue-on-error: true` hasta que este ticket se desbloquee. Los demás jobs (`test-api`, `test-frontend`, `lint`, `mcp-server-tests`, `mcp-server-smoke`, `yaml-validate`, `docker-build`) son obligatorios y deben estar en verde para cerrar un sprint.
+
+**No trabajar hasta ser desbloqueado por el humano.**
+
+---
+
 ## License
 
 MIT

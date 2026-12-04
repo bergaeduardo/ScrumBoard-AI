@@ -38,7 +38,9 @@ export async function login(page: Page, user: E2EUser): Promise<void> {
   await page.locator('input[name="password"]').fill(user.password)
 
   const signInResponse = page.waitForResponse(
-    (r) => r.url().includes("/api/auth/sign-in/email"),
+    (r) =>
+      r.url().includes("/api/auth/sign-in/email") &&
+      r.request().method() === "POST",
     { timeout: 15_000 },
   )
   await page.locator('button[type="submit"]').click()
