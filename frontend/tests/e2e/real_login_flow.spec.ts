@@ -37,11 +37,16 @@ test.describe("real_login_flow — EdDSA JWT auth E2E sin mocks, sin E2E_SKIP_AU
     expect(response?.status()).toBeGreaterThanOrEqual(200)
     expect(response?.status()).toBeLessThan(300)
 
-    // Verificar estado del ticket consultando la API directamente
+    // Verificar estado del ticket consultando la API directamente.
+    // [data-auth-token] DOM element was never added to the board page;
+    // the correct way to retrieve the EdDSA JWT in the browser is via
+    // the Better Auth /api/auth/token endpoint (same as api-client.ts).
     const apiUrl = process.env.API_BASE_URL ?? "http://localhost:8000"
     const statusResp = await page.evaluate(async (url) => {
+      const tokenRes = await fetch("/api/auth/token", { credentials: "include" })
+      const { token } = tokenRes.ok ? await tokenRes.json() : { token: "" }
       const r = await fetch(`${url}/api/tickets?status=in_progress`, {
-        headers: { Authorization: document.querySelector("[data-auth-token]")?.getAttribute("data-auth-token") ?? "" }
+        headers: { Authorization: token ? `Bearer ${token}` : "" },
       })
       return r.status
     }, apiUrl)

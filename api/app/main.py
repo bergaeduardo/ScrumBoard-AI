@@ -33,6 +33,11 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="ScrumBoard-AI API", version="0.1.0", lifespan=lifespan)
 
+app.add_middleware(RequestLoggingMiddleware)
+app.add_middleware(RateLimitMiddleware)
+# CORSMiddleware is added last so Starlette places it outermost (runs first),
+# which is required for preflight OPTIONS to return CORS headers before any
+# rate-limiting or auth layer can short-circuit the response.
 _cors_origins = os.environ.get("CORS_ALLOW_ORIGINS", "http://localhost:3000").split(",")
 app.add_middleware(
     CORSMiddleware,
@@ -41,8 +46,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-app.add_middleware(RequestLoggingMiddleware)
-app.add_middleware(RateLimitMiddleware)
 
 _TRANSITION_RE = re.compile(r"^/tickets/[^/]+/transition$")
 
