@@ -1,93 +1,95 @@
-import { test, expect } from "./fixtures"
+import { test, expect, login } from "./fixtures"
+
+// The Python API mounts its routes WITHOUT an /api prefix (/tickets, /agents...).
+// The /api/* prefix only exists on the Next.js side (BFF routes and rewrites).
+const API_URL = process.env.API_BASE_URL ?? "http://localhost:8000"
+const SEED_TICKET = "E2E-001" // scripts/seed-e2e.sql
 
 test.describe("real_login_flow — EdDSA JWT auth E2E sin mocks, sin E2E_SKIP_AUTH", () => {
   test("happy path: login → move ticket → API recibe JWT EdDSA", async ({ page, e2eUser }) => {
-    // Step 1: Login real
-    await page.goto("/login")
-    await page.locator('input[type="email"], input[name="email"]').fill(e2eUser.email)
-    await page.locator('input[type="password"], input[name="password"]').fill(e2eUser.password)
-    await page.locator('button[type="submit"]').click()
-    await page.waitForURL("**/board", { timeout: 15_000 })
+    await login(page, e2eUser)
 
-    // Step 2: Verificar que hay tickets en el board
-    // Allow up to 25 s: cold CI runner needs time for JWKS key generation on
-    // the first /api/auth/token call plus the board data round-trip.
-    const ticket = page.locator('[data-testid^="ticket-"]').first()
-    await expect(ticket).toBeVisible({ timeout: 25_000 })
+    // The board loads tickets through api-client → /api/auth/token → API.
+    const ticket = page.locator(`[data-testid="ticket-${SEED_TICKET}"]`)
+    const boardError = page.locator('main p[role="alert"]')
+    await expect(ticket.or(boardError)).toBeVisible({ timeout: 15_000 })
+    if (await boardError.isVisible()) {
+      throw new Error(`board failed to load tickets: ${await boardError.textContent()}`)
+    }
 
-    // Step 3: Interceptar la llamada a la API al mover el ticket
-    const apiRequest = page.waitForRequest(
-      (req) => req.url().includes("/transition") && req.method() === "POST",
+    const transitionReq = page.waitForRequest(
+      (req) => req.url().includes(`/tickets/${SEED_TICKET}/transition`) && req.method() === "POST",
       { timeout: 15_000 },
     )
 
-    // Mover el ticket (drag & drop real)
+    // dnd-kit's PointerSensor needs >8 px of movement to activate and several
+    // pointermove events to detect the drop target: Playwright's dragTo() emits
+    // a single move, so the drag is done step by step.
     const target = page.locator('[data-testid="column-in_progress"]')
-    await ticket.dragTo(target)
+    const from = (await ticket.boundingBox())!
+    const to = (await target.boundingBox())!
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(from.x + from.width / 2 + 12, from.y + from.height / 2 + 12, { steps: 3 })
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 20 })
+    await page.mouse.up()
 
-    const req = await apiRequest
+    const req = await transitionReq
     const authHeader = req.headers()["authorization"] ?? ""
-    expect(authHeader).toMatch(/^Bearer .+/)
-
-    // Verificar alg: EdDSA en el header del JWT
-    const [headerB64] = authHeader.replace("Bearer ", "").split(".")
-    const jwtHeader = JSON.parse(Buffer.from(headerB64, "base64url").toString())
+    expect(authHeader).toMatch(/^Bearer .+\..+\..+$/)
+    const jwtHeader = JSON.parse(
+      Buffer.from(authHeader.replace("Bearer ", "").split(".")[0], "base64url").toString(),
+    )
     expect(jwtHeader.alg).toBe("EdDSA")
 
-    // Verificar que la API respondió 2xx
     const response = await req.response()
-    expect(response?.status()).toBeGreaterThanOrEqual(200)
+    expect(response?.status(), await response?.text()).toBeGreaterThanOrEqual(200)
     expect(response?.status()).toBeLessThan(300)
 
-    // Verificar estado del ticket consultando la API directamente.
-    // [data-auth-token] DOM element was never added to the board page;
-    // the correct way to retrieve the EdDSA JWT in the browser is via
-    // the Better Auth /api/auth/token endpoint (same as api-client.ts).
-    const apiUrl = process.env.API_BASE_URL ?? "http://localhost:8000"
-    const statusResp = await page.evaluate(async (url) => {
-      const tokenRes = await fetch("/api/auth/token", { credentials: "include" })
-      const { token } = tokenRes.ok ? await tokenRes.json() : { token: "" }
-      const r = await fetch(`${url}/api/tickets?status=in_progress`, {
-        headers: { Authorization: token ? `Bearer ${token}` : "" },
-      })
-      return r.status
-    }, apiUrl)
-    expect(statusResp).toBe(200)
+    // Confirm against the API itself (no BFF) that the state really changed.
+    const apiCheck = await page.evaluate(
+      async ({ url, id }) => {
+        const tokenRes = await fetch("/api/auth/token", { credentials: "include" })
+        if (!tokenRes.ok) return { status: -tokenRes.status, ticketStatus: null }
+        const { token } = await tokenRes.json()
+        const r = await fetch(`${url}/tickets/${id}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        const body = r.ok ? await r.json() : null
+        return { status: r.status, ticketStatus: body?.status ?? null }
+      },
+      { url: API_URL, id: SEED_TICKET },
+    )
+    expect(apiCheck.status).toBe(200)
+    expect(apiCheck.ticketStatus).toBe("in_progress")
   })
 
   test("JWT alterado en un byte → API responde 401", async ({ page, e2eUser }) => {
-    // Login real
-    await page.goto("/login")
-    await page.locator('input[type="email"], input[name="email"]').fill(e2eUser.email)
-    await page.locator('input[type="password"], input[name="password"]').fill(e2eUser.password)
-    await page.locator('button[type="submit"]').click()
-    await page.waitForURL("**/board", { timeout: 15_000 })
+    await login(page, e2eUser)
 
-    // Obtener el JWT real de la sesión y alterarlo en un byte
     const jwtToken = await page.evaluate(async () => {
-      // El JWT está disponible en la sesión de Better Auth.
-      // credentials:"include" is explicit so the httpOnly session cookie is
-      // always forwarded even if the browser's default policy is restricted.
       const r = await fetch("/api/auth/token", { credentials: "include" })
-      if (!r.ok) throw new Error(`/api/auth/token returned HTTP ${r.status}`)
+      if (!r.ok) throw new Error(`/api/auth/token returned HTTP ${r.status}: ${await r.text()}`)
       const data = await r.json()
       if (!data.token) throw new Error(`/api/auth/token token is null: ${JSON.stringify(data)}`)
       return data.token as string
     })
-    const parts = (jwtToken as string).split(".")
-    // Alterar el primer byte de la firma
-    const tamperedSig = "X" + parts[2].slice(1)
-    const tamperedJwt = `${parts[0]}.${parts[1]}.${tamperedSig}`
 
-    // Llamar a la API con el JWT alterado
-    const apiUrl = process.env.API_BASE_URL ?? "http://localhost:8000"
-    const resp = await page.evaluate(async ({ url, token }) => {
-      const r = await fetch(`${url}/api/agents`, {
-        headers: { Authorization: `Bearer ${token}` }
-      })
-      return r.status
-    }, { url: apiUrl, token: tamperedJwt })
+    const [h, p, sig] = jwtToken.split(".")
+    const tampered = `${h}.${p}.${sig[0] === "A" ? "B" : "A"}${sig.slice(1)}`
 
-    expect(resp).toBe(401)
+    const statuses = await page.evaluate(
+      async ({ url, good, bad }) => {
+        const call = async (t: string) =>
+          (await fetch(`${url}/agents`, { headers: { Authorization: `Bearer ${t}` } })).status
+        return { good: await call(good), bad: await call(bad) }
+      },
+      { url: API_URL, good: jwtToken, bad: tampered },
+    )
+
+    // Control: the untampered token must be accepted, otherwise a 401 on the
+    // tampered one proves nothing.
+    expect(statuses.good).not.toBe(401)
+    expect(statuses.bad).toBe(401)
   })
 })
