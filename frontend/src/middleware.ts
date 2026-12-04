@@ -1,4 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
+import { auth } from "@/src/lib/auth"
+
+export const runtime = "nodejs"
 
 export async function middleware(request: NextRequest) {
   if (process.env.E2E_SKIP_AUTH === "true") {
@@ -9,14 +12,11 @@ export async function middleware(request: NextRequest) {
   const protectedPrefixes = ["/board", "/admin", "/agents", "/sprints"]
 
   if (protectedPrefixes.some(prefix => pathname.startsWith(prefix))) {
-    const sessionRes = await fetch(
-      `${request.nextUrl.origin}/api/auth/get-session`,
-      { headers: { cookie: request.headers.get("cookie") ?? "" } },
-    ).catch(() => null)
-
-    const session = sessionRes?.ok
-      ? await sessionRes.json().catch(() => null)
-      : null
+    // Use Better Auth server-side API directly — avoids flaky loopback HTTP
+    // fetch inside the container (Edge Runtime doesn't reliably support it).
+    const session = await auth.api
+      .getSession({ headers: request.headers })
+      .catch(() => null)
 
     if (!session?.user) {
       return NextResponse.redirect(new URL("/login", request.url))

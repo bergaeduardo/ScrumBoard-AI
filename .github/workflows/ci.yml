@@ -223,6 +223,21 @@ jobs:
           POSTGRES_PASSWORD: scrumboard_pass
           POSTGRES_DB: scrumboard
 
+      - name: Verify auth endpoint is ready
+        run: |
+          HTTP_CODE=$(curl -s -o /tmp/auth-check.json -w "%{http_code}" \
+            -X POST http://localhost:3000/api/auth/sign-up/email \
+            -H "Content-Type: application/json" \
+            -H "Origin: http://localhost:3000" \
+            -d '{"email":"preflight@test.local","password":"PreFlight-123!","name":"Preflight"}')
+          echo "Auth preflight status: $HTTP_CODE"
+          cat /tmp/auth-check.json
+          if [ "$HTTP_CODE" != "200" ] && [ "$HTTP_CODE" != "201" ]; then
+            echo "ERROR: auth endpoint not ready (HTTP $HTTP_CODE)"
+            docker compose logs frontend | tail -40
+            exit 1
+          fi
+
       - name: Run Playwright E2E tests
         working-directory: frontend
         run: >-
