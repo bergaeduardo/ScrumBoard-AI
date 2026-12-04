@@ -238,6 +238,59 @@ jobs:
             exit 1
           fi
 
+      - name: Pre-warm JWKS and verify full auth flow
+        run: |
+          # Sign in with the preflight user to trigger JWKS key generation.
+          # This ensures EdDSA keys are created in the DB *before* Playwright
+          # runs, so the first browser call to /api/auth/token is fast.
+          SIGNIN_CODE=$(curl -s -c /tmp/e2e-session.txt -b /tmp/e2e-session.txt \
+            -o /tmp/signin.json -w "%{http_code}" \
+            -X POST http://localhost:3000/api/auth/sign-in/email \
+            -H "Content-Type: application/json" \
+            -H "Origin: http://localhost:3000" \
+            -d '{"email":"preflight@test.local","password":"PreFlight-123!"}')
+          echo "Sign-in status: $SIGNIN_CODE"
+          cat /tmp/signin.json
+          if [ "$SIGNIN_CODE" != "200" ] && [ "$SIGNIN_CODE" != "201" ]; then
+            echo "ERROR: sign-in failed (HTTP $SIGNIN_CODE)"
+            docker compose logs frontend | tail -40
+            exit 1
+          fi
+
+          # Fetch JWT (triggers JWKS key generation on first call)
+          JWT_CODE=$(curl -s -c /tmp/e2e-session.txt -b /tmp/e2e-session.txt \
+            -o /tmp/jwt.json -w "%{http_code}" \
+            http://localhost:3000/api/auth/token \
+            -H "Origin: http://localhost:3000")
+          echo "JWT fetch status: $JWT_CODE"
+          cat /tmp/jwt.json
+          if [ "$JWT_CODE" != "200" ]; then
+            echo "ERROR: JWT endpoint returned HTTP $JWT_CODE"
+            docker compose logs frontend | tail -60
+            exit 1
+          fi
+
+          TOKEN=$(python3 -c "import sys,json; d=json.load(open('/tmp/jwt.json')); print(d.get('token') or 'NULL')" 2>/dev/null || echo "PARSE_ERROR")
+          if [ "$TOKEN" = "NULL" ] || [ "$TOKEN" = "PARSE_ERROR" ] || [ -z "$TOKEN" ]; then
+            echo "ERROR: JWT token is null or unparseable (got: $TOKEN)"
+            docker compose logs frontend | tail -60
+            exit 1
+          fi
+          echo "JWT obtained (first 40 chars): ${TOKEN:0:40}..."
+
+          # Verify the JWT is accepted by the Python API
+          API_CODE=$(curl -s -o /tmp/tickets.json -w "%{http_code}" \
+            http://localhost:8000/tickets \
+            -H "Authorization: Bearer $TOKEN")
+          echo "Python API tickets status: $API_CODE"
+          cat /tmp/tickets.json
+          if [ "$API_CODE" != "200" ]; then
+            echo "ERROR: Python API rejected JWT (HTTP $API_CODE)"
+            docker compose logs api | tail -40
+            exit 1
+          fi
+          echo "Full auth flow verified: sign-in → JWT → API all green"
+
       - name: Run Playwright E2E tests
         working-directory: frontend
         run: >-

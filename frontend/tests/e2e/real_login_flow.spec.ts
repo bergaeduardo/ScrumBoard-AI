@@ -10,8 +10,10 @@ test.describe("real_login_flow — EdDSA JWT auth E2E sin mocks, sin E2E_SKIP_AU
     await page.waitForURL("**/board", { timeout: 15_000 })
 
     // Step 2: Verificar que hay tickets en el board
+    // Allow up to 25 s: cold CI runner needs time for JWKS key generation on
+    // the first /api/auth/token call plus the board data round-trip.
     const ticket = page.locator('[data-testid^="ticket-"]').first()
-    await expect(ticket).toBeVisible({ timeout: 10_000 })
+    await expect(ticket).toBeVisible({ timeout: 25_000 })
 
     // Step 3: Interceptar la llamada a la API al mover el ticket
     const apiRequest = page.waitForRequest(
@@ -62,11 +64,17 @@ test.describe("real_login_flow — EdDSA JWT auth E2E sin mocks, sin E2E_SKIP_AU
     await page.waitForURL("**/board", { timeout: 15_000 })
 
     // Obtener el JWT real de la sesión y alterarlo en un byte
-    const jwtToken = await page.evaluate(() => {
-      // El JWT está disponible en la sesión de Better Auth
-      return fetch("/api/auth/token").then(r => r.json()).then(d => d.token)
+    const jwtToken = await page.evaluate(async () => {
+      // El JWT está disponible en la sesión de Better Auth.
+      // credentials:"include" is explicit so the httpOnly session cookie is
+      // always forwarded even if the browser's default policy is restricted.
+      const r = await fetch("/api/auth/token", { credentials: "include" })
+      if (!r.ok) throw new Error(`/api/auth/token returned HTTP ${r.status}`)
+      const data = await r.json()
+      if (!data.token) throw new Error(`/api/auth/token token is null: ${JSON.stringify(data)}`)
+      return data.token as string
     })
-    const parts = jwtToken.split(".")
+    const parts = (jwtToken as string).split(".")
     // Alterar el primer byte de la firma
     const tamperedSig = "X" + parts[2].slice(1)
     const tamperedJwt = `${parts[0]}.${parts[1]}.${tamperedSig}`
