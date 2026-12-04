@@ -291,6 +291,25 @@ jobs:
           fi
           echo "Full auth flow verified: sign-in → JWT → API all green"
 
+      - name: Create E2E test user
+        run: |
+          # Pre-create the Playwright test user so the fixture doesn't call
+          # sign-up during the test run (3 rapid sign-ups trigger Better Auth's
+          # rate limiter). The pre-warm step already called sign-up once; this
+          # is the second and last one before Playwright starts.
+          E2E_SIGNUP=$(curl -s -o /tmp/e2e-signup.json -w "%{http_code}" \
+            -X POST http://localhost:3000/api/auth/sign-up/email \
+            -H "Content-Type: application/json" \
+            -H "Origin: http://localhost:3000" \
+            -d '{"email":"e2e@test.local","password":"E2eTest-secure-pass-123!","name":"E2E User"}')
+          echo "E2E user sign-up status: $E2E_SIGNUP"
+          cat /tmp/e2e-signup.json
+          if [ "$E2E_SIGNUP" != "200" ] && [ "$E2E_SIGNUP" != "201" ]; then
+            echo "ERROR: E2E user creation failed (HTTP $E2E_SIGNUP)"
+            docker compose logs frontend | tail -40
+            exit 1
+          fi
+
       - name: Run Playwright E2E tests
         working-directory: frontend
         run: >-
