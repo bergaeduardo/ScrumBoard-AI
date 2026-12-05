@@ -127,7 +127,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install ruff
-        run: pip install ruff
+        run: pip install ruff==0.17.6
 
       - name: Lint API
         working-directory: api
