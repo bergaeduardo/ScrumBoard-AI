@@ -101,9 +101,19 @@ async def test_submit_review_records_commit_sha(client, tokens):
     assert data["commit_sha"] == sha
 
 
-async def test_complete_review_gate(client, tokens):
+async def test_complete_review_gate(client, tokens, admin_headers):
     tok_a, tok_b = tokens
     tid = f"tkt-tst-{uuid.uuid4().hex[:8]}"
+
+    # Create a reviewer agent for the /verify step (SCRUM-075)
+    reviewer_name = f"tkt-tst-{uuid.uuid4().hex[:8]}"
+    r_rev = await client.post(
+        "/agents",
+        json={"name": reviewer_name, "role_scrum": "reviewer", "max_budget_usd": 1.0},
+        headers=admin_headers,
+    )
+    assert r_rev.status_code == 201, r_rev.text
+    tok_reviewer = r_rev.json()["token"]
 
     await _create_ticket(client, tok_a, tid, [])
 
@@ -117,9 +127,20 @@ async def test_complete_review_gate(client, tokens):
     )
     assert r2.status_code == 200, r2.text
 
+    # /complete from in_review must be rejected (requires approved state — SCRUM-075)
+    r_pre = await client.post(f"/tickets/{tid}/complete", headers=_hdrs(tok_b))
+    assert r_pre.status_code == 422, r_pre.text
+
+    # reviewer /verify advances ticket to approved
+    r_verify = await client.post(f"/tickets/{tid}/verify", headers=_hdrs(tok_reviewer))
+    assert r_verify.status_code == 200, r_verify.text
+    assert r_verify.json()["status"] == "approved"
+
+    # self-approval (assignee tok_a) must still be blocked
     r3 = await client.post(f"/tickets/{tid}/complete", headers=_hdrs(tok_a))
     assert r3.status_code == 422, r3.text
 
+    # different agent (tok_b) can complete from approved
     r4 = await client.post(f"/tickets/{tid}/complete", headers=_hdrs(tok_b))
     assert r4.status_code == 200, r4.text
     assert r4.json()["status"] == "done"

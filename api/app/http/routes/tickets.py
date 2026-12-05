@@ -140,12 +140,32 @@ async def submit_review(
     return _ticket_dict(ticket)
 
 
+@router.post("/tickets/{ticket_id}/verify")
+async def verify_ticket(
+    ticket_id: str,
+    db: AsyncSession = Depends(get_db),
+    agent=Depends(require_auth),
+):
+    if not isinstance(agent.id, int) or agent.role_scrum != "reviewer":
+        raise HTTPException(status_code=403, detail="Only agents with role 'reviewer' may verify tickets")
+    try:
+        ticket = await svc.verify(db, ticket_id, agent.id)
+    except DomainError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    return _ticket_dict(ticket)
+
+
 @router.post("/tickets/{ticket_id}/complete")
 async def complete_ticket(
     ticket_id: str,
     db: AsyncSession = Depends(get_db),
     agent=Depends(require_auth),
 ):
+    current = await svc.get_ticket(db, ticket_id)
+    if current is None:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+    if current.status != "approved":
+        raise HTTPException(status_code=422, detail="Ticket must be in 'approved' state before completing. Use /verify first.")
     try:
         ticket = await svc.complete(db, ticket_id, agent.id)
     except DomainError as e:
