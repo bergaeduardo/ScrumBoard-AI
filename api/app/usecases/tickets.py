@@ -165,6 +165,15 @@ async def complete(db: AsyncSession, ticket_id: str, actor_id: int) -> Ticket:
     return ticket
 
 
+async def verify(db: AsyncSession, ticket_id: str, actor_id: int) -> Ticket:
+    ticket = await _get_ticket_or_404(db, ticket_id)
+    StateMachine().transition(ticket, TicketStatus.approved, actor_id)
+    await _write_event(db, "ticket.verified", actor_id, ticket_id, {})
+    await db.commit()
+    await db.refresh(ticket)
+    return ticket
+
+
 async def reject(db: AsyncSession, ticket_id: str, actor_id: int, comment: str) -> Ticket:
     ticket = await _get_ticket_or_404(db, ticket_id)
     auto_blocked = False

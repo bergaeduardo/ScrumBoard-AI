@@ -47,8 +47,8 @@ async def setup(monkeypatch, admin_headers):
         dev = resp.json()
         dev_headers = {"Authorization": f"Bearer {dev['token']}"}
 
-        # qa agent (reviewer — must be different from assignee for review_gate)
-        resp = await client.post("/agents", json={"name": f"{prefix}-qa", "role_scrum": "qa", "max_budget_usd": 1.0}, headers=admin_headers)
+        # qa agent (reviewer — must be different from assignee for review_gate; role=reviewer for /verify)
+        resp = await client.post("/agents", json={"name": f"{prefix}-qa", "role_scrum": "reviewer", "max_budget_usd": 1.0}, headers=admin_headers)
         assert resp.status_code == 201
         qa = resp.json()
         qa_headers = {"Authorization": f"Bearer {qa['token']}"}
@@ -101,6 +101,12 @@ async def test_done_posts_success_status(setup):
             json={"commit_sha": _TEST_SHA},
             headers=setup["dev_headers"],
         )
+        # verify advances ticket to approved (no GitHub API call)
+        r_verify = await client.post(
+            f"/tickets/{setup['ticket_id']}/verify",
+            headers=setup["qa_headers"],
+        )
+        assert r_verify.status_code == 200, f"/verify failed: {r_verify.text}"
         # complete posts success (call 1 → success)
         resp = await client.post(
             f"/tickets/{setup['ticket_id']}/complete",
