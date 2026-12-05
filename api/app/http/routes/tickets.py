@@ -140,12 +140,34 @@ async def submit_review(
     return _ticket_dict(ticket)
 
 
+@router.post("/tickets/{ticket_id}/verify")
+async def verify_ticket(
+    ticket_id: str,
+    db: AsyncSession = Depends(get_db),
+    agent=Depends(require_auth),
+):
+    if not isinstance(agent.id, int) or agent.role_scrum != "reviewer":
+        raise HTTPException(status_code=403, detail="Only agents with role 'reviewer' may verify tickets")
+    try:
+        ticket = await svc.verify(db, ticket_id, agent.id)
+    except DomainError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    return _ticket_dict(ticket)
+
+
 @router.post("/tickets/{ticket_id}/complete")
 async def complete_ticket(
     ticket_id: str,
     db: AsyncSession = Depends(get_db),
     agent=Depends(require_auth),
 ):
+    if not isinstance(agent.id, int):
+        raise HTTPException(status_code=403, detail="Human actors are not permitted to complete tickets")
+    current = await svc.get_ticket(db, ticket_id)
+    if current is None:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+    if current.status != "approved":
+        raise HTTPException(status_code=422, detail="Ticket must be in 'approved' state before completing. Use /verify first.")
     try:
         ticket = await svc.complete(db, ticket_id, agent.id)
     except DomainError as e:
@@ -177,10 +199,15 @@ async def transition_ticket(
             status_code=422,
             detail="Transition in_review→in_progress is not allowed via /transition. Use /reject.",
         )
-    # Human JWT users have string sub as id; events table needs int | None.
-    actor_id: int | None = agent.id if isinstance(agent.id, int) else None
+    # Human JWT users carry a string sub; preserve it in actor_sub, leave actor_id=None.
+    if isinstance(agent.id, int):
+        actor_id: int | None = agent.id
+        actor_sub: str | None = None
+    else:
+        actor_id = None
+        actor_sub = agent.id if isinstance(agent.id, str) else None
     try:
-        ticket = await svc.transition_ticket(db, ticket_id, body.status, actor_id)
+        ticket = await svc.transition_ticket(db, ticket_id, body.status, actor_id, actor_sub=actor_sub)
     except (DomainError, ValueError) as e:
         raise HTTPException(status_code=422, detail=str(e))
     return _ticket_dict(ticket)
@@ -239,7 +266,7 @@ async def get_ticket_events(
         {
             "id": e.id,
             "type": e.type,
-            "actor_id": e.actor_id,
+            "actor_id": e.actor_id if e.actor_id is not None else e.actor_sub,
             "ticket_id": e.ticket_id,
             "payload": e.payload,
             "created_at": e.created_at,

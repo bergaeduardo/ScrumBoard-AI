@@ -175,6 +175,7 @@ class Event(Base):
     idempotency_key = Column(String(100), unique=True, nullable=False)
     type = Column(String(50), nullable=False)
     actor_id = Column(Integer)
+    actor_sub = Column(String(255))
     ticket_id = Column(String(30))
     payload = Column(JSON)
     created_at = Column(DateTime(timezone=True), default=datetime.utcnow)
