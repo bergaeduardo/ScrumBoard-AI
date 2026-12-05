@@ -120,7 +120,7 @@ async def get_sprint_metrics(db: AsyncSession, sprint_id: int) -> dict | None:
             Ticket.sprint_id == sprint_id
         )
     )
-    consumed_budget = budget_result.scalar() or Decimal("0")
+    consumed_budget = budget_result.scalar() or Decimal(0)
 
     return {
         "id": sprint.id,

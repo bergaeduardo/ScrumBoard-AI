@@ -16,8 +16,7 @@ _WORKTREE_SH = os.path.join(_SCRIPTS_DIR, "worktree.sh")
 _PORT_ASSIGNER = os.path.join(_SCRIPTS_DIR, "port_assigner.py")
 
 sys.path.insert(0, _SCRIPTS_DIR)
-import port_assigner  # noqa: E402  (import after sys.path manipulation)
-
+import port_assigner  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # helpers
