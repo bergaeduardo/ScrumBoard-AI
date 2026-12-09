@@ -14,8 +14,10 @@ from tools.tickets import (
     complete_ticket as _complete_ticket,
     reject_ticket as _reject_ticket,
     create_ticket as _create_ticket,
-    update_ticket_status as _update_ticket_status,
     search_tickets as _search_tickets,
+    verify_ticket as _verify_ticket,
+    wait_for_transition as _wait_for_transition,
+    post_comment as _post_comment,
 )
 
 mcp = FastMCP("ScrumBoard-AI")
@@ -32,23 +34,23 @@ async def list_tickets(board_id: int, status: str | None = None) -> list[dict]:
 
 
 @mcp.tool()
-async def claim_ticket(ticket_id: str, actor_id: int) -> dict:
-    return await _claim_ticket(ticket_id, actor_id)
+async def claim_ticket(ticket_id: str) -> dict:
+    return await _claim_ticket(ticket_id)
 
 
 @mcp.tool()
-async def submit_review_ticket(ticket_id: str, actor_id: int, commit_sha: str) -> dict:
-    return await _submit_review_ticket(ticket_id, actor_id, commit_sha)
+async def submit_review_ticket(ticket_id: str, commit_sha: str) -> dict:
+    return await _submit_review_ticket(ticket_id, commit_sha)
 
 
 @mcp.tool()
-async def complete_ticket(ticket_id: str, actor_id: int) -> dict:
-    return await _complete_ticket(ticket_id, actor_id)
+async def complete_ticket(ticket_id: str) -> dict:
+    return await _complete_ticket(ticket_id)
 
 
 @mcp.tool()
-async def reject_ticket(ticket_id: str, actor_id: int, comment: str) -> dict:
-    return await _reject_ticket(ticket_id, actor_id, comment)
+async def reject_ticket(ticket_id: str, comment: str) -> dict:
+    return await _reject_ticket(ticket_id, comment)
 
 
 @mcp.tool()
@@ -64,13 +66,25 @@ async def create_ticket(
 
 
 @mcp.tool()
-async def update_ticket_status(ticket_id: str, status: str, idempotency_key: str | None = None) -> dict:
-    return await _update_ticket_status(ticket_id, status, idempotency_key)
+async def search_tickets(query: str, top_n: int = 5) -> list[dict]:
+    return await _search_tickets(query, top_n)
 
 
 @mcp.tool()
-async def search_tickets(query: str, top_n: int = 5) -> list[dict]:
-    return await _search_tickets(query, top_n)
+async def verify_ticket(ticket_id: str) -> dict:
+    return await _verify_ticket(ticket_id)
+
+
+@mcp.tool()
+async def wait_for_transition(
+    ticket_id: str, target_status: str, timeout_s: int = 60
+) -> dict:
+    return await _wait_for_transition(ticket_id, target_status, timeout_s)
+
+
+@mcp.tool()
+async def post_comment(ticket_id: str, comment: str) -> dict:
+    return await _post_comment(ticket_id, comment)
 
 
 @mcp.tool()

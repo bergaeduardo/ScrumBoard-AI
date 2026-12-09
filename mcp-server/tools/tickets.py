@@ -1,4 +1,8 @@
+import asyncio
 import os
+import time
+import uuid
+
 import httpx
 
 
@@ -7,6 +11,11 @@ def _make_client() -> httpx.AsyncClient:
         base_url=os.environ.get("API_BASE_URL", "http://localhost:8000"),
         headers={"Authorization": f"Bearer {os.environ.get('AGENT_TOKEN', '')}"},
     )
+
+
+def _idempotency_headers() -> dict:
+    """Generate a fresh Idempotency-Key header for every mutation."""
+    return {"Idempotency-Key": str(uuid.uuid4())}
 
 
 async def list_tickets(board_id: int, status: str | None = None) -> list[dict]:
@@ -19,53 +28,45 @@ async def list_tickets(board_id: int, status: str | None = None) -> list[dict]:
         return r.json()
 
 
-async def _get_ticket(ticket_id: str) -> dict:
-    async with _make_client() as client:
-        r = await client.get(f"/tickets/{ticket_id}")
-        r.raise_for_status()
-        return r.json()
-
-
-async def claim_ticket(ticket_id: str, actor_id: int) -> dict:
+async def claim_ticket(ticket_id: str) -> dict:
     async with _make_client() as client:
         r = await client.post(
             f"/tickets/{ticket_id}/claim",
-            json={"actor_id": actor_id},
+            json={},
+            headers=_idempotency_headers(),
         )
         r.raise_for_status()
         return r.json()
 
 
-async def submit_review_ticket(ticket_id: str, actor_id: int, commit_sha: str) -> dict:
+async def submit_review_ticket(ticket_id: str, commit_sha: str) -> dict:
     async with _make_client() as client:
         r = await client.post(
             f"/tickets/{ticket_id}/transition",
-            json={"actor_id": actor_id, "action": "submit_review", "commit_sha": commit_sha},
+            json={"action": "submit_review", "commit_sha": commit_sha},
+            headers=_idempotency_headers(),
         )
         r.raise_for_status()
         return r.json()
 
 
-async def complete_ticket(ticket_id: str, actor_id: int) -> dict:
-    ticket = await _get_ticket(ticket_id)
-    if ticket.get("assignee_id") == actor_id:
-        raise PermissionError(
-            f"403: Review gate: actor {actor_id} is the assignee and cannot self-approve"
-        )
+async def complete_ticket(ticket_id: str) -> dict:
     async with _make_client() as client:
         r = await client.post(
             f"/tickets/{ticket_id}/transition",
-            json={"actor_id": actor_id, "action": "complete"},
+            json={"action": "complete"},
+            headers=_idempotency_headers(),
         )
         r.raise_for_status()
         return r.json()
 
 
-async def reject_ticket(ticket_id: str, actor_id: int, comment: str) -> dict:
+async def reject_ticket(ticket_id: str, comment: str) -> dict:
     async with _make_client() as client:
         r = await client.post(
             f"/tickets/{ticket_id}/transition",
-            json={"actor_id": actor_id, "action": "reject", "comment": comment},
+            json={"action": "reject", "comment": comment},
+            headers=_idempotency_headers(),
         )
         r.raise_for_status()
         return r.json()
@@ -87,7 +88,7 @@ async def create_ticket(
     if estimate is not None:
         payload["estimate"] = estimate
     async with _make_client() as client:
-        r = await client.post("/tickets", json=payload)
+        r = await client.post("/tickets", json=payload, headers=_idempotency_headers())
         r.raise_for_status()
         return r.json()
 
@@ -99,15 +100,39 @@ async def search_tickets(query: str, top_n: int = 5) -> list[dict]:
         return r.json()["results"]
 
 
-async def update_ticket_status(ticket_id: str, status: str, idempotency_key: str | None = None) -> dict:
-    headers: dict = {}
-    if idempotency_key:
-        headers["Idempotency-Key"] = idempotency_key
+async def verify_ticket(ticket_id: str) -> dict:
+    """Return the current state of a ticket (read-only)."""
+    async with _make_client() as client:
+        r = await client.get(f"/tickets/{ticket_id}")
+        r.raise_for_status()
+        return r.json()
+
+
+async def wait_for_transition(
+    ticket_id: str, target_status: str, timeout_s: int = 60
+) -> dict:
+    """Poll until ticket reaches target_status or timeout_s seconds elapse."""
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        async with _make_client() as client:
+            r = await client.get(f"/tickets/{ticket_id}")
+            r.raise_for_status()
+            ticket = r.json()
+        if ticket.get("status") == target_status:
+            return ticket
+        await asyncio.sleep(2)
+    raise TimeoutError(
+        f"Ticket {ticket_id} did not reach '{target_status}' within {timeout_s}s"
+    )
+
+
+async def post_comment(ticket_id: str, comment: str) -> dict:
+    """Post a comment on a ticket."""
     async with _make_client() as client:
         r = await client.post(
-            f"/tickets/{ticket_id}/transition",
-            json={"status": status},
-            headers=headers,
+            f"/tickets/{ticket_id}/comments",
+            json={"comment": comment},
+            headers=_idempotency_headers(),
         )
         r.raise_for_status()
         return r.json()
