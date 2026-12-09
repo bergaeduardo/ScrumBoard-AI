@@ -1,8 +1,8 @@
 # Sprint 16 — Review gate íntegro (Bootstrap)
 
-**Estado:** planned
+**Estado:** in-progress
 **Gestión:** Bootstrap (sin review gate del tablero — estado en este archivo)
-**Dependencia:** Sprint 15 completo
+**Dependencia:** Sprint 15 closed-partial (SCRUM-089 bloqueado)
 
 ## Orden de ejecución
 - Secuencial: 074 → 075, 076 → 077 → 078
@@ -10,14 +10,20 @@
 
 ## Tickets
 
-| ID | Título | Estimado | Estado | Worktree | QA reproduce? | @dev | @qa verifica | Rechazos |
-|----|--------|----------|--------|----------|---------------|------|--------------|----------|
-| SCRUM-074 | Cerrar bypass review gate en /transition | S | todo | — | — | — | — | 0 |
-| SCRUM-075 | POST /tickets/{id}/verify + complete condicionado | L | todo | — | — | — | — | 0 |
-| SCRUM-076 | Reglas máquina de estados (owners, deps, concurrencia) | M | todo | — | — | — | — | 0 |
-| SCRUM-077 | Idempotency-Key real + montar router import/export | M | todo | — | — | — | — | 0 |
-| SCRUM-078 | MCP: token por agente + tools faltantes | M | todo | — | — | — | — | 0 |
+| ID | Título | Estimado | Estado | Worktree | @dev | @qa verifica | Rechazos |
+|----|--------|----------|--------|----------|------|--------------|----------|
+| SCRUM-074 | Cerrar bypass review gate en /transition | S | done | — | 97e3a75 en master | pendiente status file | 0 |
+| SCRUM-075 | POST /tickets/{id}/verify + complete condicionado | L | done | — | fd7eefe en master | ✅ APPROVED 5f798eb | 0 |
+| SCRUM-076 | Reglas máquina de estados (owners, deps, concurrencia) | M | done | — | 6c3a7dd en master | pendiente status file | 0 |
+| SCRUM-077 | Idempotency-Key real + montar router import/export | M | in-progress | wt/SCRUM-077-s16 | en curso | — | 0 |
+| SCRUM-078 | MCP: token por agente + tools faltantes | M | todo | — | — | — | 0 |
+
+## Reglas de límite de costo
+- Si un ticket supera **3 intentos de CI en rojo** → marcarlo `blocked` y notificar al humano
 
 ## Eventos
 
-<!-- Se va completando durante el sprint -->
+- 2026-12-04: Sprint iniciado; SCRUM-074 y 075 arrancados
+- 2026-12-05: SCRUM-075 @qa APPROVED (5f798eb); merge SCRUM-075+076 (0c1d20f)
+- 2026-12-09: SCRUM-073 rework#2 @qa APPROVED (9c14365) → merge 7eb78ea
+- 2026-12-09: SCRUM-077 en progreso (@dev wt/SCRUM-077-s16)
