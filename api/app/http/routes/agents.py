@@ -1,4 +1,5 @@
 import secrets
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import select
@@ -6,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.db import get_db
 from app.domain.models import Agent, User
-from app.http.middleware.auth import hash_token, require_auth, require_admin_auth
+from app.http.middleware.auth import hash_token, require_admin_auth, require_auth
 from app.usecases import agent_stats as agent_stats_svc
 
 router = APIRouter()

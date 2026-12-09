@@ -93,8 +93,8 @@ async def test_verify_endpoint_exists(client, tokens):
 
     r = await client.post(f"/tickets/{tid}/verify", headers=_hdrs(_reviewer_token))
     assert r.status_code != 404, (
-        f"/verify endpoint not registered — got 404. "
-        f"Feature SCRUM-075 not implemented yet."
+        "/verify endpoint not registered — got 404. "
+        "Feature SCRUM-075 not implemented yet."
     )
 
 

@@ -1,7 +1,8 @@
 import hashlib
+
 import psycopg2
 import pytest_asyncio
-from httpx import AsyncClient, ASGITransport
+from httpx import ASGITransport, AsyncClient
 
 from app.adapters.db import DATABASE_URL
 from app.main import app

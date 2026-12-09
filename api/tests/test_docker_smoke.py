@@ -2,8 +2,9 @@
 
 
 def test_docker_compose_prod_config_valid():
-    import yaml
     import pathlib
+
+    import yaml
 
     root = pathlib.Path(__file__).parent.parent.parent
     compose = yaml.safe_load((root / "docker-compose.prod.yml").read_text())

@@ -1,6 +1,6 @@
 """SCRUM-056: production compose and config validation."""
-import subprocess
 import pathlib
+import subprocess
 
 ROOT = pathlib.Path(__file__).parent.parent.parent
 

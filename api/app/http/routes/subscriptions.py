@@ -1,6 +1,6 @@
 import asyncio
 import json
-from typing import AsyncGenerator
+from collections.abc import AsyncGenerator
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
@@ -34,7 +34,7 @@ async def _board_event_stream(board_id: int, request: Request) -> AsyncGenerator
             try:
                 event = await asyncio.wait_for(queue.get(), timeout=_HEARTBEAT_INTERVAL)
                 yield f"data: {json.dumps(event)}\n\n"
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 yield ": heartbeat\n\n"
     finally:
         task.cancel()

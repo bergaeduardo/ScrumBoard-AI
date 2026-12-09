@@ -11,8 +11,8 @@ from datetime import date
 
 sys.path.insert(0, "/app")
 
-from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 DB_URL = os.environ.get(
     "DB_URL",

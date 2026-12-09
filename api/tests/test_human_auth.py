@@ -34,9 +34,11 @@ from httpx import ASGITransport, AsyncClient, Response
 
 from app.adapters.db import get_db
 from app.http.middleware.auth import (
-    require_auth as prod_require_auth,
     _JWKS_CACHE,
     _verify_eddsa_jwt,
+)
+from app.http.middleware.auth import (
+    require_auth as prod_require_auth,
 )
 
 # ---------------------------------------------------------------------------

@@ -19,7 +19,7 @@ Prohibido aprobar y abrir sub-ticket. Un rechazo cuenta para el límite de 3.
 | ID | Título | rework_count | Estado | commit_sha | Rechazos |
 |----|--------|-------------|--------|------------|----------|
 | SCRUM-069 | Dockerfile lockfile + CI builds | 0 | ✅ done (en master) | 946e052 | 0 |
-| SCRUM-070 | Eliminar bootstrap mode HTTP | 2 | 🔵 in_review | 45a8266 | 2 |
+| SCRUM-070 | Eliminar bootstrap mode HTTP | 2 | ✅ done | 45a8266 | 2 |
 | SCRUM-071 | Middleware protege 4 rutas | 0 | ✅ done (en master) | 9b1d896 | 0 |
 | SCRUM-072 | Auth EdDSA+JWKS end-to-end (ADR-001) | 0 | 🔵 in_review | 1cd1f66 | 0 |
 | SCRUM-073 | criterion_executor allowlist estricta | 0 | ✅ done (en master) | 56ab26b | 0 |
@@ -31,7 +31,7 @@ Prohibido aprobar y abrir sub-ticket. Un rechazo cuenta para el límite de 3.
 | SCRUM-069 | @qa | 1 | ✅ APPROVED (4/4) |
 | SCRUM-070 | @qa | 1 | ❌ REJECTED — CA3 test setup inválido (bootstrap mode eliminado) |
 | SCRUM-070 | @qa | 2 | ❌ REJECTED — test_create_agent_requires_auth falla por fixture con Postgres real |
-| SCRUM-070 | @qa | 3 | 🔄 verificando (sesión SCRUM-070-qa-final) — último intento |
+| SCRUM-070 | @qa | 3 | ✅ APPROVED (3/3) — bootstrap mode eliminado; mock correcto; create_admin.py presente |
 | SCRUM-071 | @qa | 1 | ✅ APPROVED |
 | SCRUM-072 | @qa | 1 | 🔄 verificando (sesión SCRUM-072-qa-verify) |
 | SCRUM-073 | @qa | 1 | ✅ APPROVED (6/6) |

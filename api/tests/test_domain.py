@@ -1,8 +1,14 @@
 """Pure domain tests — no DB required."""
 import pytest
-from app.domain.state_machine import CyclicDependencyError, DomainError, StateMachine, TicketStatus
-from app.domain.rules import review_gate, reject_rule
+
 from app.domain.dag import validate_dag
+from app.domain.rules import reject_rule, review_gate
+from app.domain.state_machine import (
+    CyclicDependencyError,
+    DomainError,
+    StateMachine,
+    TicketStatus,
+)
 
 
 class SimpleTicket:

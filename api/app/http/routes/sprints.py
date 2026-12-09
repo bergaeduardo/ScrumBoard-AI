@@ -8,8 +8,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.adapters.db import get_db
 from app.domain.models import Sprint
 from app.http.middleware.auth import require_auth
-from app.usecases.sprints import create_sprint, get_sprint_close_blockers, get_sprint_metrics, get_sprint_summary
 from app.usecases import sprint_report as sprint_report_svc
+from app.usecases.sprints import (
+    create_sprint,
+    get_sprint_close_blockers,
+    get_sprint_metrics,
+    get_sprint_summary,
+)
 
 router = APIRouter()
 

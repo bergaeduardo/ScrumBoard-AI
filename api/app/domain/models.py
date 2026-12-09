@@ -1,8 +1,19 @@
 from datetime import datetime
-from sqlalchemy import Boolean, Column, Date, DateTime, Integer, JSON, Numeric, String, Text
+
+from pgvector.sqlalchemy import Vector
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Column,
+    Date,
+    DateTime,
+    Integer,
+    Numeric,
+    String,
+    Text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase
-from pgvector.sqlalchemy import Vector
 
 
 class Base(DeclarativeBase):

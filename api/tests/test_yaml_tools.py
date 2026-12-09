@@ -72,7 +72,7 @@ def _run(script: Path, yaml_file: Path) -> subprocess.CompletedProcess:
 
 def _postgres_available() -> bool:
     try:
-        import psycopg2  # noqa: PLC0415
+        import psycopg2
         conn = psycopg2.connect(DEFAULT_DB_URL, connect_timeout=3)
         conn.close()
         return True

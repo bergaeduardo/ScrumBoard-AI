@@ -1,8 +1,9 @@
 import uuid
+from unittest.mock import patch
+
 import psycopg2
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-from unittest.mock import patch
 
 from app.adapters.db import DATABASE_URL
 from app.main import app

@@ -1,11 +1,12 @@
 import uuid
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.adapters import event_bus, github_api
 from app.domain.models import Event, Sprint, Ticket, TicketDependency
 from app.domain.rules import reject_rule, review_gate
 from app.domain.state_machine import DomainError, StateMachine, TicketStatus
-from app.adapters import event_bus, github_api
 from app.usecases import agent_stats, audit, conflict_detector, webhook_dispatcher
 
 

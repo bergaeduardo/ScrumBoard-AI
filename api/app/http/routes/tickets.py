@@ -9,8 +9,8 @@ from app.domain.state_machine import DomainError
 from app.http.middleware.auth import require_auth
 from app.usecases import auto_assign as auto_assign_svc
 from app.usecases import ticket_search as ticket_search_svc
-from app.usecases.ticket_search import find_similar_tickets
 from app.usecases import tickets as svc
+from app.usecases.ticket_search import find_similar_tickets
 
 router = APIRouter()
 

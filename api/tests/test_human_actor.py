@@ -20,14 +20,13 @@ import base64
 import time
 import uuid
 
+import jwt
 import psycopg2
 import pytest_asyncio
 import respx
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from httpx import ASGITransport, AsyncClient, Response
-
-import jwt
 
 from app.adapters.db import DATABASE_URL
 from app.http.middleware.auth import _JWKS_CACHE

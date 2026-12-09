@@ -130,7 +130,7 @@ async def test_mcp_get_agent_stats_tool():
     if _MCP_PATH not in sys.path:
         sys.path.insert(0, _MCP_PATH)
 
-    from tools.agents import get_agent_stats  # noqa: PLC0415
+    from tools.agents import get_agent_stats
 
     expected = {"agent_id": 1, "claimed": 3, "completed": 2, "rejected": 1, "avg_seconds_to_complete": 42.0}
 
@@ -143,7 +143,7 @@ async def test_mcp_get_agent_stats_tool():
     mock_client.__aexit__ = AsyncMock(return_value=False)
     mock_client.get = AsyncMock(return_value=mock_response)
 
-    import tools.agents as agents_mod  # noqa: PLC0415
+    import tools.agents as agents_mod
 
     original = agents_mod._make_client
     agents_mod._make_client = lambda: mock_client

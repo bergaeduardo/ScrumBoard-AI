@@ -3,7 +3,11 @@ import re
 
 import pytest
 
-from app.adapters.criterion_executor import CriterionResult, ForbiddenRunnerError, execute
+from app.adapters.criterion_executor import (
+    CriterionResult,
+    ForbiddenRunnerError,
+    execute,
+)
 
 
 def test_pytest_runner_pass():

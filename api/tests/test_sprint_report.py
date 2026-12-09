@@ -112,7 +112,7 @@ async def test_mcp_generate_sprint_report_tool():
     if _MCP_PATH not in sys.path:
         sys.path.insert(0, _MCP_PATH)
 
-    from tools.sprints import generate_sprint_report  # noqa: PLC0415
+    from tools.sprints import generate_sprint_report
 
     expected = {
         "sprint_id": 1,
@@ -131,7 +131,7 @@ async def test_mcp_generate_sprint_report_tool():
     mock_client.__aexit__ = AsyncMock(return_value=False)
     mock_client.post = AsyncMock(return_value=mock_response)
 
-    import tools.sprints as sprints_mod  # noqa: PLC0415
+    import tools.sprints as sprints_mod
 
     original = sprints_mod._make_client
     sprints_mod._make_client = lambda: mock_client

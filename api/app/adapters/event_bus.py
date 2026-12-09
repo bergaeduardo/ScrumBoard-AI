@@ -1,8 +1,8 @@
 import json
 import logging
 import os
-from datetime import datetime, timezone
-from typing import AsyncGenerator
+from collections.abc import AsyncGenerator
+from datetime import UTC, datetime
 
 import redis.asyncio as aioredis
 
@@ -20,7 +20,7 @@ async def publish_board_event(board_id: int, event_type: str, payload: dict) -> 
     event = {
         "event_type": event_type,
         "board_id": board_id,
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         **payload,
     }
     try:

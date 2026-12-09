@@ -2,13 +2,12 @@ import csv
 import io
 from unittest.mock import AsyncMock, MagicMock
 
+import pytest
 from httpx import ASGITransport, AsyncClient
 
-import pytest
-
-from app.main import app
 from app.adapters.db import get_db
 from app.http.middleware.auth import require_auth
+from app.main import app
 
 
 class _FakeAgent:
