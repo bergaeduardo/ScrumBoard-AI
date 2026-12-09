@@ -1,4 +1,6 @@
 import os
+import uuid
+
 import httpx
 
 
@@ -9,9 +11,16 @@ def _make_client() -> httpx.AsyncClient:
     )
 
 
+def _idempotency_headers() -> dict:
+    return {"Idempotency-Key": str(uuid.uuid4())}
+
+
 async def auto_assign_ticket(ticket_id: str) -> dict:
     async with _make_client() as client:
-        r = await client.post(f"/tickets/{ticket_id}/auto-assign")
+        r = await client.post(
+            f"/tickets/{ticket_id}/auto-assign",
+            headers=_idempotency_headers(),
+        )
         if r.status_code == 401 or r.status_code == 403:
             return {"error": "Unauthorized", "code": "AUTH_ERROR"}
         r.raise_for_status()
