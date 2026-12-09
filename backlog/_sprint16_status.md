@@ -15,8 +15,8 @@
 | SCRUM-074 | Cerrar bypass review gate en /transition | S | done | — | 97e3a75 en master | pendiente status file | 0 |
 | SCRUM-075 | POST /tickets/{id}/verify + complete condicionado | L | done | — | fd7eefe en master | ✅ APPROVED 5f798eb | 0 |
 | SCRUM-076 | Reglas máquina de estados (owners, deps, concurrencia) | M | done | — | 6c3a7dd en master | pendiente status file | 0 |
-| SCRUM-077 | Idempotency-Key real + montar router import/export | M | in-progress | wt/SCRUM-077-s16 | en curso | — | 0 |
-| SCRUM-078 | MCP: token por agente + tools faltantes | M | todo | — | — | — | 0 |
+| SCRUM-077 | Idempotency-Key real + montar router import/export | M | done | wt/SCRUM-077-s16 | 802c5e3 en master | ✅ APPROVED | 0 |
+| SCRUM-078 | MCP: token por agente + tools faltantes | M | in-progress | wt/SCRUM-078-s16 | en curso | — | 0 |
 
 ## Reglas de límite de costo
 - Si un ticket supera **3 intentos de CI en rojo** → marcarlo `blocked` y notificar al humano
