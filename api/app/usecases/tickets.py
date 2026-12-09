@@ -18,9 +18,23 @@ async def _get_ticket_or_404(db: AsyncSession, ticket_id: str) -> Ticket:
     return ticket
 
 
-async def _write_event(db: AsyncSession, event_type: str, actor_id: int | None, ticket_id: str, payload: dict, actor_sub: str | None = None) -> None:
+async def _write_event(
+    db: AsyncSession,
+    event_type: str,
+    actor_id: int | None,
+    ticket_id: str,
+    payload: dict,
+    actor_sub: str | None = None,
+    idempotency_key: str | None = None,
+) -> None:
+    """Persist a domain event.
+
+    *idempotency_key* should be the client-supplied ``Idempotency-Key`` header
+    value so that the DB column stores the caller's key rather than an internal
+    uuid.  When omitted a random uuid4 is used as a fallback.
+    """
     event = Event(
-        idempotency_key=str(uuid.uuid4()),
+        idempotency_key=idempotency_key or str(uuid.uuid4()),
         type=event_type,
         actor_id=actor_id,
         actor_sub=actor_sub,
@@ -75,14 +89,14 @@ async def list_tickets(db: AsyncSession, sprint_id: int | None = None) -> list[T
     return list(result.scalars().all())
 
 
-async def transition_ticket(db: AsyncSession, ticket_id: str, new_status_str: str, actor_id: int | None, actor_sub: str | None = None) -> Ticket:
+async def transition_ticket(db: AsyncSession, ticket_id: str, new_status_str: str, actor_id: int | None, actor_sub: str | None = None, idempotency_key: str | None = None) -> Ticket:
     ticket = await _get_ticket_or_404(db, ticket_id)
     try:
         new_status = TicketStatus(new_status_str)
     except ValueError:
         raise ValueError(f"Invalid status: {new_status_str}")
     StateMachine().transition(ticket, new_status, actor_id)
-    await _write_event(db, "ticket.transitioned", actor_id, ticket_id, {"new_status": new_status_str}, actor_sub=actor_sub)
+    await _write_event(db, "ticket.transitioned", actor_id, ticket_id, {"new_status": new_status_str}, actor_sub=actor_sub, idempotency_key=idempotency_key)
     await webhook_dispatcher.dispatch(
         db,
         "ticket.transitioned",
@@ -97,7 +111,7 @@ async def get_ticket(db: AsyncSession, ticket_id: str) -> Ticket | None:
     return result.scalar_one_or_none()
 
 
-async def claim(db: AsyncSession, ticket_id: str, actor_id: int) -> Ticket:
+async def claim(db: AsyncSession, ticket_id: str, actor_id: int, idempotency_key: str | None = None) -> Ticket:
     ticket = await _get_ticket_or_404(db, ticket_id)
 
     in_progress = await db.execute(
@@ -120,7 +134,7 @@ async def claim(db: AsyncSession, ticket_id: str, actor_id: int) -> Ticket:
 
     StateMachine().transition(ticket, TicketStatus.in_progress, actor_id)
     ticket.assignee_id = actor_id
-    await _write_event(db, "ticket.claimed", actor_id, ticket_id, {"files_touched": files})
+    await _write_event(db, "ticket.claimed", actor_id, ticket_id, {"files_touched": files}, idempotency_key=idempotency_key)
     await agent_stats.record_action(db, actor_id, "claim", ticket_id)
     await audit.record(db, actor_id, "ticket", ticket_id, "claimed", {"files_touched": files})
     await db.commit()
@@ -142,22 +156,22 @@ async def _resolve_board_id(db: AsyncSession, ticket: Ticket) -> int | None:
     return sprint.board_id if sprint else None
 
 
-async def submit_review(db: AsyncSession, ticket_id: str, commit_sha: str, actor_id: int) -> Ticket:
+async def submit_review(db: AsyncSession, ticket_id: str, commit_sha: str, actor_id: int, idempotency_key: str | None = None) -> Ticket:
     ticket = await _get_ticket_or_404(db, ticket_id)
     StateMachine().transition(ticket, TicketStatus.in_review, actor_id)
     ticket.commit_sha = commit_sha
-    await _write_event(db, "ticket.submitted_review", actor_id, ticket_id, {"commit_sha": commit_sha})
+    await _write_event(db, "ticket.submitted_review", actor_id, ticket_id, {"commit_sha": commit_sha}, idempotency_key=idempotency_key)
     await db.commit()
     await db.refresh(ticket)
     await github_api.post_commit_status(commit_sha, "pending", "In review")
     return ticket
 
 
-async def complete(db: AsyncSession, ticket_id: str, actor_id: int) -> Ticket:
+async def complete(db: AsyncSession, ticket_id: str, actor_id: int, idempotency_key: str | None = None) -> Ticket:
     ticket = await _get_ticket_or_404(db, ticket_id)
     review_gate(ticket, actor_id)
     StateMachine().transition(ticket, TicketStatus.done, actor_id)
-    await _write_event(db, "ticket.completed", actor_id, ticket_id, {})
+    await _write_event(db, "ticket.completed", actor_id, ticket_id, {}, idempotency_key=idempotency_key)
     await agent_stats.record_action(db, actor_id, "complete", ticket_id)
     await audit.record(db, actor_id, "ticket", ticket_id, "completed")
     commit_sha = ticket.commit_sha or ""
@@ -167,16 +181,16 @@ async def complete(db: AsyncSession, ticket_id: str, actor_id: int) -> Ticket:
     return ticket
 
 
-async def verify(db: AsyncSession, ticket_id: str, actor_id: int) -> Ticket:
+async def verify(db: AsyncSession, ticket_id: str, actor_id: int, idempotency_key: str | None = None) -> Ticket:
     ticket = await _get_ticket_or_404(db, ticket_id)
     StateMachine().transition(ticket, TicketStatus.approved, actor_id)
-    await _write_event(db, "ticket.verified", actor_id, ticket_id, {})
+    await _write_event(db, "ticket.verified", actor_id, ticket_id, {}, idempotency_key=idempotency_key)
     await db.commit()
     await db.refresh(ticket)
     return ticket
 
 
-async def reject(db: AsyncSession, ticket_id: str, actor_id: int, comment: str) -> Ticket:
+async def reject(db: AsyncSession, ticket_id: str, actor_id: int, comment: str, idempotency_key: str | None = None) -> Ticket:
     ticket = await _get_ticket_or_404(db, ticket_id)
     auto_blocked = False
     try:
@@ -186,7 +200,7 @@ async def reject(db: AsyncSession, ticket_id: str, actor_id: int, comment: str) 
         auto_blocked = True
 
     commit_sha = ticket.commit_sha or ""
-    await _write_event(db, "ticket.rejected", actor_id, ticket_id, {"comment": comment, "auto_blocked": auto_blocked})
+    await _write_event(db, "ticket.rejected", actor_id, ticket_id, {"comment": comment, "auto_blocked": auto_blocked}, idempotency_key=idempotency_key)
     await agent_stats.record_action(db, actor_id, "reject", ticket_id)
     await audit.record(db, actor_id, "ticket", ticket_id, "rejected", {"comment": comment})
     await db.commit()
