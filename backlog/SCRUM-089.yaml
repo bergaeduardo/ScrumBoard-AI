@@ -1,0 +1,43 @@
+id: SCRUM-089
+title: "Login humano en navegador vuelve a /login tras sign-in"
+type: bug
+sprint: "15-blocked"
+priority: high
+status: blocked
+assignee: "@dev"
+reviewer: "@qa"
+rework_count: 0
+
+description: |
+  El flujo de sign-in de Better Auth devuelve HTTP 200 y crea la cookie
+  `better-auth.session_token`, pero el middleware de Next.js redirige inmediatamente
+  a /login. La sospecha es que `requireSession()` (auth.api.getSession en los layouts
+  protegidos) devuelve null dentro del contenedor Docker, posiblemente por problema de
+  resolución de red interna o secret mismatch entre el runtime y el build.
+
+evidence:
+  - "Sign-in retorna 200, cookie better-auth.session_token presente en Set-Cookie"
+  - "Middleware ve la cookie pero igual redirige a /login"
+  - "requireSession() probablemente devuelve null dentro del contenedor"
+  - "Último run fallido: https://github.com/bergaeduardo/ScrumBoard-AI/actions/runs/47371983628"
+
+blockers:
+  - "Desbloquear manualmente — no trabajar hasta autorización del humano"
+
+files_touched:
+  - frontend/src/middleware.ts
+  - frontend/src/lib/auth.ts
+
+acceptance_criteria:
+  - desc: El test E2E real_login_flow navega a /board tras sign-in sin ser redirigido a /login
+    runner: playwright
+    target: frontend/tests/e2e/real_login_flow.spec.ts
+  - desc: Job e2e en CI pasa en verde con link al run
+    runner: github-actions
+    target: https://github.com/bergaeduardo/ScrumBoard-AI/actions
+
+depends_on:
+  - SCRUM-072
+
+# BLOQUEADO — No trabajar hasta ser desbloqueado por el humano.
+# Origen: cierre parcial Sprint 15 (2026-12-04). Ver README sección "Problemas conocidos".
