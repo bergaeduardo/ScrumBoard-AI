@@ -43,7 +43,7 @@ async def test_server_now_has_15_tools():
 
     tools = await mcp.list_tools()
     tool_names = {t.name for t in tools}
-    assert len(tools) == 15
+    assert len(tools) == 17
     assert {"auto_assign_ticket", "get_conflict_report", "subscribe_to_board"}.issubset(tool_names)
 
 

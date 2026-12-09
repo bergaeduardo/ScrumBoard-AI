@@ -16,7 +16,9 @@ Usage in a route:
 """
 from __future__ import annotations
 
-from fastapi import Header, HTTPException
+import uuid
+
+from fastapi import Header
 
 # In-memory response cache: idempotency_key -> (http_status_code, response_body)
 _cache: dict[str, tuple[int, dict]] = {}
@@ -25,17 +27,13 @@ _cache: dict[str, tuple[int, dict]] = {}
 async def require_idempotency_key(
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ) -> str:
-    """FastAPI dependency — requires ``Idempotency-Key`` header.
+    """FastAPI dependency — reads ``Idempotency-Key`` header.
 
-    Raises HTTP 400 when the header is absent or empty.
-    Returns the raw key string so routes can use it for cache look-ups.
+    If the header is absent, a fresh UUID is generated so the request proceeds
+    normally without replay protection. When the same key is supplied twice,
+    the cached response is returned without re-executing the handler.
     """
-    if not idempotency_key:
-        raise HTTPException(
-            status_code=400,
-            detail="Idempotency-Key header is required for mutation endpoints",
-        )
-    return idempotency_key
+    return idempotency_key or str(uuid.uuid4())
 
 
 def get_cached(key: str) -> tuple[int, dict] | None:

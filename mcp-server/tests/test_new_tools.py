@@ -13,8 +13,11 @@ async def test_new_tools_registered():
     tools = await mcp.list_tools()
     tool_names = {t.name for t in tools}
     assert "create_ticket" in tool_names
-    assert "update_ticket_status" in tool_names
+    assert "wait_for_transition" in tool_names
+    assert "verify_ticket" in tool_names
+    assert "post_comment" in tool_names
     assert "get_sprint_summary" in tool_names
+    assert "update_ticket_status" not in tool_names
 
 
 @pytest.mark.asyncio
@@ -44,29 +47,15 @@ async def test_create_ticket_tool():
 
 @pytest.mark.asyncio
 @respx.mock
-async def test_update_ticket_status_tool():
-    from tools.tickets import update_ticket_status
+async def test_wait_for_transition_tool():
+    from tools.tickets import wait_for_transition
 
-    updated = {
-        "id": "SCRUM-010",
-        "status": "in_progress",
-        "title": "Some ticket",
-    }
-    respx.post(f"{_API}/tickets/SCRUM-010/transition").mock(
-        return_value=httpx.Response(200, json=updated)
+    respx.get(f"{_API}/tickets/SCRUM-010").mock(
+        return_value=httpx.Response(200, json={"id": "SCRUM-010", "status": "done"})
     )
 
-    result = await update_ticket_status(
-        ticket_id="SCRUM-010",
-        status="in_progress",
-        idempotency_key="idem-key-abc123",
-    )
-    assert result["id"] == "SCRUM-010"
-    assert result["status"] == "in_progress"
-
-    # Verify idempotency key was forwarded in the request
-    request = respx.calls.last.request
-    assert request.headers.get("Idempotency-Key") == "idem-key-abc123"
+    result = await wait_for_transition(ticket_id="SCRUM-010", target_status="done", timeout_s=1)
+    assert result["status"] == "done"
 
 
 @pytest.mark.asyncio
