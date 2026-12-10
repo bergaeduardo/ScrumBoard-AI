@@ -16,15 +16,17 @@ class TicketStatus(str, Enum):
     approved = "approved"
     done = "done"
     blocked = "blocked"
+    cancelled = "cancelled"
 
 
 VALID_TRANSITIONS: dict[TicketStatus, list[TicketStatus]] = {
     TicketStatus.todo: [TicketStatus.in_progress],
     TicketStatus.in_progress: [TicketStatus.in_review, TicketStatus.todo],
-    TicketStatus.in_review: [TicketStatus.approved, TicketStatus.done, TicketStatus.blocked, TicketStatus.in_progress],
+    TicketStatus.in_review: [TicketStatus.approved, TicketStatus.done, TicketStatus.blocked, TicketStatus.in_progress, TicketStatus.cancelled],
     TicketStatus.approved: [TicketStatus.done],
     TicketStatus.done: [],
     TicketStatus.blocked: [TicketStatus.in_progress],
+    TicketStatus.cancelled: [],
 }
 
 
