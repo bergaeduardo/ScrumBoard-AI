@@ -67,9 +67,9 @@ async def setup(monkeypatch, admin_headers):
         dev = resp.json()
         dev_headers = {"Authorization": f"Bearer {dev['token']}"}
 
-        resp = await client.post("/tickets", json={"id": ticket_id, "type": "story", "title": "Linker test"}, headers=dev_headers)
+        resp = await client.post("/tickets", json={"id": ticket_id, "type": "story", "title": "Linker test"}, headers={**dev_headers, "Idempotency-Key": f"idem-create-{ticket_id}"})
         assert resp.status_code == 201
-        resp = await client.post(f"/tickets/{ticket_id}/claim", json={"actor_id": dev["id"]}, headers=dev_headers)
+        resp = await client.post(f"/tickets/{ticket_id}/claim", json={"actor_id": dev["id"]}, headers={**dev_headers, "Idempotency-Key": f"idem-claim-{ticket_id}"})
         assert resp.status_code == 200
 
     yield {"prefix": prefix, "ticket_id": ticket_id, "dev_id": dev["id"], "dev_headers": dev_headers}

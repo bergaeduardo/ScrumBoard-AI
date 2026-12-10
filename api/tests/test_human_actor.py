@@ -119,17 +119,17 @@ async def _create_and_bring_to_in_review(client, agent_token: str, ticket_id: st
     resp = await client.post(
         "/tickets",
         json={"id": ticket_id, "type": "story", "title": f"Ticket {ticket_id}", "files_touched": []},
-        headers=_agent_hdrs(agent_token),
+        headers={**_agent_hdrs(agent_token), "Idempotency-Key": f"idem-create-{ticket_id}"},
     )
     assert resp.status_code == 201, resp.text
 
-    r = await client.post(f"/tickets/{ticket_id}/claim", headers=_agent_hdrs(agent_token))
+    r = await client.post(f"/tickets/{ticket_id}/claim", headers={**_agent_hdrs(agent_token), "Idempotency-Key": f"idem-claim-{ticket_id}"})
     assert r.status_code == 200, f"claim failed: {r.text}"
 
     r = await client.post(
         f"/tickets/{ticket_id}/submit_review",
         json={"commit_sha": "deadbeef" * 5},
-        headers=_agent_hdrs(agent_token),
+        headers={**_agent_hdrs(agent_token), "Idempotency-Key": f"idem-submit-{ticket_id}"},
     )
     assert r.status_code == 200, f"submit_review failed: {r.text}"
     assert r.json()["status"] == "in_review", f"expected in_review, got {r.json()['status']}"
@@ -162,11 +162,11 @@ async def test_human_jwt_actor_id_is_not_none(client, agent_token, monkeypatch):
     resp = await client.post(
         "/tickets",
         json={"id": ticket_id, "type": "story", "title": f"Ticket {ticket_id}", "files_touched": []},
-        headers=_agent_hdrs(agent_token),
+        headers={**_agent_hdrs(agent_token), "Idempotency-Key": f"idem-create-{ticket_id}"},
     )
     assert resp.status_code == 201, resp.text
 
-    r = await client.post(f"/tickets/{ticket_id}/claim", headers=_agent_hdrs(agent_token))
+    r = await client.post(f"/tickets/{ticket_id}/claim", headers={**_agent_hdrs(agent_token), "Idempotency-Key": f"idem-claim-{ticket_id}"})
     assert r.status_code == 200, f"claim failed: {r.text}"
 
     # Human calls /transition — the middleware correctly resolves the sub from JWT,
@@ -176,7 +176,7 @@ async def test_human_jwt_actor_id_is_not_none(client, agent_token, monkeypatch):
         r_transition = await client.post(
             f"/tickets/{ticket_id}/transition",
             json={"status": "todo"},
-            headers=_human_hdrs(),
+            headers={**_human_hdrs(), "Idempotency-Key": f"idem-transition-{ticket_id}"},
         )
 
     # The transition must at minimum reach the usecase (200); if it fails we skip
@@ -236,7 +236,7 @@ async def test_human_cannot_approve_unassigned_ticket(client, agent_token, monke
         respx.get(_JWKS_URL).mock(return_value=Response(200, json=_TEST_JWKS))
         r = await client.post(
             f"/tickets/{ticket_id}/complete",
-            headers=_human_hdrs(),
+            headers={**_human_hdrs(), "Idempotency-Key": f"idem-complete-{ticket_id}"},
         )
 
     assert r.status_code == 403, (

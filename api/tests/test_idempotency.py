@@ -65,20 +65,22 @@ async def test_replay_returns_same_response(mini_client):
     """
     AC-1: Same key on a second call returns the cached response without
           calling the handler again (no duplicate events).
-          Without a key the request proceeds normally (auto-generated key, no replay).
+          Without a key the request returns 400 (header is required).
     """
-    # 1. No header → still 200; auto-generated key means no replay protection but no error.
+    # 1. No header → 400; Idempotency-Key is required for mutation endpoints.
     resp_no_key = await mini_client.post("/mutate")
-    assert resp_no_key.status_code == 200
-    assert _state["call_count"] == 1
+    assert resp_no_key.status_code == 400, (
+        f"Expected 400 when Idempotency-Key is missing, got {resp_no_key.status_code}"
+    )
+    assert _state["call_count"] == 0, "Handler must not be called when header is missing"
 
-    # 2. First call with explicit key → 200, business logic executes once more.
+    # 2. First call with explicit key → 200, business logic executes.
     key = "client-idempotency-key-abc123"
     resp1 = await mini_client.post("/mutate", headers={"Idempotency-Key": key})
     assert resp1.status_code == 200
     body1 = resp1.json()
     assert body1["mutated"] is True
-    assert _state["call_count"] == 2, "Handler should have run twice total so far"
+    assert _state["call_count"] == 1, "Handler should have run exactly once"
 
     # 3. Second call with same key → same body, handler NOT invoked again.
     resp2 = await mini_client.post("/mutate", headers={"Idempotency-Key": key})
@@ -86,8 +88,8 @@ async def test_replay_returns_same_response(mini_client):
         f"Replay should return 200 from cache, got {resp2.status_code}"
     )
     assert resp2.json() == body1, "Replayed response body must be identical to the first"
-    assert _state["call_count"] == 2, (
-        f"Handler called {_state['call_count']} times — should still be 2 (no duplicate events for same key)"
+    assert _state["call_count"] == 1, (
+        f"Handler called {_state['call_count']} times — should still be 1 (no duplicate events for same key)"
     )
 
 

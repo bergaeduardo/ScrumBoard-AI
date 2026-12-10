@@ -64,19 +64,19 @@ async def _create_ticket(client, token: str, ticket_id: str) -> dict:
     resp = await client.post(
         "/tickets",
         json={"id": ticket_id, "type": "story", "title": f"Ticket {ticket_id}", "files_touched": []},
-        headers=_hdrs(token),
+        headers={**_hdrs(token), "Idempotency-Key": f"idem-create-{ticket_id}"},
     )
     assert resp.status_code == 201, resp.text
     return resp.json()
 
 
 async def _bring_to_in_review(client, token_assignee: str, ticket_id: str) -> None:
-    r = await client.post(f"/tickets/{ticket_id}/claim", headers=_hdrs(token_assignee))
+    r = await client.post(f"/tickets/{ticket_id}/claim", headers={**_hdrs(token_assignee), "Idempotency-Key": f"idem-claim-{ticket_id}"})
     assert r.status_code == 200, f"claim failed: {r.text}"
     r = await client.post(
         f"/tickets/{ticket_id}/submit_review",
         json={"commit_sha": "deadbeef" * 5},
-        headers=_hdrs(token_assignee),
+        headers={**_hdrs(token_assignee), "Idempotency-Key": f"idem-submit-{ticket_id}"},
     )
     assert r.status_code == 200, f"submit_review failed: {r.text}"
     assert r.json()["status"] == "in_review"

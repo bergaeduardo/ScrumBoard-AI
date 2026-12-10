@@ -53,9 +53,9 @@ async def setup(monkeypatch, admin_headers):
         qa = resp.json()
         qa_headers = {"Authorization": f"Bearer {qa['token']}"}
 
-        resp = await client.post("/tickets", json={"id": ticket_id, "type": "story", "title": "Status test"}, headers=dev_headers)
+        resp = await client.post("/tickets", json={"id": ticket_id, "type": "story", "title": "Status test"}, headers={**dev_headers, "Idempotency-Key": f"idem-create-{ticket_id}"})
         assert resp.status_code == 201
-        resp = await client.post(f"/tickets/{ticket_id}/claim", json={"actor_id": dev["id"]}, headers=dev_headers)
+        resp = await client.post(f"/tickets/{ticket_id}/claim", json={"actor_id": dev["id"]}, headers={**dev_headers, "Idempotency-Key": f"idem-claim-{ticket_id}"})
         assert resp.status_code == 200
 
     yield {
@@ -77,7 +77,7 @@ async def test_in_review_posts_pending_status(setup):
         resp = await client.post(
             f"/tickets/{setup['ticket_id']}/submit_review",
             json={"commit_sha": _TEST_SHA},
-            headers=setup["dev_headers"],
+            headers={**setup["dev_headers"], "Idempotency-Key": f"idem-submit-{setup['ticket_id']}"},
         )
     assert resp.status_code == 200
 
@@ -99,18 +99,18 @@ async def test_done_posts_success_status(setup):
         await client.post(
             f"/tickets/{setup['ticket_id']}/submit_review",
             json={"commit_sha": _TEST_SHA},
-            headers=setup["dev_headers"],
+            headers={**setup["dev_headers"], "Idempotency-Key": f"idem-submit-{setup['ticket_id']}"},
         )
         # verify advances ticket to approved (no GitHub API call)
         r_verify = await client.post(
             f"/tickets/{setup['ticket_id']}/verify",
-            headers=setup["qa_headers"],
+            headers={**setup["qa_headers"], "Idempotency-Key": f"idem-verify-{setup['ticket_id']}"},
         )
         assert r_verify.status_code == 200, f"/verify failed: {r_verify.text}"
         # complete posts success (call 1 → success)
         resp = await client.post(
             f"/tickets/{setup['ticket_id']}/complete",
-            headers=setup["qa_headers"],
+            headers={**setup["qa_headers"], "Idempotency-Key": f"idem-complete-{setup['ticket_id']}"},
         )
     assert resp.status_code == 200
 
@@ -131,13 +131,13 @@ async def test_rejected_posts_failure_status(setup):
         await client.post(
             f"/tickets/{setup['ticket_id']}/submit_review",
             json={"commit_sha": _TEST_SHA},
-            headers=setup["dev_headers"],
+            headers={**setup["dev_headers"], "Idempotency-Key": f"idem-submit-{setup['ticket_id']}"},
         )
         # reject posts failure (call 1 → failure)
         resp = await client.post(
             f"/tickets/{setup['ticket_id']}/reject",
             json={"comment": "needs fix"},
-            headers=setup["qa_headers"],
+            headers={**setup["qa_headers"], "Idempotency-Key": f"idem-reject-{setup['ticket_id']}"},
         )
     assert resp.status_code == 200
 
@@ -156,7 +156,7 @@ async def test_github_api_failure_does_not_block_transition(setup):
         resp = await client.post(
             f"/tickets/{setup['ticket_id']}/submit_review",
             json={"commit_sha": _TEST_SHA},
-            headers=setup["dev_headers"],
+            headers={**setup["dev_headers"], "Idempotency-Key": f"idem-submit-{setup['ticket_id']}"},
         )
     # Transition must succeed despite the GitHub API failing
     assert resp.status_code == 200

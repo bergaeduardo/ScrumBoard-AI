@@ -51,7 +51,7 @@ async def _make_ticket(client, headers, ticket_id: str, files: list[str]):
     resp = await client.post(
         "/tickets",
         json={"id": ticket_id, "type": "feat", "title": f"Ticket {ticket_id}", "files_touched": files},
-        headers=headers,
+        headers={**headers, "Idempotency-Key": f"idem-create-{ticket_id}"},
     )
     assert resp.status_code == 201
 
@@ -67,11 +67,11 @@ async def test_overlapping_scope_blocked(setup):
     await _make_ticket(client, headers, t2, ["api/app/domain/models.py"])
 
     # Claim t1 → in_progress
-    resp = await client.post(f"/tickets/{t1}/claim", headers=headers)
+    resp = await client.post(f"/tickets/{t1}/claim", headers={**headers, "Idempotency-Key": f"idem-claim-{t1}"})
     assert resp.status_code == 200
 
     # Claim t2 → should 409 (same file)
-    resp = await client.post(f"/tickets/{t2}/claim", headers=headers)
+    resp = await client.post(f"/tickets/{t2}/claim", headers={**headers, "Idempotency-Key": f"idem-claim-{t2}"})
     assert resp.status_code == 409
     assert "conflict" in resp.json()["detail"].lower()
 
@@ -87,10 +87,10 @@ async def test_prefix_overlap_detection(setup):
     await _make_ticket(client, headers, t1, ["api/app/domain/"])
     await _make_ticket(client, headers, t2, ["api/app/domain/models.py"])
 
-    resp = await client.post(f"/tickets/{t1}/claim", headers=headers)
+    resp = await client.post(f"/tickets/{t1}/claim", headers={**headers, "Idempotency-Key": f"idem-claim-{t1}"})
     assert resp.status_code == 200
 
-    resp = await client.post(f"/tickets/{t2}/claim", headers=headers)
+    resp = await client.post(f"/tickets/{t2}/claim", headers={**headers, "Idempotency-Key": f"idem-claim-{t2}"})
     assert resp.status_code == 409
 
 
@@ -104,10 +104,10 @@ async def test_non_overlapping_scope_allowed(setup):
     await _make_ticket(client, headers, t1, ["api/app/http/routes/boards.py"])
     await _make_ticket(client, headers, t2, ["frontend/src/components/kanban/"])
 
-    resp = await client.post(f"/tickets/{t1}/claim", headers=headers)
+    resp = await client.post(f"/tickets/{t1}/claim", headers={**headers, "Idempotency-Key": f"idem-claim-{t1}"})
     assert resp.status_code == 200
 
-    resp = await client.post(f"/tickets/{t2}/claim", headers=headers)
+    resp = await client.post(f"/tickets/{t2}/claim", headers={**headers, "Idempotency-Key": f"idem-claim-{t2}"})
     assert resp.status_code == 200
 
 
@@ -121,10 +121,10 @@ async def test_conflict_bypass_env_var(setup, monkeypatch):
     await _make_ticket(client, headers, t1, ["api/app/domain/models.py"])
     await _make_ticket(client, headers, t2, ["api/app/domain/models.py"])
 
-    resp = await client.post(f"/tickets/{t1}/claim", headers=headers)
+    resp = await client.post(f"/tickets/{t1}/claim", headers={**headers, "Idempotency-Key": f"idem-claim-{t1}"})
     assert resp.status_code == 200
 
     monkeypatch.setenv("SKIP_CONFLICT_CHECK", "true")
 
-    resp = await client.post(f"/tickets/{t2}/claim", headers=headers)
+    resp = await client.post(f"/tickets/{t2}/claim", headers={**headers, "Idempotency-Key": f"idem-claim-{t2}"})
     assert resp.status_code == 200

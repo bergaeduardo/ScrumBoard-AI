@@ -65,19 +65,19 @@ async def _create_ticket(client, token: str, ticket_id: str) -> dict:
     resp = await client.post(
         "/tickets",
         json={"id": ticket_id, "type": "story", "title": f"RG test {ticket_id}"},
-        headers=_hdrs(token),
+        headers={**_hdrs(token), "Idempotency-Key": f"idem-create-{ticket_id}"},
     )
     assert resp.status_code == 201, f"ticket creation failed: {resp.text}"
     return resp.json()
 
 
 async def _move_to_in_review(client, dev_token: str, ticket_id: str) -> None:
-    r = await client.post(f"/tickets/{ticket_id}/claim", headers=_hdrs(dev_token))
+    r = await client.post(f"/tickets/{ticket_id}/claim", headers={**_hdrs(dev_token), "Idempotency-Key": f"idem-claim-{ticket_id}"})
     assert r.status_code == 200, f"claim failed: {r.text}"
     r = await client.post(
         f"/tickets/{ticket_id}/submit_review",
         json={"commit_sha": "deadbeef01234567890123456789012345678901"},
-        headers=_hdrs(dev_token),
+        headers={**_hdrs(dev_token), "Idempotency-Key": f"idem-submit-{ticket_id}"},
     )
     assert r.status_code == 200, f"submit_review failed: {r.text}"
 
@@ -91,7 +91,7 @@ async def test_verify_endpoint_exists(client, tokens):
     await _create_ticket(client, dev_token, tid)
     await _move_to_in_review(client, dev_token, tid)
 
-    r = await client.post(f"/tickets/{tid}/verify", headers=_hdrs(_reviewer_token))
+    r = await client.post(f"/tickets/{tid}/verify", headers={**_hdrs(_reviewer_token), "Idempotency-Key": f"idem-verify-{tid}"})
     assert r.status_code != 404, (
         "/verify endpoint not registered — got 404. "
         "Feature SCRUM-075 not implemented yet."
@@ -109,7 +109,7 @@ async def test_complete_endpoint_exists(client, tokens):
     await _move_to_in_review(client, dev_token, tid)
 
     # /verify must set ticket to 'approved'
-    r_verify = await client.post(f"/tickets/{tid}/verify", headers=_hdrs(reviewer_token))
+    r_verify = await client.post(f"/tickets/{tid}/verify", headers={**_hdrs(reviewer_token), "Idempotency-Key": f"idem-verify-{tid}"})
     assert r_verify.status_code in (200, 201), (
         f"/verify endpoint missing or broken: {r_verify.status_code} {r_verify.text}"
     )
@@ -118,7 +118,7 @@ async def test_complete_endpoint_exists(client, tokens):
     )
 
     # /complete must succeed from 'approved' state
-    r_complete = await client.post(f"/tickets/{tid}/complete", headers=_hdrs(reviewer_token))
+    r_complete = await client.post(f"/tickets/{tid}/complete", headers={**_hdrs(reviewer_token), "Idempotency-Key": f"idem-complete-{tid}"})
     assert r_complete.status_code in (200, 201), (
         f"/complete from approved state failed: {r_complete.status_code} {r_complete.text}"
     )
@@ -138,7 +138,7 @@ async def test_verify_requires_reviewer_role(client, tokens):
     await _move_to_in_review(client, dev_token, tid)
 
     # dev agent (non-reviewer) calls /verify
-    r = await client.post(f"/tickets/{tid}/verify", headers=_hdrs(dev_token))
+    r = await client.post(f"/tickets/{tid}/verify", headers={**_hdrs(dev_token), "Idempotency-Key": f"idem-verify-{tid}-dev"})
     assert r.status_code == 403, (
         f"expected 403 for non-reviewer calling /verify, got {r.status_code}. "
         f"Feature SCRUM-075 role check not implemented."
@@ -156,7 +156,7 @@ async def test_complete_requires_approved_state(client, tokens):
     await _move_to_in_review(client, dev_token, tid)
 
     # Try to complete without going through /verify (ticket is in_review, not approved)
-    r = await client.post(f"/tickets/{tid}/complete", headers=_hdrs(reviewer_token))
+    r = await client.post(f"/tickets/{tid}/complete", headers={**_hdrs(reviewer_token), "Idempotency-Key": f"idem-complete-{tid}"})
     assert r.status_code == 422, (
         f"expected 422 when completing a ticket not in 'approved' state, "
         f"got {r.status_code}. Review gate not enforced."
