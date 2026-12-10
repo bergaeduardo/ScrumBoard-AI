@@ -3,6 +3,8 @@ title: Endpoint POST /tickets/{id}/verify y complete condicionado a criterios ve
 type: feature
 phase: 5
 estimate: L
+status: todo
+rework_count: 1
 assignee: '@dev'
 depends_on:
 - SCRUM-073

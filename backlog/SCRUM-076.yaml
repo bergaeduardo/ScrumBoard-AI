@@ -3,6 +3,8 @@ title: 'Reglas de la máquina de estados: dueños de transiciones, deps, colisio
 type: bug
 phase: 5
 estimate: M
+status: todo
+rework_count: 1
 assignee: '@dev'
 depends_on:
 - SCRUM-074

@@ -3,6 +3,8 @@ title: Idempotency-Key real en todas las mutaciones + montar router de import/ex
 type: feature
 phase: 5
 estimate: M
+status: todo
+rework_count: 1
 assignee: '@dev'
 depends_on:
 - SCRUM-076
