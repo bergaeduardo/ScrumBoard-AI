@@ -59,7 +59,7 @@ async def _create_ticket(client, headers, ticket_id, embedding=None):
             "title": f"Ticket {ticket_id}",
             "files_touched": [],
         },
-        headers=headers,
+        headers={**headers, "Idempotency-Key": f"idem-create-{ticket_id}"},
     )
     assert resp.status_code == 201
     if embedding is not None:

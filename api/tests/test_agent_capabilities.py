@@ -95,7 +95,7 @@ async def test_capability_boost_in_auto_assign(setup):
     await client.post(
         "/tickets",
         json={"id": past_id, "type": "feat", "title": f"Past {past_id}", "files_touched": []},
-        headers=headers,
+        headers={**headers, "Idempotency-Key": f"idem-create-{past_id}"},
     )
     conn = psycopg2.connect(_SYNC_DSN)
     try:
@@ -117,7 +117,7 @@ async def test_capability_boost_in_auto_assign(setup):
     await client.post(
         "/tickets",
         json={"id": ticket_id, "type": "feat", "title": f"Target {ticket_id}", "files_touched": []},
-        headers=headers,
+        headers={**headers, "Idempotency-Key": f"idem-create-{ticket_id}"},
     )
     conn = psycopg2.connect(_SYNC_DSN)
     try:

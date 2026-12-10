@@ -50,7 +50,7 @@ async def setup(admin_headers):
         resp = await client.post(
             "/tickets",
             json={"id": ticket_id, "type": "story", "title": "Agent perf test ticket"},
-            headers=dev_headers,
+            headers={**dev_headers, "Idempotency-Key": f"idem-create-{ticket_id}"},
         )
         assert resp.status_code == 201
 
@@ -71,7 +71,7 @@ async def test_state_transitions_write_agent_actions(setup):
         resp = await client.post(
             f"/tickets/{setup['ticket_id']}/claim",
             json={"actor_id": setup["dev_id"]},
-            headers=setup["dev_headers"],
+            headers={**setup["dev_headers"], "Idempotency-Key": f"idem-claim-{setup['ticket_id']}"},
         )
     assert resp.status_code == 200
 

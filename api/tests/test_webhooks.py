@@ -71,7 +71,7 @@ async def setup(client, admin_headers):
     resp = await client.post(
         "/tickets",
         json={"id": ticket_id, "type": "story", "title": "Webhook test ticket"},
-        headers=headers,
+        headers={**headers, "Idempotency-Key": f"idem-create-{ticket_id}"},
     )
     assert resp.status_code == 201
 
@@ -112,7 +112,7 @@ async def test_dispatch_on_transition(setup):
         resp = await client.post(
             f"/tickets/{setup['ticket_id']}/transition",
             json={"status": "in_progress"},
-            headers=setup["headers"],
+            headers={**setup["headers"], "Idempotency-Key": f"idem-transition-{setup['ticket_id']}"},
         )
     assert resp.status_code == 200
 
