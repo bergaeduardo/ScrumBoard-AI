@@ -170,6 +170,24 @@ async def submit_review(db: AsyncSession, ticket_id: str, commit_sha: str, actor
 async def complete(db: AsyncSession, ticket_id: str, actor_id: int, idempotency_key: str | None = None) -> Ticket:
     ticket = await _get_ticket_or_404(db, ticket_id)
     review_gate(ticket, actor_id)
+
+    # Verificar que el commit verificado coincide con el commit actual del ticket
+    from sqlalchemy import select as _select
+    from app.domain.models import AcceptanceCriterion
+    ac_result = await db.execute(
+        _select(AcceptanceCriterion).where(AcceptanceCriterion.ticket_id == ticket_id)
+    )
+    criteria = list(ac_result.scalars().all())
+    if criteria:
+        mismatched = [
+            c for c in criteria
+            if not c.passed or c.commit_sha_verified != ticket.commit_sha
+        ]
+        if mismatched:
+            raise DomainError(
+                "Ticket has unverified or stale criteria — run /verify first on current commit"
+            )
+
     StateMachine().transition(ticket, TicketStatus.done, actor_id)
     await _write_event(db, "ticket.completed", actor_id, ticket_id, {}, idempotency_key=idempotency_key)
     await agent_stats.record_action(db, actor_id, "complete", ticket_id)
@@ -181,8 +199,15 @@ async def complete(db: AsyncSession, ticket_id: str, actor_id: int, idempotency_
     return ticket
 
 
-async def verify(db: AsyncSession, ticket_id: str, actor_id: int, idempotency_key: str | None = None) -> Ticket:
+async def verify(db: AsyncSession, ticket_id: str, actor_id: int, idempotency_key: str | None = None, worktree_path: str | None = None) -> Ticket:
     ticket = await _get_ticket_or_404(db, ticket_id)
+    commit_sha = ticket.commit_sha or ""
+
+    # Ejecutar criteria si hay worktree_path disponible
+    if worktree_path:
+        from app.usecases.verification import run_criteria
+        await run_criteria(db, ticket_id, commit_sha, actor_id, worktree_path)
+
     StateMachine().transition(ticket, TicketStatus.approved, actor_id)
     await _write_event(db, "ticket.verified", actor_id, ticket_id, {}, idempotency_key=idempotency_key)
     await db.commit()

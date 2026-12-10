@@ -179,6 +179,8 @@ async def verify_ticket(
         return JSONResponse(content=body_data, status_code=status_code)
     try:
         ticket = await svc.verify(db, ticket_id, agent.id, idempotency_key=idem_key)
+    except ValueError as e:
+        raise HTTPException(status_code=409, detail=str(e))
     except DomainError as e:
         raise HTTPException(status_code=422, detail=str(e))
     result = jsonable_encoder(_ticket_dict(ticket))
