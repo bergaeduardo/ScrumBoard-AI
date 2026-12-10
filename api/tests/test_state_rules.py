@@ -8,7 +8,6 @@ AC covered:
   test_cancelled_status                      — cancelled status, transition, migration file
 """
 
-import os
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
