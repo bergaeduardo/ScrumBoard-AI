@@ -163,11 +163,11 @@ async def test_state_transition_writes_event(client, tokens):
     resp = await client.post(
         "/tickets",
         json={"id": tid, "type": "story", "title": f"Event test {tid}", "files_touched": []},
-        headers=_hdrs(tok),
+        headers={**_hdrs(tok), "Idempotency-Key": f"idem-create-{tid}"},
     )
     assert resp.status_code == 201, resp.text
 
-    r_claim = await client.post(f"/tickets/{tid}/claim", headers=_hdrs(tok))
+    r_claim = await client.post(f"/tickets/{tid}/claim", headers={**_hdrs(tok), "Idempotency-Key": f"idem-claim-{tid}"})
     assert r_claim.status_code == 200, r_claim.text
     assert r_claim.json()["status"] == "in_progress"
 

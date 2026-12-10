@@ -59,7 +59,11 @@ async def _create_ticket(client, token: str, ticket_id: str, files_touched: list
         "title": f"Ticket {ticket_id}",
         "files_touched": files_touched or [],
     }
-    resp = await client.post("/tickets", json=payload, headers=_hdrs(token))
+    resp = await client.post(
+        "/tickets",
+        json=payload,
+        headers={**_hdrs(token), "Idempotency-Key": f"idem-create-{ticket_id}"},
+    )
     assert resp.status_code == 201, resp.text
     return resp.json()
 
@@ -72,11 +76,11 @@ async def test_claim_collision_detection(client, tokens):
     await _create_ticket(client, tok_a, tid_a, ["api/app/main.py", "api/app/models.py"])
     await _create_ticket(client, tok_a, tid_b, ["api/app/main.py", "api/app/other.py"])
 
-    r1 = await client.post(f"/tickets/{tid_a}/claim", headers=_hdrs(tok_a))
+    r1 = await client.post(f"/tickets/{tid_a}/claim", headers={**_hdrs(tok_a), "Idempotency-Key": f"idem-claim-{tid_a}"})
     assert r1.status_code == 200, r1.text
     assert r1.json()["status"] == "in_progress"
 
-    r2 = await client.post(f"/tickets/{tid_b}/claim", headers=_hdrs(tok_b))
+    r2 = await client.post(f"/tickets/{tid_b}/claim", headers={**_hdrs(tok_b), "Idempotency-Key": f"idem-claim-{tid_b}"})
     assert r2.status_code == 409, r2.text
 
 
@@ -86,14 +90,14 @@ async def test_submit_review_records_commit_sha(client, tokens):
 
     await _create_ticket(client, tok_a, tid, [])
 
-    r1 = await client.post(f"/tickets/{tid}/claim", headers=_hdrs(tok_a))
+    r1 = await client.post(f"/tickets/{tid}/claim", headers={**_hdrs(tok_a), "Idempotency-Key": f"idem-claim-{tid}"})
     assert r1.status_code == 200, r1.text
 
     sha = "abc1234def5678901234567890123456789012ab"
     r2 = await client.post(
         f"/tickets/{tid}/submit_review",
         json={"commit_sha": sha},
-        headers=_hdrs(tok_a),
+        headers={**_hdrs(tok_a), "Idempotency-Key": f"idem-submit-{tid}"},
     )
     assert r2.status_code == 200, r2.text
     data = r2.json()
@@ -117,31 +121,31 @@ async def test_complete_review_gate(client, tokens, admin_headers):
 
     await _create_ticket(client, tok_a, tid, [])
 
-    r1 = await client.post(f"/tickets/{tid}/claim", headers=_hdrs(tok_a))
+    r1 = await client.post(f"/tickets/{tid}/claim", headers={**_hdrs(tok_a), "Idempotency-Key": f"idem-claim-{tid}"})
     assert r1.status_code == 200, r1.text
 
     r2 = await client.post(
         f"/tickets/{tid}/submit_review",
         json={"commit_sha": "deadbeef" * 5},
-        headers=_hdrs(tok_a),
+        headers={**_hdrs(tok_a), "Idempotency-Key": f"idem-submit-{tid}"},
     )
     assert r2.status_code == 200, r2.text
 
     # /complete from in_review must be rejected (requires approved state — SCRUM-075)
-    r_pre = await client.post(f"/tickets/{tid}/complete", headers=_hdrs(tok_b))
+    r_pre = await client.post(f"/tickets/{tid}/complete", headers={**_hdrs(tok_b), "Idempotency-Key": f"idem-complete-{tid}-pre"})
     assert r_pre.status_code == 422, r_pre.text
 
     # reviewer /verify advances ticket to approved
-    r_verify = await client.post(f"/tickets/{tid}/verify", headers=_hdrs(tok_reviewer))
+    r_verify = await client.post(f"/tickets/{tid}/verify", headers={**_hdrs(tok_reviewer), "Idempotency-Key": f"idem-verify-{tid}"})
     assert r_verify.status_code == 200, r_verify.text
     assert r_verify.json()["status"] == "approved"
 
     # self-approval (assignee tok_a) must still be blocked
-    r3 = await client.post(f"/tickets/{tid}/complete", headers=_hdrs(tok_a))
+    r3 = await client.post(f"/tickets/{tid}/complete", headers={**_hdrs(tok_a), "Idempotency-Key": f"idem-complete-{tid}-r3"})
     assert r3.status_code == 422, r3.text
 
     # different agent (tok_b) can complete from approved
-    r4 = await client.post(f"/tickets/{tid}/complete", headers=_hdrs(tok_b))
+    r4 = await client.post(f"/tickets/{tid}/complete", headers={**_hdrs(tok_b), "Idempotency-Key": f"idem-complete-{tid}-r4"})
     assert r4.status_code == 200, r4.text
     assert r4.json()["status"] == "done"
 
@@ -153,30 +157,30 @@ async def test_reject_auto_blocks_at_third(client, tokens):
     await _create_ticket(client, tok_a, tid, [])
 
     # Cycle 1: todo -> in_progress (claim) -> in_review (submit)
-    r = await client.post(f"/tickets/{tid}/claim", headers=_hdrs(tok_a))
+    r = await client.post(f"/tickets/{tid}/claim", headers={**_hdrs(tok_a), "Idempotency-Key": f"idem-claim-{tid}"})
     assert r.status_code == 200, r.text
-    r = await client.post(f"/tickets/{tid}/submit_review", json={"commit_sha": "cafebabe" * 5}, headers=_hdrs(tok_a))
+    r = await client.post(f"/tickets/{tid}/submit_review", json={"commit_sha": "cafebabe" * 5}, headers={**_hdrs(tok_a), "Idempotency-Key": f"idem-submit-{tid}-01"})
     assert r.status_code == 200, r.text
 
-    r = await client.post(f"/tickets/{tid}/reject", json={"comment": "not good"}, headers=_hdrs(tok_b))
+    r = await client.post(f"/tickets/{tid}/reject", json={"comment": "not good"}, headers={**_hdrs(tok_b), "Idempotency-Key": f"idem-reject-{tid}-01"})
     assert r.status_code == 200, r.text
     assert r.json()["rework_count"] == 1
     assert r.json()["status"] == "in_progress"
 
     # Cycle 2: already in_progress, just submit_review
-    r = await client.post(f"/tickets/{tid}/submit_review", json={"commit_sha": "cafebabe" * 5}, headers=_hdrs(tok_a))
+    r = await client.post(f"/tickets/{tid}/submit_review", json={"commit_sha": "cafebabe" * 5}, headers={**_hdrs(tok_a), "Idempotency-Key": f"idem-submit-{tid}-02"})
     assert r.status_code == 200, r.text
 
-    r = await client.post(f"/tickets/{tid}/reject", json={"comment": "still bad"}, headers=_hdrs(tok_b))
+    r = await client.post(f"/tickets/{tid}/reject", json={"comment": "still bad"}, headers={**_hdrs(tok_b), "Idempotency-Key": f"idem-reject-{tid}-02"})
     assert r.status_code == 200, r.text
     assert r.json()["rework_count"] == 2
     assert r.json()["status"] == "in_progress"
 
     # Cycle 3: third rejection auto-blocks
-    r = await client.post(f"/tickets/{tid}/submit_review", json={"commit_sha": "cafebabe" * 5}, headers=_hdrs(tok_a))
+    r = await client.post(f"/tickets/{tid}/submit_review", json={"commit_sha": "cafebabe" * 5}, headers={**_hdrs(tok_a), "Idempotency-Key": f"idem-submit-{tid}-03"})
     assert r.status_code == 200, r.text
 
-    r = await client.post(f"/tickets/{tid}/reject", json={"comment": "blocked"}, headers=_hdrs(tok_b))
+    r = await client.post(f"/tickets/{tid}/reject", json={"comment": "blocked"}, headers={**_hdrs(tok_b), "Idempotency-Key": f"idem-reject-{tid}-03"})
     assert r.status_code == 200, r.text
     assert r.json()["rework_count"] == 3
     assert r.json()["status"] == "blocked"

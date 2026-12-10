@@ -82,7 +82,7 @@ async def _make_ticket(client, headers, ticket_id: str, sprint_id: int, files: l
             "sprint_id": sprint_id,
             "files_touched": files or [],
         },
-        headers=headers,
+        headers={**headers, "Idempotency-Key": f"idem-create-{ticket_id}"},
     )
     assert resp.status_code == 201
 
@@ -103,7 +103,7 @@ async def test_subscribe_receives_claimed_event(setup):
         published.append({"board_id": bid, "event_type": event_type, **payload})
 
     with patch("app.adapters.event_bus.publish_board_event", side_effect=_mock_publish):
-        resp = await client.post(f"/tickets/{ticket_id}/claim", headers=headers)
+        resp = await client.post(f"/tickets/{ticket_id}/claim", headers={**headers, "Idempotency-Key": f"idem-claim-{ticket_id}"})
         assert resp.status_code == 200
 
     assert any(e["event_type"] == "ticket_claimed" and e["ticket_id"] == ticket_id for e in published)
@@ -125,7 +125,7 @@ async def test_event_payload_fields(setup):
         published.append({"board_id": bid, "event_type": event_type, **payload})
 
     with patch("app.adapters.event_bus.publish_board_event", side_effect=_mock_publish):
-        await client.post(f"/tickets/{ticket_id}/claim", headers=headers)
+        await client.post(f"/tickets/{ticket_id}/claim", headers={**headers, "Idempotency-Key": f"idem-claim-{ticket_id}"})
 
     claimed = next(e for e in published if e["event_type"] == "ticket_claimed")
     assert "event_type" in claimed
@@ -150,7 +150,7 @@ async def test_subscription_scoped_to_board(setup):
         published_board_ids.append(bid)
 
     with patch("app.adapters.event_bus.publish_board_event", side_effect=_mock_publish):
-        await client.post(f"/tickets/{ticket_id}/claim", headers=headers)
+        await client.post(f"/tickets/{ticket_id}/claim", headers={**headers, "Idempotency-Key": f"idem-claim-{ticket_id}"})
 
     assert board_id in published_board_ids
     # All events should be for the correct board
@@ -175,10 +175,10 @@ async def test_conflict_event_published_to_sse(setup):
         published.append({"board_id": bid, "event_type": event_type, **payload})
 
     with patch("app.adapters.event_bus.publish_board_event", side_effect=_mock_publish):
-        resp1 = await client.post(f"/tickets/{t1}/claim", headers=headers)
+        resp1 = await client.post(f"/tickets/{t1}/claim", headers={**headers, "Idempotency-Key": f"idem-claim-{t1}"})
         assert resp1.status_code == 200
 
-        resp2 = await client.post(f"/tickets/{t2}/claim", headers=headers)
+        resp2 = await client.post(f"/tickets/{t2}/claim", headers={**headers, "Idempotency-Key": f"idem-claim-{t2}"})
         assert resp2.status_code == 409
 
     assert any(e["event_type"] == "ticket_conflict" for e in published)
