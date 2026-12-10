@@ -112,15 +112,41 @@ async def get_ticket(db: AsyncSession, ticket_id: str) -> Ticket | None:
 
 
 async def claim(db: AsyncSession, ticket_id: str, actor_id: int, idempotency_key: str | None = None) -> Ticket:
-    ticket = await _get_ticket_or_404(db, ticket_id)
-
-    in_progress = await db.execute(
-        select(Ticket).where(Ticket.status == TicketStatus.in_progress.value)
+    # SELECT … FOR UPDATE to prevent concurrent double-claim
+    result = await db.execute(
+        select(Ticket).where(Ticket.id == ticket_id).with_for_update()
     )
-    in_progress_tickets = list(in_progress.scalars().all())
+    ticket = result.scalar_one_or_none()
+    if ticket is None:
+        raise DomainError(f"Ticket {ticket_id} not found")
+
+    # Check that all depends_on tickets are done
+    dep_result = await db.execute(
+        select(TicketDependency).where(TicketDependency.ticket_id == ticket_id)
+    )
+    deps = list(dep_result.scalars().all())
+    dep_ids = [d.depends_on_id for d in deps]
+    if dep_ids:
+        not_done_result = await db.execute(
+            select(Ticket).where(
+                Ticket.id.in_(dep_ids),
+                Ticket.status != TicketStatus.done.value,
+            )
+        )
+        not_done = list(not_done_result.scalars().all())
+        if not_done:
+            raise ValueError(f"Dependency {not_done[0].id} is not done")
+
+    # Check conflicts against both in_progress and in_review tickets
+    busy_result = await db.execute(
+        select(Ticket).where(
+            Ticket.status.in_([TicketStatus.in_progress.value, TicketStatus.in_review.value])
+        )
+    )
+    busy_tickets = list(busy_result.scalars().all())
 
     files = ticket.files_touched or []
-    conflicts = conflict_detector.detect_conflicts(files, in_progress_tickets)
+    conflicts = conflict_detector.detect_conflicts(files, busy_tickets)
 
     board_id = await _resolve_board_id(db, ticket)
 
@@ -192,6 +218,8 @@ async def verify(db: AsyncSession, ticket_id: str, actor_id: int, idempotency_ke
 
 async def reject(db: AsyncSession, ticket_id: str, actor_id: int, comment: str, idempotency_key: str | None = None) -> Ticket:
     ticket = await _get_ticket_or_404(db, ticket_id)
+    if ticket.status != TicketStatus.in_review.value:
+        raise DomainError("reject is only valid from in_review state")
     auto_blocked = False
     try:
         reject_rule(ticket)
