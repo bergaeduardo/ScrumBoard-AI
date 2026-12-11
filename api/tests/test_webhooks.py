@@ -150,7 +150,7 @@ async def test_retry_on_failure(setup):
             await client.post(
                 f"/tickets/{setup['ticket_id']}/transition",
                 json={"status": "in_progress"},
-                headers=setup["headers"],
+                headers={**setup["headers"], "Idempotency-Key": f"idem-retry-{setup['ticket_id']}"},
             )
 
     # Check delivery is in "retrying" state after attempt 1
@@ -196,7 +196,7 @@ async def test_delivery_history(setup):
             await client.post(
                 f"/tickets/{setup['ticket_id']}/transition",
                 json={"status": "in_progress"},
-                headers=setup["headers"],
+                headers={**setup["headers"], "Idempotency-Key": f"idem-history-{setup['ticket_id']}"},
             )
 
     # Fetch delivery history
