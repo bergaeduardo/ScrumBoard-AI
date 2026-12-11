@@ -102,7 +102,7 @@ async def test_generic_transition_cannot_complete(client, tokens):
     r_done = await client.post(
         f"/tickets/{tid1}/transition",
         json={"status": "done"},
-        headers=_hdrs(tok_b),
+        headers={**_hdrs(tok_b), "Idempotency-Key": f"idem-transition-done-{tid1}"},
     )
     assert r_done.status_code == 422, (
         f"BUG SCRUM-074: /transition accepted status=done (got {r_done.status_code}). "
@@ -117,7 +117,7 @@ async def test_generic_transition_cannot_complete(client, tokens):
     r_back = await client.post(
         f"/tickets/{tid2}/transition",
         json={"status": "in_progress"},
-        headers=_hdrs(tok_b),
+        headers={**_hdrs(tok_b), "Idempotency-Key": f"idem-transition-back-{tid2}"},
     )
     assert r_back.status_code == 422, (
         f"BUG SCRUM-074: /transition accepted in_review→in_progress (got {r_back.status_code}). "
