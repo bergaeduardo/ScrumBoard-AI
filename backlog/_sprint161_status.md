@@ -1,6 +1,6 @@
 # Sprint 16.1 — Rework (Bootstrap)
 
-**Estado:** blocked — SCRUM-076 con ACs no verificables (ver §QA — Re-review 2026-12-11)
+**Estado:** listo para cerrar — 3/3 tickets done y aprobados; pendiente CI verde sobre el commit de cierre
 **Iniciado:** 2026-12-10
 **Gestión:** Bootstrap (sin review gate del tablero — estado en este archivo)
 **Contexto:** Revisión externa Sprint 16 — 074 ✅ y 078 ✅ aprobados; 075/076/077 con defectos críticos.
@@ -22,7 +22,7 @@
 | ID | Título | Estimado | Estado | Worktree | Commit | @qa | Rechazos |
 |----|--------|----------|--------|----------|--------|-----|----------|
 | SCRUM-075 | /verify ejecuta criterion_executor + complete condicionado | L | done | wt/SCRUM-075-s161 | bcd45fb → merged | ✅ APPROVED (re-review 2026-12-11, ver §QA) | 1 |
-| SCRUM-076 | FOR UPDATE + depends_on + cancelled + reject válido | M | **blocked** | wt/SCRUM-076-s161 | b86d440 → merged | ⛔ NO VERIFICABLE (re-review 2026-12-11, ver §QA) | 1 |
+| SCRUM-076 | FOR UPDATE + depends_on + cancelled + reject válido | M | done | wt/SCRUM-076-s161 | b86d440 → merged | ✅ APPROVED (re-review 2 2026-12-11, ver §QA-2) | 1 |
 | SCRUM-077 | Restaurar 400 + caché Postgres | M | done | wt/SCRUM-077-s161 | c8ce6af+3e94ee5 → merged | ✅ APPROVED (re-review 2026-12-11, ver §QA) | 1 |
 
 ## Defectos a corregir por ticket
@@ -112,11 +112,84 @@ No se renombró nada: la regla prohíbe tocar tests o ACs. Decisión de Eduardo.
 **Nota:** `api/alembic/versions/0010_add_cancelled_status.py` en `files_touched` de
 SCRUM-076 no existe; la migración real es `0012_add_cancelled_status.py`.
 
+## QA-2 — Re-verificación SCRUM-076 tras corregir los targets (2026-12-11)
+
+**Decisión de Eduardo:** reescribir los 4 `target` de AC apuntando a los nombres reales
+(opción B), en lugar de renombrar las clases de test (opción A).
+
+**Por qué B y no A:** `api/pyproject.toml` no define `python_classes`, así que rige el
+default de pytest `Test*`. Renombrar `TestTransitionOwnership` → `test_transition_ownership`
+habría dejado la clase **sin colectar** — cero tests en silencio, peor que el
+`ERROR: not found`. Opción A implicaba colapsar 9 métodos granulares en 4 funciones
+monolíticas y perder qué conducta se rompe. El error estaba en el puntero, no en los tests.
+
+**Cambio aplicado** (`backlog/SCRUM-076.yaml`) — solo el campo `target`; los 4 `desc`
+quedaron byte-idénticos, no se debilitó ninguna aserción:
+
+| AC | target anterior (no resolvía) | target nuevo |
+|---|---|---|
+| 1 | `::test_transition_ownership` | `::TestTransitionOwnership` |
+| 2 | `::test_claim_checks_deps_and_review_collisions` | `::TestClaimChecksDepsAndReviewCollisions` |
+| 3 | `::test_concurrent_claim_single_winner` | `::TestConcurrentClaimSingleWinner` |
+| 4 | `::test_cancelled_status` | `::TestCancelledStatus` |
+
+Además `files_touched`: `0010_add_cancelled_status.py` → `0012_add_cancelled_status.py`
+(la migración `0010` no existe; la real es `0012`).
+
+**Revisor:** ClaudIA (no un @qa independiente — declarado).
+**Hora de inicio:** 2026-12-11T15:20:42Z
+**Hora de fin:** 2026-12-11T15:23:01Z
+**Commit bajo revisión:** `21c8b77` + el cambio de `SCRUM-076.yaml` de este commit
+
+**Comando exacto** — los ACs se ejecutaron por la ruta real del producto
+(`criterion_executor.execute()`, la que usa `POST /verify`), con `cwd` en la raíz del
+worktree, leyendo los targets desde el YAML sin transcribirlos a mano:
+
+```
+cd <repo-root>
+PYTHONPATH=<repo-root>/api python -c "
+import yaml
+from app.adapters.criterion_executor import execute
+d = yaml.safe_load(open('backlog/SCRUM-076.yaml', encoding='utf-8'))
+for c in d['acceptance_criteria']:
+    r = execute(c['runner'], c['target'], cwd='<repo-root>', timeout=120)
+    print('PASSED' if r.passed else 'FAILED', c['target'], r.output_digest[:16])
+"
+```
+
+**Resultado — 4/4 PASSED vía `criterion_executor`:**
+
+| AC target | Veredicto | output_digest (16) |
+|---|---|---|
+| `::TestTransitionOwnership` | ✅ PASSED | `34c2561fdaefd3a3` |
+| `::TestClaimChecksDepsAndReviewCollisions` | ✅ PASSED | `b117de4c15a1f7a3` |
+| `::TestConcurrentClaimSingleWinner` | ✅ PASSED | `7e8883ead7935da8` |
+| `::TestCancelledStatus` | ✅ PASSED | `881f44c15bc4b735` |
+
+Los 4 targets además pasan el allowlist de `criterion_executor`
+(`^[\w/.-]+\.py(::[\w\[\]-]+)*$`), por lo que `/verify` sobre SCRUM-076 ahora graba
+`passed=true` + digest en vez de fallar indefinidamente.
+
+**Regresión:** suite completo `227 passed, 1 skipped, 0 failed`; `ruff` all checks passed.
+
+**Veredicto SCRUM-076: ✅ APPROVED** — 4/4 ACs verificables y en verde.
+
+## Seguimiento abierto (no bloquea el cierre)
+
+- `/verify` nunca se corrió contra SCRUM-076 durante el sprint: es la única explicación de
+  que el ticket llegara a `done` + APPROVED con 0 ACs ejecutables. Hoy un target inexistente
+  y un test que falla colapsan ambos a `passed=False`; deberían distinguirse, y "target no
+  resuelve" debería ser ruidoso en el cierre de sprint. Candidato a ticket propio.
+
 ## CI sobre el commit de cierre candidato
 
 - Run #33 — `bede982` — **Success**, 7/7 jobs obligatorios en verde
-- https://github.com/bergaeduardo/ScrumBoard-AI/actions/runs/48787526853
-- `e2e` falló (exit 1) pero es `continue-on-error: true` — marcado `# TEMPORAL: ver SCRUM-089`, no obligatorio
+  https://github.com/bergaeduardo/ScrumBoard-AI/actions/runs/48787526853
+- Run #34 — `21c8b77` — **Success**, 7/7 jobs obligatorios en verde
+  https://github.com/bergaeduardo/ScrumBoard-AI/actions/runs/48791876689
+- `e2e` falló en ambos (exit 1) pero es `continue-on-error: true` — marcado
+  `# TEMPORAL: ver SCRUM-089`, no obligatorio
+- **Commit de cierre definitivo: pendiente del run sobre el commit de QA-2.**
 
 ## Eventos
 
@@ -126,3 +199,6 @@ SCRUM-076 no existe; la migración real es `0012_add_cancelled_status.py`.
   el barrido de SCRUM-077. Suite local: 227 passed, 1 skipped, 0 failed.
 - 2026-12-11: Re-review de QA con registro completo. SCRUM-075 y SCRUM-077 aprobados;
   SCRUM-076 → `blocked` por ACs no verificables. **Sprint NO cerrado.**
+- 2026-12-11: Eduardo elige opción B. Corregidos los 4 `target` de AC de SCRUM-076 y la
+  referencia a la migración; `desc` sin cambios. QA-2: 4/4 ACs PASSED vía
+  `criterion_executor`. SCRUM-076 → `done` + APPROVED. 3/3 tickets aprobados.
