@@ -1,7 +1,8 @@
 # Sprint 16.2 — /verify conectado de verdad + caché de idempotencia (Bootstrap)
 
-**Estado:** in-progress
+**Estado:** ✅ CERRADO (2026-12-14) — commit de cierre `8af5c18`, run #37 con 7/7 obligatorios en verde
 **Iniciado:** 2026-12-14
+**Cerrado:** 2026-12-14
 **Gestión:** Bootstrap (sin review gate del tablero — estado en este archivo)
 **Contexto:** Revisión externa del Sprint 16.1 (`docs/PLAN_MEJORAS.md`, master @ 600da8e).
 SCRUM-076 aprobado. Reaperturas de 075 y 077 + SCRUM-090 nuevo.
@@ -177,3 +178,44 @@ claves de idempotencia son por cliente, no globales. Así se preserva el AC prev
   `(key, actor, endpoint)` y `events` reindexado por `(idempotency_key, actor_id)`.
 - 2026-12-14: QA con registro completo. 12/12 ACs PASSED vía `criterion_executor`.
   Suite 241 passed / 0 failed. Pendiente: CI 7/7 sobre el commit de cierre.
+- 2026-12-14: **Sprint 16.2 CERRADO.** Run #37 Success (7/7 obligatorios) sobre el commit
+  de cierre `8af5c18`. Las tres condiciones de cierre cumplidas.
+
+## CI — commit de cierre
+
+**Commit de cierre: `8af5c18`**
+**Run #37 — Success — 7/7 jobs obligatorios en verde**
+https://github.com/bergaeduardo/ScrumBoard-AI/actions/runs/49343752427
+
+| Job obligatorio | Resultado |
+|---|---|
+| test-api | ✅ 1m 4s |
+| test-frontend | ✅ 30s |
+| mcp-server-tests | ✅ 38s |
+| lint | ✅ 7s |
+| yaml-validate | ✅ 5s |
+| docker-build | ✅ 2m 13s |
+| mcp-server-smoke | ✅ 28s |
+
+`e2e` falló (exit 1) pero es `continue-on-error: true`, marcado
+`# TEMPORAL: ver SCRUM-089` — no es obligatorio y no bloquea el cierre.
+
+Vale registrar que `test-api` pasó en el runner Linux con los tests nuevos, que lanzan
+subprocesos reales de `pytest` dentro de worktrees temporales: el camino de ejecución de
+criterios quedó ejercido en CI, no sólo en la máquina de desarrollo.
+
+## Cierre
+
+**Sprint 16.2 cerrado el 2026-12-14** sobre el commit `8af5c18`.
+
+Los 3 tickets (SCRUM-075 reapertura 2, SCRUM-077 reapertura 2, SCRUM-090 nuevo) quedaron
+`done` y aprobados con registro de QA completo, y los 12 ACs se verificaron por la ruta real
+del producto. Ningún test ni criterio fue debilitado para poner el CI en verde: los criterios
+de las dos reaperturas se endurecieron (pasaron a probarse por la ruta HTTP) y los únicos
+tests ajenos tocados fueron de setup, con las aserciones intactas, documentados arriba.
+
+Quedan abiertos los tres seguimientos de la sección anterior, ninguno bloqueante.
+
+> Nota: este acta se registra en un commit posterior a `8af5c18` (el acta no puede estar
+> dentro del commit que certifica). El commit de cierre a todos los efectos es `8af5c18`,
+> que es el que tiene el run #37 en verde.
