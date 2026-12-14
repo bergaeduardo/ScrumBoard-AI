@@ -1,0 +1,26 @@
+id: SCRUM-090
+title: Distinguir "target no resuelve" de "test falla" en la ejecución de criterios
+type: feature
+phase: 5
+estimate: S
+assignee: '@dev'
+depends_on:
+- SCRUM-073
+files_touched:
+- api/app/adapters/criterion_executor.py
+- api/app/usecases/verification.py
+- api/app/http/routes/tickets.py
+- api/tests/test_criterion_error.py
+acceptance_criteria:
+- desc: pytest con exit code 5 (ningún test recolectado) da resultado error con el motivo, no passed=False
+  runner: pytest
+  target: api/tests/test_criterion_error.py::test_no_tests_collected_is_error
+- desc: pytest con exit code 4 (error de uso) da resultado error con el motivo, no passed=False
+  runner: pytest
+  target: api/tests/test_criterion_error.py::test_usage_error_is_error
+- desc: 'POST /tickets/{id}/verify responde 422 "criterio mal definido" cuando un criterio no resuelve (por la ruta HTTP)'
+  runner: pytest
+  target: api/tests/test_criterion_error.py::test_verify_route_returns_422_on_bad_criterion
+- desc: Un criterio que falla de verdad (exit 1) sigue siendo failed, no error
+  runner: pytest
+  target: api/tests/test_criterion_error.py::test_real_failure_is_failed_not_error

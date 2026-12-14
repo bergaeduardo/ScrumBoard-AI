@@ -11,6 +11,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    UniqueConstraint,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase
@@ -181,12 +182,39 @@ class Comment(Base):
 
 class Event(Base):
     __tablename__ = "events"
+    # La clave de idempotencia es por cliente, no global: dos agentes distintos
+    # pueden elegir la misma cadena sin que uno bloquee al otro.
+    __table_args__ = (
+        UniqueConstraint("idempotency_key", "actor_id", name="uq_events_key_actor"),
+    )
 
     id = Column(Integer, primary_key=True)
-    idempotency_key = Column(String(100), unique=True, nullable=False)
+    idempotency_key = Column(String(100), nullable=False)
     type = Column(String(50), nullable=False)
     actor_id = Column(Integer)
     actor_sub = Column(String(255))
     ticket_id = Column(String(30))
     payload = Column(JSON)
+    created_at = Column(DateTime(timezone=True), default=datetime.utcnow)
+
+
+class IdempotencyCache(Base):
+    """Respuesta ya emitida para una (clave, actor, método+ruta).
+
+    En memoria la caché se perdía al reiniciar, no se compartía entre workers y
+    estaba indexada solo por la clave: otro agente que repitiera la clave recibía
+    la respuesta ajena.
+    """
+
+    __tablename__ = "idempotency_cache"
+    __table_args__ = (
+        UniqueConstraint("key", "actor", "endpoint", name="uq_idempotency_scope"),
+    )
+
+    id = Column(Integer, primary_key=True)
+    key = Column(String(100), nullable=False)
+    actor = Column(String(255), nullable=False)
+    endpoint = Column(String(255), nullable=False)
+    status_code = Column(Integer, nullable=False)
+    response_body = Column(JSON, nullable=False)
     created_at = Column(DateTime(timezone=True), default=datetime.utcnow)

@@ -8,12 +8,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.adapters.db import get_db
 from app.domain.models import AcceptanceCriterion, Comment, Event
 from app.domain.state_machine import DomainError
-from app.http.idempotency import get_cached, put_cache, require_idempotency_key
+from app.http.idempotency import IdempotencyScope, idempotency_scope
 from app.http.middleware.auth import require_auth
 from app.usecases import auto_assign as auto_assign_svc
 from app.usecases import ticket_search as ticket_search_svc
 from app.usecases import tickets as svc
 from app.usecases.ticket_search import find_similar_tickets
+from app.usecases.verification import (
+    CriteriaFailedError,
+    CriterionDefinitionError,
+    WorktreeUnavailableError,
+    resolve_worktree,
+)
 
 router = APIRouter()
 
@@ -66,15 +72,15 @@ async def create_ticket(
     body: CreateTicketRequest,
     db: AsyncSession = Depends(get_db),
     agent=Depends(require_auth),
-    idem_key: str = Depends(require_idempotency_key),
+    idem: IdempotencyScope = Depends(idempotency_scope),
 ):
-    cached = get_cached(idem_key)
+    cached = await idem.get()
     if cached is not None:
         status_code, body_data = cached
         return JSONResponse(content=body_data, status_code=status_code)
     ticket = await svc.create_ticket(db, body.model_dump())
     result = jsonable_encoder(_ticket_dict(ticket))
-    put_cache(idem_key, 201, result)
+    await idem.put(201, result)
     return JSONResponse(content=result, status_code=201)
 
 
@@ -105,20 +111,20 @@ async def claim_ticket(
     ticket_id: str,
     db: AsyncSession = Depends(get_db),
     agent=Depends(require_auth),
-    idem_key: str = Depends(require_idempotency_key),
+    idem: IdempotencyScope = Depends(idempotency_scope),
 ):
-    cached = get_cached(idem_key)
+    cached = await idem.get()
     if cached is not None:
         status_code, body_data = cached
         return JSONResponse(content=body_data, status_code=status_code)
     try:
-        ticket = await svc.claim(db, ticket_id, agent.id, idempotency_key=idem_key)
+        ticket = await svc.claim(db, ticket_id, agent.id, idempotency_key=idem.key)
     except ValueError as e:
         raise HTTPException(status_code=409, detail=str(e))
     except DomainError as e:
         raise HTTPException(status_code=422, detail=str(e))
     result = jsonable_encoder(_ticket_dict(ticket))
-    put_cache(idem_key, 200, result)
+    await idem.put(200, result)
     return JSONResponse(content=result, status_code=200)
 
 
@@ -149,18 +155,18 @@ async def submit_review(
     body: SubmitReviewRequest,
     db: AsyncSession = Depends(get_db),
     agent=Depends(require_auth),
-    idem_key: str = Depends(require_idempotency_key),
+    idem: IdempotencyScope = Depends(idempotency_scope),
 ):
-    cached = get_cached(idem_key)
+    cached = await idem.get()
     if cached is not None:
         status_code, body_data = cached
         return JSONResponse(content=body_data, status_code=status_code)
     try:
-        ticket = await svc.submit_review(db, ticket_id, body.commit_sha, agent.id, idempotency_key=idem_key)
+        ticket = await svc.submit_review(db, ticket_id, body.commit_sha, agent.id, idempotency_key=idem.key)
     except DomainError as e:
         raise HTTPException(status_code=422, detail=str(e))
     result = jsonable_encoder(_ticket_dict(ticket))
-    put_cache(idem_key, 200, result)
+    await idem.put(200, result)
     return JSONResponse(content=result, status_code=200)
 
 
@@ -169,22 +175,43 @@ async def verify_ticket(
     ticket_id: str,
     db: AsyncSession = Depends(get_db),
     agent=Depends(require_auth),
-    idem_key: str = Depends(require_idempotency_key),
+    idem: IdempotencyScope = Depends(idempotency_scope),
 ):
     if not isinstance(agent.id, int) or agent.role_scrum != "reviewer":
         raise HTTPException(status_code=403, detail="Only agents with role 'reviewer' may verify tickets")
-    cached = get_cached(idem_key)
+    cached = await idem.get()
     if cached is not None:
         status_code, body_data = cached
         return JSONResponse(content=body_data, status_code=status_code)
+
+    # El worktree lo resuelve la ruta: sin esto /verify aprobaría sin ejecutar nada.
     try:
-        ticket = await svc.verify(db, ticket_id, agent.id, idempotency_key=idem_key)
+        worktree_path = resolve_worktree(ticket_id)
+    except WorktreeUnavailableError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+
+    try:
+        ticket = await svc.verify(
+            db, ticket_id, agent.id, idempotency_key=idem.key, worktree_path=worktree_path
+        )
+    except WorktreeUnavailableError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    except CriterionDefinitionError as e:
+        raise HTTPException(
+            status_code=422,
+            detail={"reason": "criterio mal definido", "message": str(e), "criteria": e.results},
+        )
+    except CriteriaFailedError as e:
+        raise HTTPException(
+            status_code=409,
+            detail={"reason": "criteria_failed", "message": str(e), "criteria": e.results},
+        )
     except ValueError as e:
         raise HTTPException(status_code=409, detail=str(e))
     except DomainError as e:
         raise HTTPException(status_code=422, detail=str(e))
     result = jsonable_encoder(_ticket_dict(ticket))
-    put_cache(idem_key, 200, result)
+    await idem.put(200, result)
     return JSONResponse(content=result, status_code=200)
 
 
@@ -193,11 +220,11 @@ async def complete_ticket(
     ticket_id: str,
     db: AsyncSession = Depends(get_db),
     agent=Depends(require_auth),
-    idem_key: str = Depends(require_idempotency_key),
+    idem: IdempotencyScope = Depends(idempotency_scope),
 ):
     if not isinstance(agent.id, int):
         raise HTTPException(status_code=403, detail="Human actors are not permitted to complete tickets")
-    cached = get_cached(idem_key)
+    cached = await idem.get()
     if cached is not None:
         status_code, body_data = cached
         return JSONResponse(content=body_data, status_code=status_code)
@@ -207,11 +234,11 @@ async def complete_ticket(
     if current.status != "approved":
         raise HTTPException(status_code=422, detail="Ticket must be in 'approved' state before completing. Use /verify first.")
     try:
-        ticket = await svc.complete(db, ticket_id, agent.id, idempotency_key=idem_key)
+        ticket = await svc.complete(db, ticket_id, agent.id, idempotency_key=idem.key)
     except DomainError as e:
         raise HTTPException(status_code=422, detail=str(e))
     result = jsonable_encoder(_ticket_dict(ticket))
-    put_cache(idem_key, 200, result)
+    await idem.put(200, result)
     return JSONResponse(content=result, status_code=200)
 
 
@@ -225,14 +252,14 @@ async def transition_ticket(
     body: TransitionRequest,
     db: AsyncSession = Depends(get_db),
     agent=Depends(require_auth),
-    idem_key: str = Depends(require_idempotency_key),
+    idem: IdempotencyScope = Depends(idempotency_scope),
 ):
     if body.status in _TRANSITION_RESERVED_TARGETS:
         raise HTTPException(
             status_code=422,
             detail="Transition to 'done' is not allowed via /transition. Use /complete.",
         )
-    cached = get_cached(idem_key)
+    cached = await idem.get()
     if cached is not None:
         status_code, body_data = cached
         return JSONResponse(content=body_data, status_code=status_code)
@@ -252,11 +279,11 @@ async def transition_ticket(
         actor_id = None
         actor_sub = agent.id if isinstance(agent.id, str) else None
     try:
-        ticket = await svc.transition_ticket(db, ticket_id, body.status, actor_id, actor_sub=actor_sub, idempotency_key=idem_key)
+        ticket = await svc.transition_ticket(db, ticket_id, body.status, actor_id, actor_sub=actor_sub, idempotency_key=idem.key)
     except (DomainError, ValueError) as e:
         raise HTTPException(status_code=422, detail=str(e))
     result = jsonable_encoder(_ticket_dict(ticket))
-    put_cache(idem_key, 200, result)
+    await idem.put(200, result)
     return JSONResponse(content=result, status_code=200)
 
 
@@ -266,18 +293,18 @@ async def reject_ticket(
     body: RejectRequest,
     db: AsyncSession = Depends(get_db),
     agent=Depends(require_auth),
-    idem_key: str = Depends(require_idempotency_key),
+    idem: IdempotencyScope = Depends(idempotency_scope),
 ):
-    cached = get_cached(idem_key)
+    cached = await idem.get()
     if cached is not None:
         status_code, body_data = cached
         return JSONResponse(content=body_data, status_code=status_code)
     try:
-        ticket = await svc.reject(db, ticket_id, agent.id, body.comment, idempotency_key=idem_key)
+        ticket = await svc.reject(db, ticket_id, agent.id, body.comment, idempotency_key=idem.key)
     except DomainError as e:
         raise HTTPException(status_code=422, detail=str(e))
     result = jsonable_encoder(_ticket_dict(ticket))
-    put_cache(idem_key, 200, result)
+    await idem.put(200, result)
     return JSONResponse(content=result, status_code=200)
 
 

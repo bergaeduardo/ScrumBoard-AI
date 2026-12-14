@@ -4,24 +4,28 @@ type: feature
 phase: 5
 estimate: L
 status: todo
-rework_count: 1
+rework_count: 2
 assignee: '@dev'
 depends_on:
 - SCRUM-073
 - SCRUM-074
+- SCRUM-090
 files_touched:
 - api/app/usecases/tickets.py
 - api/app/usecases/verification.py
 - api/app/http/routes/tickets.py
 - api/app/usecases/sprints.py
-- api/tests/test_verify_gate.py
+- api/tests/test_verify_route.py
 acceptance_criteria:
-- desc: verify ejecuta cada criterio y guarda passed, output_digest, verified_by y commit_sha_verified
+- desc: 'La ruta POST /tickets/{id}/verify resuelve el worktree del ticket; si no existe responde 409 "worktree no disponible" y no aprueba'
   runner: pytest
-  target: api/tests/test_verify_gate.py::test_verify_persists_results
-- desc: complete devuelve 409 si algún criterio no pasó o se verificó en otro commit_sha
+  target: api/tests/test_verify_route.py::test_verify_409_when_worktree_missing
+- desc: Por la ruta HTTP con un worktree real cuyo criterio pasa, verify responde 200 y approved, y luego complete funciona
   runner: pytest
-  target: api/tests/test_verify_gate.py::test_complete_requires_verified_current_sha
-- desc: El cierre de sprint trata passed NULL como no verificado
+  target: api/tests/test_verify_route.py::test_verify_passing_criterion_approves_and_complete_works
+- desc: Por la ruta HTTP con un criterio que falla, verify responde 409 y persiste passed=False y output_digest con el commit, y luego complete falla
   runner: pytest
-  target: api/tests/test_verify_gate.py::test_sprint_close_blocks_unverified_null
+  target: api/tests/test_verify_route.py::test_verify_failing_criterion_409_and_persists
+- desc: Un ticket_id que escape de WORKTREES_ROOT al resolver la ruta es rechazado y no ejecuta nada
+  runner: pytest
+  target: api/tests/test_verify_route.py::test_worktree_path_traversal_rejected

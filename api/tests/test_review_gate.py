@@ -102,11 +102,16 @@ async def test_verify_endpoint_exists(client, tokens):
 # 2. Full happy-path: in_review → verify → approved → complete → done
 #    (fails today because /verify doesn't exist)
 # ---------------------------------------------------------------------------
-async def test_complete_endpoint_exists(client, tokens):
+async def test_complete_endpoint_exists(client, tokens, tmp_path, monkeypatch):
     dev_token, reviewer_token = tokens
     tid = f"{_PREFIX}{uuid.uuid4().hex[:8]}"
     await _create_ticket(client, dev_token, tid)
     await _move_to_in_review(client, dev_token, tid)
+
+    # /verify resuelve el worktree del ticket (SCRUM-075): el ticket no tiene
+    # criterios, así que sólo hace falta que el directorio exista.
+    (tmp_path / tid).mkdir()
+    monkeypatch.setenv("WORKTREES_ROOT", str(tmp_path))
 
     # /verify must set ticket to 'approved'
     r_verify = await client.post(f"/tickets/{tid}/verify", headers={**_hdrs(reviewer_token), "Idempotency-Key": f"idem-verify-{tid}"})

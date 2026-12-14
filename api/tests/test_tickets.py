@@ -105,9 +105,14 @@ async def test_submit_review_records_commit_sha(client, tokens):
     assert data["commit_sha"] == sha
 
 
-async def test_complete_review_gate(client, tokens, admin_headers):
+async def test_complete_review_gate(client, tokens, admin_headers, tmp_path, monkeypatch):
     tok_a, tok_b = tokens
     tid = f"tkt-tst-{uuid.uuid4().hex[:8]}"
+
+    # /verify resuelve el worktree del ticket (SCRUM-075): el ticket no tiene
+    # criterios, así que sólo hace falta que el directorio exista.
+    (tmp_path / tid).mkdir()
+    monkeypatch.setenv("WORKTREES_ROOT", str(tmp_path))
 
     # Create a reviewer agent for the /verify step (SCRUM-075)
     reviewer_name = f"tkt-tst-{uuid.uuid4().hex[:8]}"

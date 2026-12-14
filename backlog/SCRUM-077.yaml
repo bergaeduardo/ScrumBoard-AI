@@ -4,24 +4,26 @@ type: feature
 phase: 5
 estimate: M
 status: todo
-rework_count: 1
+rework_count: 2
 assignee: '@dev'
 depends_on:
 - SCRUM-076
 files_touched:
 - api/app/http/idempotency.py
 - api/app/http/routes/tickets.py
-- api/app/http/routes/sprints.py
-- api/app/usecases/tickets.py
-- api/app/main.py
-- api/tests/test_idempotency.py
+- api/app/domain/models.py
+- api/alembic/versions/0013_add_idempotency_cache.py
+- api/tests/test_idempotency_store.py
 acceptance_criteria:
-- desc: Mutación sin Idempotency-Key → 400; con clave repetida devuelve la misma respuesta sin duplicar events
+- desc: Mutación sin Idempotency-Key → 400; con clave repetida el mismo actor recibe la misma respuesta sin duplicar events
   runner: pytest
   target: api/tests/test_idempotency.py::test_replay_returns_same_response
-- desc: events.idempotency_key guarda la clave del cliente, no un uuid aleatorio
+- desc: La respuesta queda persistida en Postgres vía migración Alembic, indexada por (clave, actor, método+ruta)
   runner: pytest
-  target: api/tests/test_idempotency.py::test_event_stores_client_key
-- desc: POST /import y GET /export responden (router montado en main.py)
+  target: api/tests/test_idempotency_store.py::test_response_persisted_in_postgres
+- desc: El agente B repite la clave del agente A y NO recibe la respuesta de A
   runner: pytest
-  target: api/tests/test_idempotency.py::test_import_export_mounted
+  target: api/tests/test_idempotency_store.py::test_agent_b_reusing_agent_a_key_gets_own_response
+- desc: La misma clave del mismo actor en otro método+ruta no colisiona
+  runner: pytest
+  target: api/tests/test_idempotency_store.py::test_same_key_different_endpoint_does_not_collide

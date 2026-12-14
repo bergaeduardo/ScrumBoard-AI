@@ -32,11 +32,26 @@ class ForbiddenRunnerError(Exception):
     pass
 
 
+# pytest sale con 4 cuando el invocador se equivoca y con 5 cuando no recolectó
+# ningún test. Ninguno de los dos significa "el criterio no se cumple": significan
+# que el criterio está mal definido. Colapsarlos a passed=False esconde el problema.
+PYTEST_ERROR_EXIT_CODES = {
+    4: "pytest usage error (exit 4): el criterio está mal definido",
+    5: "no se recolectó ningún test (exit 5): el target no resuelve",
+}
+
+STATUS_PASSED = "passed"
+STATUS_FAILED = "failed"
+STATUS_ERROR = "error"
+
+
 @dataclass
 class CriterionResult:
     passed: bool
     output: str
     output_digest: str
+    status: str = STATUS_PASSED
+    error_reason: str | None = None
 
 
 _UNSET = object()
@@ -58,6 +73,9 @@ def execute(runner: str, target: str, cwd=_UNSET, timeout: int = 60) -> Criterio
         if not _JS_TARGET_ALLOWLIST.match(target):
             raise ValueError(f"Unsafe target rejected: {target!r}")
 
+    status = STATUS_PASSED
+    error_reason = None
+
     if runner == "pytest":
         result = subprocess.run(
             ["python", "-m", "pytest", "-v", "--", target],
@@ -67,7 +85,13 @@ def execute(runner: str, target: str, cwd=_UNSET, timeout: int = 60) -> Criterio
             timeout=timeout,
         )
         output = result.stdout + result.stderr
-        passed = result.returncode == 0
+        error_reason = PYTEST_ERROR_EXIT_CODES.get(result.returncode)
+        if error_reason is not None:
+            status = STATUS_ERROR
+            passed = False
+        else:
+            passed = result.returncode == 0
+            status = STATUS_PASSED if passed else STATUS_FAILED
 
     elif runner == "http_probe":
         parsed = urlparse(target)
@@ -100,5 +124,14 @@ def execute(runner: str, target: str, cwd=_UNSET, timeout: int = 60) -> Criterio
         output = result.stdout + result.stderr
         passed = result.returncode == 0
 
+    if runner != "pytest":
+        status = STATUS_PASSED if passed else STATUS_FAILED
+
     output_digest = hashlib.sha256(output.encode()).hexdigest()
-    return CriterionResult(passed=passed, output=output, output_digest=output_digest)
+    return CriterionResult(
+        passed=passed,
+        output=output,
+        output_digest=output_digest,
+        status=status,
+        error_reason=error_reason,
+    )

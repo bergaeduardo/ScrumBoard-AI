@@ -34,6 +34,7 @@ APP_TABLES = [
     "agent_actions",
     "audit_entries",
     "github_events",
+    "idempotency_cache",
 ]
 
 

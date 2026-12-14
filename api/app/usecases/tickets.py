@@ -226,13 +226,24 @@ async def complete(db: AsyncSession, ticket_id: str, actor_id: int, idempotency_
 
 
 async def verify(db: AsyncSession, ticket_id: str, actor_id: int, idempotency_key: str | None = None, worktree_path: str | None = None) -> Ticket:
+    from app.usecases.verification import (
+        WorktreeUnavailableError,
+        raise_for_results,
+        run_criteria,
+    )
+
     ticket = await _get_ticket_or_404(db, ticket_id)
     commit_sha = ticket.commit_sha or ""
 
-    # Ejecutar criteria si hay worktree_path disponible
-    if worktree_path:
-        from app.usecases.verification import run_criteria
-        await run_criteria(db, ticket_id, commit_sha, actor_id, worktree_path)
+    # Nunca aprobar sin ejecutar: sin worktree no hay verificación posible.
+    if not worktree_path:
+        raise WorktreeUnavailableError("worktree no disponible")
+
+    results = await run_criteria(db, ticket_id, commit_sha, actor_id, worktree_path)
+    # Confirmar los resultados ANTES de decidir el desenlace: si un criterio falla,
+    # passed=False y output_digest tienen que quedar guardados igual.
+    await db.commit()
+    raise_for_results(results)
 
     StateMachine().transition(ticket, TicketStatus.approved, actor_id)
     await _write_event(db, "ticket.verified", actor_id, ticket_id, {}, idempotency_key=idempotency_key)

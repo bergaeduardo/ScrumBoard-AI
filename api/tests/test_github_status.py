@@ -90,9 +90,14 @@ async def test_in_review_posts_pending_status(setup):
 
 # AC2: complete (→ done) posts state=success
 @respx.mock
-async def test_done_posts_success_status(setup):
+async def test_done_posts_success_status(setup, tmp_path, monkeypatch):
     expected_url = f"https://api.github.com/repos/{_TEST_REPO}/statuses/{_TEST_SHA}"
     mock_route = respx.post(expected_url).mock(return_value=Response(201, json={}))
+
+    # /verify resuelve el worktree del ticket (SCRUM-075): el ticket no tiene
+    # criterios, así que sólo hace falta que el directorio exista.
+    (tmp_path / setup["ticket_id"]).mkdir()
+    monkeypatch.setenv("WORKTREES_ROOT", str(tmp_path))
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         # submit_review advances ticket to in_review (call 0 → pending)
