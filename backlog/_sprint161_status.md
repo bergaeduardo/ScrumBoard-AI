@@ -1,7 +1,8 @@
 # Sprint 16.1 — Rework (Bootstrap)
 
-**Estado:** listo para cerrar — 3/3 tickets done y aprobados; pendiente CI verde sobre el commit de cierre
+**Estado:** ✅ CERRADO (2026-12-14) — commit de cierre `601bc3f`, run #35 con 7/7 obligatorios en verde
 **Iniciado:** 2026-12-10
+**Cerrado:** 2026-12-14
 **Gestión:** Bootstrap (sin review gate del tablero — estado en este archivo)
 **Contexto:** Revisión externa Sprint 16 — 074 ✅ y 078 ✅ aprobados; 075/076/077 con defectos críticos.
 
@@ -181,15 +182,35 @@ Los 4 targets además pasan el allowlist de `criterion_executor`
   y un test que falla colapsan ambos a `passed=False`; deberían distinguirse, y "target no
   resuelve" debería ser ruidoso en el cierre de sprint. Candidato a ticket propio.
 
-## CI sobre el commit de cierre candidato
+## CI — commit de cierre
 
-- Run #33 — `bede982` — **Success**, 7/7 jobs obligatorios en verde
+**Commit de cierre: `601bc3f`**
+**Run #35 — Success — 7/7 jobs obligatorios en verde**
+https://github.com/bergaeduardo/ScrumBoard-AI/actions/runs/48847549961
+
+| Job obligatorio | Resultado |
+|---|---|
+| test-api | ✅ 1m 4s |
+| test-frontend | ✅ 27s |
+| mcp-server-tests | ✅ 42s |
+| lint | ✅ 12s |
+| yaml-validate | ✅ 7s |
+| docker-build | ✅ 1m 32s |
+| mcp-server-smoke | ✅ 37s |
+
+`e2e` falló (exit 1) pero es `continue-on-error: true`, marcado
+`# TEMPORAL: ver SCRUM-089` — no es obligatorio y no bloquea el cierre.
+
+Runs previos en verde durante el sprint:
+
+- Run #33 — `bede982` — Success, 7/7
   https://github.com/bergaeduardo/ScrumBoard-AI/actions/runs/48787526853
-- Run #34 — `21c8b77` — **Success**, 7/7 jobs obligatorios en verde
+- Run #34 — `21c8b77` — Success, 7/7
   https://github.com/bergaeduardo/ScrumBoard-AI/actions/runs/48791876689
-- `e2e` falló en ambos (exit 1) pero es `continue-on-error: true` — marcado
-  `# TEMPORAL: ver SCRUM-089`, no obligatorio
-- **Commit de cierre definitivo: pendiente del run sobre el commit de QA-2.**
+
+> Nota: este acta de cierre se registra en un commit posterior a `601bc3f`
+> (el acta no puede estar dentro del commit que certifica). El commit de cierre
+> a todos los efectos es `601bc3f`, que es el que tiene el run #35 en verde.
 
 ## Eventos
 
@@ -202,3 +223,20 @@ Los 4 targets además pasan el allowlist de `criterion_executor`
 - 2026-12-11: Eduardo elige opción B. Corregidos los 4 `target` de AC de SCRUM-076 y la
   referencia a la migración; `desc` sin cambios. QA-2: 4/4 ACs PASSED vía
   `criterion_executor`. SCRUM-076 → `done` + APPROVED. 3/3 tickets aprobados.
+- 2026-12-14: **Sprint 16.1 CERRADO.** Run #35 Success (7/7 obligatorios) sobre el commit
+  de cierre `601bc3f`. Las 3 condiciones de cierre cumplidas: 3/3 tickets `done` con
+  aprobación de QA con registro completo (inicio, fin, comando exacto), CI obligatorio en
+  verde sobre el commit de cierre, y link registrado.
+
+## Cierre
+
+**Sprint 16.1 cerrado el 2026-12-14** sobre el commit `601bc3f`.
+
+Los 3 tickets de rework (SCRUM-075, SCRUM-076, SCRUM-077) quedaron `done` y aprobados
+con registro de QA completo. Ningún test ni criterio de aceptación fue debilitado para
+poner el CI en verde: los dos arreglos de esta etapa fueron (a) agregar el header
+`Idempotency-Key` que faltaba en 4 llamadas de test omitidas por el barrido de SCRUM-077,
+y (b) corregir el `target` de los 4 ACs de SCRUM-076 para que apuntaran a los nombres
+reales de clase, dejando los `desc` byte-idénticos.
+
+Queda abierto, sin bloquear el cierre, el seguimiento sobre `/verify` descrito arriba.
