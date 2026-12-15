@@ -48,6 +48,14 @@ class CriteriaFailedError(ValueError):
         super().__init__(f"Criteria failed: {'; '.join(failed)}")
 
 
+class NoCriteriaError(Exception):
+    """El ticket no tiene ningún criterio de aceptación. Mapea a HTTP 422.
+
+    El brief exige al menos un criterio verificable: sin eso, /verify no tiene nada
+    que ejecutar y aprobar igual sería la misma falla de origen (aprobar sin ejecutar).
+    """
+
+
 class CriterionDefinitionError(Exception):
     """Al menos un criterio no resuelve (pytest exit 4/5). Mapea a HTTP 422."""
 
@@ -81,6 +89,9 @@ async def run_criteria(
         select(AcceptanceCriterion).where(AcceptanceCriterion.ticket_id == ticket_id)
     )
     criteria = list(result.scalars().all())
+
+    if not criteria:
+        raise NoCriteriaError(f"el ticket {ticket_id} no tiene ningún criterio de aceptación")
 
     results: list[dict] = []
 

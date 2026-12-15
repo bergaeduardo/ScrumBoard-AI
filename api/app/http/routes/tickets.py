@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.db import get_db
 from app.domain.models import AcceptanceCriterion, Comment, Event
+from app.domain.rules import review_gate
 from app.domain.state_machine import DomainError
 from app.http.idempotency import IdempotencyScope, idempotency_scope
 from app.http.middleware.auth import require_auth
@@ -17,6 +18,7 @@ from app.usecases.ticket_search import find_similar_tickets
 from app.usecases.verification import (
     CriteriaFailedError,
     CriterionDefinitionError,
+    NoCriteriaError,
     WorktreeUnavailableError,
     resolve_worktree,
 )
@@ -184,6 +186,16 @@ async def verify_ticket(
         status_code, body_data = cached
         return JSONResponse(content=body_data, status_code=status_code)
 
+    # El auto-review se rechaza antes de tocar el worktree: no depende de que
+    # haya nada que ejecutar.
+    current = await svc.get_ticket(db, ticket_id)
+    if current is None:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+    try:
+        review_gate(current, agent.id)
+    except DomainError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+
     # El worktree lo resuelve la ruta: sin esto /verify aprobaría sin ejecutar nada.
     try:
         worktree_path = resolve_worktree(ticket_id)
@@ -196,6 +208,8 @@ async def verify_ticket(
         )
     except WorktreeUnavailableError as e:
         raise HTTPException(status_code=409, detail=str(e))
+    except NoCriteriaError as e:
+        raise HTTPException(status_code=422, detail=str(e))
     except CriterionDefinitionError as e:
         raise HTTPException(
             status_code=422,

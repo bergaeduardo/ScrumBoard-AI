@@ -15,6 +15,7 @@ def _db_cleanup() -> None:
     try:
         with conn.cursor() as cur:
             cur.execute("DELETE FROM events")
+            cur.execute("DELETE FROM acceptance_criteria WHERE ticket_id LIKE 'tkt-tst-%'")
             cur.execute("DELETE FROM tickets WHERE id LIKE 'tkt-tst-%'")
             cur.execute("DELETE FROM sprints")
             cur.execute("DELETE FROM boards")
@@ -109,9 +110,11 @@ async def test_complete_review_gate(client, tokens, admin_headers, tmp_path, mon
     tok_a, tok_b = tokens
     tid = f"tkt-tst-{uuid.uuid4().hex[:8]}"
 
-    # /verify resuelve el worktree del ticket (SCRUM-075): el ticket no tiene
-    # criterios, así que sólo hace falta que el directorio exista.
-    (tmp_path / tid).mkdir()
+    # /verify resuelve el worktree del ticket (SCRUM-075) y exige al menos un
+    # criterio (SCRUM-091): un worktree real con un criterio que pasa.
+    worktree = tmp_path / tid
+    worktree.mkdir()
+    (worktree / "test_ok.py").write_text("def test_ok():\n    assert True\n")
     monkeypatch.setenv("WORKTREES_ROOT", str(tmp_path))
 
     # Create a reviewer agent for the /verify step (SCRUM-075)
@@ -125,6 +128,18 @@ async def test_complete_review_gate(client, tokens, admin_headers, tmp_path, mon
     tok_reviewer = r_rev.json()["token"]
 
     await _create_ticket(client, tok_a, tid, [])
+
+    conn = psycopg2.connect(_SYNC_DSN)
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO acceptance_criteria (ticket_id, description, runner, target) "
+                "VALUES (%s, 'criterio de humo', 'pytest', 'test_ok.py')",
+                (tid,),
+            )
+        conn.commit()
+    finally:
+        conn.close()
 
     r1 = await client.post(f"/tickets/{tid}/claim", headers={**_hdrs(tok_a), "Idempotency-Key": f"idem-claim-{tid}"})
     assert r1.status_code == 200, r1.text

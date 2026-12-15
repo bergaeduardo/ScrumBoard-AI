@@ -1,0 +1,17 @@
+id: SCRUM-092
+title: 'Las tools MCP de transición de tickets no llaman a los endpoints reales'
+type: bug
+phase: 5
+estimate: S
+assignee: '@dev'
+depends_on: []
+files_touched:
+- mcp-server/tools/tickets.py
+- mcp-server/tests/test_mcp_tools.py
+acceptance_criteria:
+- desc: submit_review_ticket, complete_ticket y reject_ticket llaman a sus rutas reales (POST /submit_review, /complete, /reject), no a /transition con un campo action que la API no acepta
+  runner: pytest
+  target: mcp-server/tests/test_mcp_tools.py::test_transition_tools_call_real_endpoints
+- desc: verify_ticket llama a POST /tickets/{id}/verify, no a un GET de solo lectura
+  runner: pytest
+  target: mcp-server/tests/test_mcp_tools.py::test_verify_ticket_calls_verify_endpoint

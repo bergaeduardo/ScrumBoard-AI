@@ -183,9 +183,16 @@ class Comment(Base):
 class Event(Base):
     __tablename__ = "events"
     # La clave de idempotencia es por cliente, no global: dos agentes distintos
-    # pueden elegir la misma cadena sin que uno bloquee al otro.
+    # pueden elegir la misma cadena sin que uno bloquee al otro. actor_id es NULL
+    # para humanos (usan actor_sub); NULLS NOT DISTINCT hace que NULL cuente como
+    # igual a NULL en esta constraint, así que dos humanos distintos (actor_sub
+    # distinto) no colisionan entre sí, pero el mismo humano reusando la clave sí.
     __table_args__ = (
-        UniqueConstraint("idempotency_key", "actor_id", name="uq_events_key_actor"),
+        UniqueConstraint(
+            "idempotency_key", "actor_id", "actor_sub",
+            name="uq_events_key_actor_sub",
+            postgresql_nulls_not_distinct=True,
+        ),
     )
 
     id = Column(Integer, primary_key=True)

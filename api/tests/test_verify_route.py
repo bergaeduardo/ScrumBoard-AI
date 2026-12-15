@@ -257,3 +257,76 @@ def test_worktree_path_traversal_rejected(escaping_id, tmp_path, monkeypatch):
     # Y el caso legítimo sí resuelve.
     (root / "SCRUM-001").mkdir()
     assert resolve_worktree("SCRUM-001").endswith("SCRUM-001")
+
+
+# ── SCRUM-091 AC1: ticket sin criterios → 422, no aprueba sin ejecutar nada ───
+
+async def test_verify_422_when_no_criteria(ctx, tmp_path, monkeypatch):
+    """Un ticket sin ningún AcceptanceCriterion no debe poder aprobarse por /verify.
+
+    Aprobar sin criterios sería la misma falla de origen (aprobar sin ejecutar),
+    solo que disfrazada de "no hay nada que ejecutar".
+    """
+    ticket_id = ctx["ticket_id"]
+    worktree = tmp_path / ticket_id
+    worktree.mkdir()
+    monkeypatch.setenv("WORKTREES_ROOT", str(tmp_path))
+    # Deliberadamente sin _insert_criterion: el ticket no tiene ningún AC.
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        resp = await client.post(
+            f"/tickets/{ticket_id}/verify",
+            headers={**ctx["rev_headers"], "Idempotency-Key": f"idem-verify-{ticket_id}"},
+        )
+
+    assert resp.status_code == 422, f"sin criterios debe dar 422, got {resp.status_code}: {resp.text}"
+    assert _ticket_status(ticket_id) == "in_review", "nunca debe aprobar sin ejecutar nada"
+
+
+# ── SCRUM-091 AC2: /verify aplica review_gate (actor == assignee) ────────────
+
+async def test_verify_rejects_self_review(admin_headers, tmp_path, monkeypatch):
+    """El mismo agente que es assignee del ticket no puede verificarlo, aunque
+    tenga rol reviewer: /verify aplica actor != assignee igual que /complete.
+    """
+    _cleanup()
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        resp = await client.post(
+            "/agents",
+            json={"name": f"{_PREFIX}-self-{uuid.uuid4().hex[:6]}", "role_scrum": "reviewer", "max_budget_usd": 1.0},
+            headers=admin_headers,
+        )
+        assert resp.status_code == 201, resp.text
+        reviewer = resp.json()
+        headers = {"Authorization": f"Bearer {reviewer['token']}"}
+
+        ticket_id = f"{_PREFIX}-{uuid.uuid4().hex[:8]}"
+        resp = await client.post(
+            "/tickets",
+            json={"id": ticket_id, "type": "story", "title": "self review"},
+            headers={**headers, "Idempotency-Key": f"idem-create-{ticket_id}"},
+        )
+        assert resp.status_code == 201, resp.text
+
+        resp = await client.post(
+            f"/tickets/{ticket_id}/claim",
+            json={"actor_id": reviewer["id"]},
+            headers={**headers, "Idempotency-Key": f"idem-claim-{ticket_id}"},
+        )
+        assert resp.status_code == 200, resp.text
+
+        resp = await client.post(
+            f"/tickets/{ticket_id}/submit_review",
+            json={"commit_sha": "a" * 40},
+            headers={**headers, "Idempotency-Key": f"idem-submit-{ticket_id}"},
+        )
+        assert resp.status_code == 200, resp.text
+
+        resp = await client.post(
+            f"/tickets/{ticket_id}/verify",
+            headers={**headers, "Idempotency-Key": f"idem-verify-{ticket_id}"},
+        )
+
+    assert resp.status_code == 422, f"self-review debe dar 422, got {resp.status_code}: {resp.text}"
+    assert _ticket_status(ticket_id) == "in_review"
+    _cleanup()

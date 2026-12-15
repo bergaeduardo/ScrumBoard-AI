@@ -11,10 +11,12 @@ from __future__ import annotations
 import uuid
 
 import psycopg2
+import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
 from app.adapters.db import DATABASE_URL
+from app.http.middleware.auth import require_auth
 from app.main import app
 
 _SYNC_DSN = DATABASE_URL.replace("postgresql+asyncpg://", "postgresql://")
@@ -210,3 +212,117 @@ async def test_same_key_different_endpoint_does_not_collide(agents):
     assert len(rows) == 2, f"esperaba una entrada por endpoint, hay {len(rows)}: {rows}"
     endpoints = {r[2] for r in rows}
     assert endpoints == {"POST /tickets", f"POST /tickets/{ticket_id}/claim"}
+
+
+# ── SCRUM-091 AC3: el replay se prueba sobre una ruta HTTP real ──────────────
+
+async def test_replay_over_real_route_no_duplicate_events(agents):
+    """Repetir la clave en POST /tickets/{id}/claim (ruta real, no una mini-app)
+    no debe volver a ejecutar el handler ni duplicar el evento ticket.claimed.
+
+    POST /tickets no escribe ningún Event (no sirve para este AC); /claim sí.
+    """
+    a = agents["a"]
+    ticket_id = f"{_PREFIX}-{uuid.uuid4().hex[:8]}"
+    key = f"{_PREFIX}-replay-{uuid.uuid4().hex[:8]}"
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        setup = await client.post(
+            "/tickets",
+            json={"id": ticket_id, "type": "story", "title": "replay real"},
+            headers={**a["headers"], "Idempotency-Key": f"idem-create-{ticket_id}"},
+        )
+        assert setup.status_code == 201, setup.text
+
+        first = await client.post(
+            f"/tickets/{ticket_id}/claim",
+            json={"actor_id": a["id"]},
+            headers={**a["headers"], "Idempotency-Key": key},
+        )
+        assert first.status_code == 200, first.text
+        events_after_first = _event_count(ticket_id)
+        assert events_after_first == 1, "el claim real debe escribir un evento ticket.claimed"
+
+        second = await client.post(
+            f"/tickets/{ticket_id}/claim",
+            json={"actor_id": a["id"]},
+            headers={**a["headers"], "Idempotency-Key": key},
+        )
+
+    assert second.status_code == 200
+    assert second.json() == first.json(), "el replay debe devolver exactamente la misma respuesta"
+    assert _event_count(ticket_id) == events_after_first == 1, (
+        "el replay no debe duplicar el evento ticket.claimed"
+    )
+
+
+# ── SCRUM-091 AC4: dos humanos no colisionan al reusar la misma clave ────────
+
+class _HumanActor:
+    """Agente humano simulado (actor_id=None, identidad real en .id/sub)."""
+
+    is_admin = False
+    name = "human-test"
+    token_hash = ""
+    capabilities = []
+
+    def __init__(self, sub: str):
+        self.id = sub
+
+
+@pytest.fixture(autouse=True)
+def _clear_human_override():
+    yield
+    app.dependency_overrides.pop(require_auth, None)
+
+
+async def test_human_actors_isolated_by_actor_sub(agents):
+    """Dos humanos (actor_id NULL) que reusan la misma Idempotency-Key no deben
+    colisionar entre sí: cada uno recibe la respuesta de su propia mutación.
+    """
+    shared_key = f"{_PREFIX}-human-{uuid.uuid4().hex[:8]}"
+    ticket_alice = f"{_PREFIX}-al-{uuid.uuid4().hex[:6]}"
+    ticket_bob = f"{_PREFIX}-bo-{uuid.uuid4().hex[:6]}"
+
+    app.dependency_overrides[require_auth] = lambda: _HumanActor("alice-sub")
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        resp_alice = await client.post(
+            "/tickets",
+            json={"id": ticket_alice, "type": "story", "title": "de alice"},
+            headers={"Idempotency-Key": shared_key},
+        )
+    assert resp_alice.status_code == 201, resp_alice.text
+
+    app.dependency_overrides[require_auth] = lambda: _HumanActor("bob-sub")
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        resp_bob = await client.post(
+            "/tickets",
+            json={"id": ticket_bob, "type": "story", "title": "de bob"},
+            headers={"Idempotency-Key": shared_key},
+        )
+
+    assert resp_bob.status_code == 201, (
+        f"bob no debe romper por reusar la clave de alice: {resp_bob.status_code} {resp_bob.text}"
+    )
+    assert resp_bob.json()["id"] == ticket_bob, (
+        f"bob recibió la respuesta de alice: esperaba {ticket_bob}, got {resp_bob.json()['id']}"
+    )
+
+    rows = _cache_rows(shared_key)
+    assert len(rows) == 2, f"esperaba una entrada por humano, hay {len(rows)}: {rows}"
+    actors = {r[1] for r in rows}
+    assert actors == {"human:alice-sub", "human:bob-sub"}
+
+    conn = psycopg2.connect(_SYNC_DSN)
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT count(*) FROM tickets WHERE id IN (%s, %s)", (ticket_alice, ticket_bob)
+            )
+            assert cur.fetchone()[0] == 2, "las dos mutaciones debieron ejecutarse de verdad"
+            cur.execute(f"DELETE FROM tickets WHERE id IN ('{ticket_alice}', '{ticket_bob}')")
+            cur.execute(f"DELETE FROM events WHERE ticket_id IN ('{ticket_alice}', '{ticket_bob}')")
+            cur.execute(f"DELETE FROM idempotency_cache WHERE key = '{shared_key}'")
+        conn.commit()
+    finally:
+        conn.close()

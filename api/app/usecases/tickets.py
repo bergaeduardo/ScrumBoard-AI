@@ -233,6 +233,7 @@ async def verify(db: AsyncSession, ticket_id: str, actor_id: int, idempotency_ke
     )
 
     ticket = await _get_ticket_or_404(db, ticket_id)
+    review_gate(ticket, actor_id)
     commit_sha = ticket.commit_sha or ""
 
     # Nunca aprobar sin ejecutar: sin worktree no hay verificación posible.

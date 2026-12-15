@@ -1,0 +1,29 @@
+id: SCRUM-091
+title: Endurecer /verify (sin criterios, actor=assignee) y cubrir replay por rutas reales
+type: bug
+phase: 5
+estimate: M
+assignee: '@dev'
+depends_on:
+- SCRUM-075
+- SCRUM-077
+files_touched:
+- api/app/usecases/tickets.py
+- api/app/usecases/verification.py
+- api/app/http/idempotency.py
+- api/alembic/versions/0014_idempotency_null_actor.py
+- api/tests/test_verify_route.py
+- api/tests/test_idempotency_store.py
+acceptance_criteria:
+- desc: 'POST /tickets/{id}/verify responde 422 si el ticket no tiene ningún criterio de aceptación'
+  runner: pytest
+  target: api/tests/test_verify_route.py::test_verify_422_when_no_criteria
+- desc: 'POST /tickets/{id}/verify aplica review_gate (actor != assignee), igual que /complete'
+  runner: pytest
+  target: api/tests/test_verify_route.py::test_verify_rejects_self_review
+- desc: El replay de idempotencia se prueba por rutas HTTP reales, no por una mini-app
+  runner: pytest
+  target: api/tests/test_idempotency_store.py::test_replay_over_real_route_no_duplicate_events
+- desc: Dos humanos (actor_id NULL) no pueden reusar la clave del otro sin colisionar
+  runner: pytest
+  target: api/tests/test_idempotency_store.py::test_human_actors_isolated_by_actor_sub

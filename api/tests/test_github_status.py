@@ -23,6 +23,7 @@ def _db_cleanup(ticket_id: str, agent_name_prefix: str) -> None:
             cur.execute("DELETE FROM audit_entries WHERE resource_id = %s", (ticket_id,))
             cur.execute("DELETE FROM agent_actions WHERE ticket_id = %s", (ticket_id,))
             cur.execute("DELETE FROM events WHERE ticket_id = %s", (ticket_id,))
+            cur.execute("DELETE FROM acceptance_criteria WHERE ticket_id = %s", (ticket_id,))
             cur.execute("DELETE FROM tickets WHERE id = %s", (ticket_id,))
             cur.execute("DELETE FROM agents WHERE name LIKE %s", (f"{agent_name_prefix}%",))
             cur.execute("DELETE FROM users WHERE email LIKE %s", (f"agent.{agent_name_prefix}%",))
@@ -94,10 +95,23 @@ async def test_done_posts_success_status(setup, tmp_path, monkeypatch):
     expected_url = f"https://api.github.com/repos/{_TEST_REPO}/statuses/{_TEST_SHA}"
     mock_route = respx.post(expected_url).mock(return_value=Response(201, json={}))
 
-    # /verify resuelve el worktree del ticket (SCRUM-075): el ticket no tiene
-    # criterios, así que sólo hace falta que el directorio exista.
-    (tmp_path / setup["ticket_id"]).mkdir()
+    # /verify resuelve el worktree del ticket (SCRUM-075) y exige al menos un
+    # criterio (SCRUM-091): un worktree real con un criterio que pasa.
+    worktree = tmp_path / setup["ticket_id"]
+    worktree.mkdir()
+    (worktree / "test_ok.py").write_text("def test_ok():\n    assert True\n")
     monkeypatch.setenv("WORKTREES_ROOT", str(tmp_path))
+    conn = psycopg2.connect(_SYNC_DSN)
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO acceptance_criteria (ticket_id, description, runner, target) "
+                "VALUES (%s, 'criterio de humo', 'pytest', 'test_ok.py')",
+                (setup["ticket_id"],),
+            )
+        conn.commit()
+    finally:
+        conn.close()
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         # submit_review advances ticket to in_review (call 0 → pending)
