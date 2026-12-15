@@ -9,6 +9,7 @@ El AC de la ruta HTTP se prueba por la ruta, no llamando al usecase.
 """
 from __future__ import annotations
 
+import subprocess
 import uuid
 
 import psycopg2
@@ -109,7 +110,12 @@ def _cleanup() -> None:
 
 @pytest_asyncio.fixture
 async def ctx(admin_headers):
-    """Ticket en in_review con un worktree real, listo para /verify."""
+    """Dev + reviewer + ticket claimado (`in_progress`), listo para submit_review + /verify.
+
+    submit_review queda a cargo del test: desde SCRUM-082, /verify exige que el
+    HEAD real del worktree coincida con el commit_sha enviado, así que ese commit
+    tiene que salir de un repo git real creado con el contenido del test.
+    """
     _cleanup()
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         resp = await client.post(
@@ -131,7 +137,6 @@ async def ctx(admin_headers):
         rev_headers = {"Authorization": f"Bearer {rev['token']}"}
 
         ticket_id = f"{_PREFIX}-{uuid.uuid4().hex[:8]}"
-        commit_sha = "c0ffee" + "0" * 34
         resp = await client.post(
             "/tickets",
             json={"id": ticket_id, "type": "story", "title": "criterio mal definido"},
@@ -146,15 +151,21 @@ async def ctx(admin_headers):
         )
         assert resp.status_code == 200, resp.text
 
-        resp = await client.post(
-            f"/tickets/{ticket_id}/submit_review",
-            json={"commit_sha": commit_sha},
-            headers={**dev_headers, "Idempotency-Key": f"idem-submit-{ticket_id}"},
-        )
-        assert resp.status_code == 200, resp.text
-
-    yield {"ticket_id": ticket_id, "rev_headers": rev_headers, "commit_sha": commit_sha}
+    yield {"ticket_id": ticket_id, "dev_headers": dev_headers, "rev_headers": rev_headers}
     _cleanup()
+
+
+def _git_repo(path, filename: str, content: str) -> str:
+    """Crear un repo git real y descartable en *path* con un archivo; devuelve su HEAD."""
+    path.mkdir(parents=True, exist_ok=True)
+    run = lambda *args: subprocess.run(["git", *args], cwd=str(path), capture_output=True, text=True, check=True)
+    run("init", "-q")
+    run("config", "user.email", "test@example.com")
+    run("config", "user.name", "test")
+    (path / filename).write_text(content)
+    run("add", "-A")
+    run("commit", "-q", "-m", "initial")
+    return run("rev-parse", "HEAD").stdout.strip()
 
 
 def _insert_criterion(ticket_id: str, target: str) -> None:
@@ -179,14 +190,20 @@ async def test_verify_route_returns_422_on_bad_criterion(ctx, tmp_path, monkeypa
     ticket_id = ctx["ticket_id"]
 
     worktree = tmp_path / ticket_id
-    worktree.mkdir()
-    (worktree / "test_ok.py").write_text("def test_ok():\n    assert True\n")
+    commit_sha = _git_repo(worktree, "test_ok.py", "def test_ok():\n    assert True\n")
     monkeypatch.setenv("WORKTREES_ROOT", str(tmp_path))
 
     # El archivo existe pero el nodo no: pytest sale con 4.
     _insert_criterion(ticket_id, "test_ok.py::test_que_no_existe")
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        resp = await client.post(
+            f"/tickets/{ticket_id}/submit_review",
+            json={"commit_sha": commit_sha},
+            headers={**ctx["dev_headers"], "Idempotency-Key": f"idem-submit-{ticket_id}"},
+        )
+        assert resp.status_code == 200, resp.text
+
         resp = await client.post(
             f"/tickets/{ticket_id}/verify",
             headers={**ctx["rev_headers"], "Idempotency-Key": f"idem-verify-{ticket_id}"},

@@ -3,7 +3,7 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.adapters import event_bus, github_api
+from app.adapters import event_bus, github_api, workspace
 from app.domain.models import Event, Sprint, Ticket, TicketDependency
 from app.domain.rules import reject_rule, review_gate
 from app.domain.state_machine import DomainError, StateMachine, TicketStatus
@@ -160,6 +160,9 @@ async def claim(db: AsyncSession, ticket_id: str, actor_id: int, idempotency_key
 
     StateMachine().transition(ticket, TicketStatus.in_progress, actor_id)
     ticket.assignee_id = actor_id
+    ticket.branch_name = workspace.branch_name_for(ticket_id, ticket.title)
+    ticket.assigned_port = workspace.assign_port()
+    workspace.create_worktree(ticket_id, ticket.branch_name)
     await _write_event(db, "ticket.claimed", actor_id, ticket_id, {"files_touched": files}, idempotency_key=idempotency_key)
     await agent_stats.record_action(db, actor_id, "claim", ticket_id)
     await audit.record(db, actor_id, "ticket", ticket_id, "claimed", {"files_touched": files})
@@ -215,6 +218,9 @@ async def complete(db: AsyncSession, ticket_id: str, actor_id: int, idempotency_
             )
 
     StateMachine().transition(ticket, TicketStatus.done, actor_id)
+    workspace.release_port(ticket.assigned_port)
+    ticket.assigned_port = None
+    workspace.cleanup_worktree(ticket_id)
     await _write_event(db, "ticket.completed", actor_id, ticket_id, {}, idempotency_key=idempotency_key)
     await agent_stats.record_action(db, actor_id, "complete", ticket_id)
     await audit.record(db, actor_id, "ticket", ticket_id, "completed")
@@ -228,6 +234,7 @@ async def complete(db: AsyncSession, ticket_id: str, actor_id: int, idempotency_
 async def verify(db: AsyncSession, ticket_id: str, actor_id: int, idempotency_key: str | None = None, worktree_path: str | None = None) -> Ticket:
     from app.usecases.verification import (
         WorktreeUnavailableError,
+        ensure_worktree_matches_commit,
         raise_for_results,
         run_criteria,
     )
@@ -239,6 +246,10 @@ async def verify(db: AsyncSession, ticket_id: str, actor_id: int, idempotency_ke
     # Nunca aprobar sin ejecutar: sin worktree no hay verificación posible.
     if not worktree_path:
         raise WorktreeUnavailableError("worktree no disponible")
+
+    # Sin esto, @dev podría seguir editando después de submit_review y /verify
+    # aprobaría código distinto del revisado. Se comprueba antes de ejecutar nada.
+    ensure_worktree_matches_commit(worktree_path, ticket.commit_sha)
 
     results = await run_criteria(db, ticket_id, commit_sha, actor_id, worktree_path)
     # Confirmar los resultados ANTES de decidir el desenlace: si un criterio falla,

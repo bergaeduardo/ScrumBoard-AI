@@ -1,14 +1,16 @@
 id: SCRUM-082
-title: claim asigna rama, worktree y puerto (pendiente del brief, Fase 3)
+title: claim asigna rama, worktree y puerto; verify exige HEAD limpio y == commit_sha (ampliado)
 type: feature
 phase: 5
 estimate: M
 assignee: '@dev'
 depends_on:
 - SCRUM-076
+- SCRUM-075
 files_touched:
 - api/app/usecases/tickets.py
 - api/app/adapters/workspace.py
+- api/app/usecases/verification.py
 - scripts/worktree.sh
 - scripts/port_assigner.py
 - api/tests/test_claim_workspace.py
@@ -19,3 +21,9 @@ acceptance_criteria:
 - desc: complete libera el puerto y marca el worktree para limpieza
   runner: pytest
   target: api/tests/test_claim_workspace.py::test_complete_releases_workspace
+- desc: 'verify responde 409 sin ejecutar nada si git rev-parse HEAD del worktree != ticket.commit_sha'
+  runner: pytest
+  target: api/tests/test_claim_workspace.py::test_verify_rejects_stale_worktree_head
+- desc: verify responde 409 sin ejecutar nada si git status --porcelain del worktree no está vacío
+  runner: pytest
+  target: api/tests/test_claim_workspace.py::test_verify_rejects_dirty_worktree

@@ -8,6 +8,7 @@ These tests MUST FAIL with the current implementation:
   4. test_complete_requires_approved_state → /complete from in_review returns 200, not 422
 """
 
+import subprocess
 import uuid
 
 import psycopg2
@@ -83,6 +84,23 @@ async def _move_to_in_review(client, dev_token: str, ticket_id: str) -> None:
     assert r.status_code == 200, f"submit_review failed: {r.text}"
 
 
+def _git_repo(path, filename: str, content: str) -> str:
+    """Crear un repo git real y descartable en *path* con un archivo; devuelve su HEAD.
+
+    SCRUM-082: /verify exige `git rev-parse HEAD` == `ticket.commit_sha` y worktree
+    limpio, así que un worktree de test ya no puede ser un directorio sin `.git`.
+    """
+    path.mkdir(parents=True, exist_ok=True)
+    run = lambda *args: subprocess.run(["git", *args], cwd=str(path), capture_output=True, text=True, check=True)
+    run("init", "-q")
+    run("config", "user.email", "test@example.com")
+    run("config", "user.name", "test")
+    (path / filename).write_text(content)
+    run("add", "-A")
+    run("commit", "-q", "-m", "initial")
+    return run("rev-parse", "HEAD").stdout.strip()
+
+
 # ---------------------------------------------------------------------------
 # 1. /verify endpoint must exist (currently returns 404 — route not registered)
 # ---------------------------------------------------------------------------
@@ -107,13 +125,13 @@ async def test_complete_endpoint_exists(client, tokens, tmp_path, monkeypatch):
     dev_token, reviewer_token = tokens
     tid = f"{_PREFIX}{uuid.uuid4().hex[:8]}"
     await _create_ticket(client, dev_token, tid)
-    await _move_to_in_review(client, dev_token, tid)
 
-    # /verify resuelve el worktree del ticket (SCRUM-075) y exige al menos un
-    # criterio (SCRUM-091): un worktree real con un criterio que pasa.
+    # /verify resuelve el worktree del ticket (SCRUM-075), exige al menos un
+    # criterio (SCRUM-091) y, desde SCRUM-082, exige HEAD == commit_sha y sin
+    # cambios sueltos: no usamos _move_to_in_review (commit_sha fake) porque
+    # ahora el worktree tiene que ser un repo git real con ese mismo commit.
     worktree = tmp_path / tid
-    worktree.mkdir()
-    (worktree / "test_ok.py").write_text("def test_ok():\n    assert True\n")
+    commit_sha = _git_repo(worktree, "test_ok.py", "def test_ok():\n    assert True\n")
     monkeypatch.setenv("WORKTREES_ROOT", str(tmp_path))
     conn = psycopg2.connect(_SYNC_DSN)
     try:
@@ -126,6 +144,15 @@ async def test_complete_endpoint_exists(client, tokens, tmp_path, monkeypatch):
         conn.commit()
     finally:
         conn.close()
+
+    r = await client.post(f"/tickets/{tid}/claim", headers={**_hdrs(dev_token), "Idempotency-Key": f"idem-claim-{tid}"})
+    assert r.status_code == 200, f"claim failed: {r.text}"
+    r = await client.post(
+        f"/tickets/{tid}/submit_review",
+        json={"commit_sha": commit_sha},
+        headers={**_hdrs(dev_token), "Idempotency-Key": f"idem-submit-{tid}"},
+    )
+    assert r.status_code == 200, f"submit_review failed: {r.text}"
 
     # /verify must set ticket to 'approved'
     r_verify = await client.post(f"/tickets/{tid}/verify", headers={**_hdrs(reviewer_token), "Idempotency-Key": f"idem-verify-{tid}"})

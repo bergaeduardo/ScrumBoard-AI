@@ -18,7 +18,9 @@ from app.usecases.ticket_search import find_similar_tickets
 from app.usecases.verification import (
     CriteriaFailedError,
     CriterionDefinitionError,
+    DirtyWorktreeError,
     NoCriteriaError,
+    StaleWorktreeError,
     WorktreeUnavailableError,
     resolve_worktree,
 )
@@ -63,6 +65,8 @@ def _ticket_dict(t) -> dict:
         "status": t.status,
         "assignee_id": t.assignee_id,
         "files_touched": t.files_touched,
+        "branch_name": t.branch_name,
+        "assigned_port": t.assigned_port,
         "commit_sha": t.commit_sha,
         "rework_count": t.rework_count,
         "created_at": t.created_at,
@@ -208,6 +212,10 @@ async def verify_ticket(
         )
     except WorktreeUnavailableError as e:
         raise HTTPException(status_code=409, detail=str(e))
+    except StaleWorktreeError as e:
+        raise HTTPException(status_code=409, detail={"reason": "stale_worktree", "message": str(e)})
+    except DirtyWorktreeError as e:
+        raise HTTPException(status_code=409, detail={"reason": "dirty_worktree", "message": str(e)})
     except NoCriteriaError as e:
         raise HTTPException(status_code=422, detail=str(e))
     except CriterionDefinitionError as e:

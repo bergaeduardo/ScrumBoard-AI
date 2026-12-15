@@ -85,6 +85,7 @@ class Ticket(Base):
     branch_name = Column(String(200))
     pr_url = Column(String(500))
     commit_sha = Column(String(40))
+    assigned_port = Column(Integer)
     acpx_session_id = Column(String(100))
     rework_count = Column(Integer, default=0)
     token_cost_usd = Column(Numeric(10, 4))

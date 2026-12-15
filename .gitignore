@@ -17,3 +17,4 @@ frontend/tsconfig.tsbuildinfo
 test-results/
 frontend/test-results/
 wt/
+scripts/.port_assigner_state.json*

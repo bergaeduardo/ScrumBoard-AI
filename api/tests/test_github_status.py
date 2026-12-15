@@ -1,4 +1,5 @@
 import json
+import subprocess
 import uuid
 
 import psycopg2
@@ -89,18 +90,36 @@ async def test_in_review_posts_pending_status(setup):
     assert body["context"] == "scrumboard-ai"
 
 
+def _git_repo(path, filename: str, content: str) -> str:
+    """Crear un repo git real y descartable en *path* con un archivo; devuelve su HEAD.
+
+    SCRUM-082: /verify exige `git rev-parse HEAD` == `ticket.commit_sha` y worktree
+    limpio, así que un worktree de test ya no puede ser un directorio sin `.git`.
+    """
+    path.mkdir(parents=True, exist_ok=True)
+    run = lambda *args: subprocess.run(["git", *args], cwd=str(path), capture_output=True, text=True, check=True)
+    run("init", "-q")
+    run("config", "user.email", "test@example.com")
+    run("config", "user.name", "test")
+    (path / filename).write_text(content)
+    run("add", "-A")
+    run("commit", "-q", "-m", "initial")
+    return run("rev-parse", "HEAD").stdout.strip()
+
+
 # AC2: complete (→ done) posts state=success
 @respx.mock
 async def test_done_posts_success_status(setup, tmp_path, monkeypatch):
-    expected_url = f"https://api.github.com/repos/{_TEST_REPO}/statuses/{_TEST_SHA}"
+    # /verify resuelve el worktree del ticket (SCRUM-075), exige al menos un
+    # criterio (SCRUM-091) y, desde SCRUM-082, exige HEAD == commit_sha: el commit
+    # real del worktree reemplaza a _TEST_SHA (constante, no es un hash real) en
+    # submit_review y en la URL que el mock de GitHub espera.
+    worktree = tmp_path / setup["ticket_id"]
+    commit_sha = _git_repo(worktree, "test_ok.py", "def test_ok():\n    assert True\n")
+    monkeypatch.setenv("WORKTREES_ROOT", str(tmp_path))
+    expected_url = f"https://api.github.com/repos/{_TEST_REPO}/statuses/{commit_sha}"
     mock_route = respx.post(expected_url).mock(return_value=Response(201, json={}))
 
-    # /verify resuelve el worktree del ticket (SCRUM-075) y exige al menos un
-    # criterio (SCRUM-091): un worktree real con un criterio que pasa.
-    worktree = tmp_path / setup["ticket_id"]
-    worktree.mkdir()
-    (worktree / "test_ok.py").write_text("def test_ok():\n    assert True\n")
-    monkeypatch.setenv("WORKTREES_ROOT", str(tmp_path))
     conn = psycopg2.connect(_SYNC_DSN)
     try:
         with conn.cursor() as cur:
@@ -117,7 +136,7 @@ async def test_done_posts_success_status(setup, tmp_path, monkeypatch):
         # submit_review advances ticket to in_review (call 0 → pending)
         await client.post(
             f"/tickets/{setup['ticket_id']}/submit_review",
-            json={"commit_sha": _TEST_SHA},
+            json={"commit_sha": commit_sha},
             headers={**setup["dev_headers"], "Idempotency-Key": f"idem-submit-{setup['ticket_id']}"},
         )
         # verify advances ticket to approved (no GitHub API call)

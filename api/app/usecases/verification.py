@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -37,6 +38,51 @@ def resolve_worktree(ticket_id: str) -> str:
         raise WorktreeUnavailableError(f"worktree no disponible: {candidate}")
 
     return str(candidate)
+
+
+class StaleWorktreeError(Exception):
+    """El HEAD del worktree no coincide con ticket.commit_sha. Mapea a HTTP 409."""
+
+
+class DirtyWorktreeError(Exception):
+    """El worktree tiene cambios sin commitear. Mapea a HTTP 409."""
+
+
+def _git(args: list[str], cwd: str) -> str:
+    """Un worktree que no es un repo git válido (o sin el binario git) no es
+    distinto, para quien llama, de un worktree no disponible: mismo 409.
+    """
+    try:
+        result = subprocess.run(
+            ["git", *args], cwd=cwd, capture_output=True, text=True, timeout=10
+        )
+    except OSError as exc:
+        raise WorktreeUnavailableError(f"no se pudo ejecutar git en {cwd}: {exc}") from exc
+    if result.returncode != 0:
+        raise WorktreeUnavailableError(
+            f"worktree no disponible: git {' '.join(args)} falló en {cwd}: {result.stderr.strip()}"
+        )
+    return result.stdout.strip()
+
+
+def ensure_worktree_matches_commit(worktree_path: str, expected_sha: str | None) -> None:
+    """Exigir que el worktree esté en el commit revisado y sin cambios sueltos.
+
+    Sin esto, @dev podría seguir editando después de submit_review y /verify
+    aprobaría código distinto del que @qa cree estar revisando. Se comprueba
+    ANTES de ejecutar ningún criterio — responde 409 sin correr nada.
+    """
+    head = _git(["rev-parse", "HEAD"], cwd=worktree_path)
+    if expected_sha and head != expected_sha:
+        raise StaleWorktreeError(
+            f"HEAD del worktree ({head[:12]}) no coincide con "
+            f"ticket.commit_sha ({expected_sha[:12]})"
+        )
+    status = _git(["status", "--porcelain"], cwd=worktree_path)
+    if status:
+        raise DirtyWorktreeError(
+            "el worktree tiene cambios sin commitear (git status --porcelain no está vacío)"
+        )
 
 
 class CriteriaFailedError(ValueError):

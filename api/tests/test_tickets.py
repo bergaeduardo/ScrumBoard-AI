@@ -1,3 +1,4 @@
+import subprocess
 import uuid
 
 import psycopg2
@@ -106,15 +107,32 @@ async def test_submit_review_records_commit_sha(client, tokens):
     assert data["commit_sha"] == sha
 
 
+def _git_repo(path, filename: str, content: str) -> str:
+    """Crear un repo git real y descartable en *path* con un archivo; devuelve su HEAD.
+
+    SCRUM-082: /verify exige `git rev-parse HEAD` == `ticket.commit_sha` y worktree
+    limpio, así que un worktree de test ya no puede ser un directorio sin `.git`.
+    """
+    path.mkdir(parents=True, exist_ok=True)
+    run = lambda *args: subprocess.run(["git", *args], cwd=str(path), capture_output=True, text=True, check=True)
+    run("init", "-q")
+    run("config", "user.email", "test@example.com")
+    run("config", "user.name", "test")
+    (path / filename).write_text(content)
+    run("add", "-A")
+    run("commit", "-q", "-m", "initial")
+    return run("rev-parse", "HEAD").stdout.strip()
+
+
 async def test_complete_review_gate(client, tokens, admin_headers, tmp_path, monkeypatch):
     tok_a, tok_b = tokens
     tid = f"tkt-tst-{uuid.uuid4().hex[:8]}"
 
-    # /verify resuelve el worktree del ticket (SCRUM-075) y exige al menos un
-    # criterio (SCRUM-091): un worktree real con un criterio que pasa.
+    # /verify resuelve el worktree del ticket (SCRUM-075), exige al menos un
+    # criterio (SCRUM-091) y, desde SCRUM-082, exige HEAD == commit_sha: el
+    # worktree tiene que ser un repo git real.
     worktree = tmp_path / tid
-    worktree.mkdir()
-    (worktree / "test_ok.py").write_text("def test_ok():\n    assert True\n")
+    commit_sha = _git_repo(worktree, "test_ok.py", "def test_ok():\n    assert True\n")
     monkeypatch.setenv("WORKTREES_ROOT", str(tmp_path))
 
     # Create a reviewer agent for the /verify step (SCRUM-075)
@@ -146,7 +164,7 @@ async def test_complete_review_gate(client, tokens, admin_headers, tmp_path, mon
 
     r2 = await client.post(
         f"/tickets/{tid}/submit_review",
-        json={"commit_sha": "deadbeef" * 5},
+        json={"commit_sha": commit_sha},
         headers={**_hdrs(tok_a), "Idempotency-Key": f"idem-submit-{tid}"},
     )
     assert r2.status_code == 200, r2.text

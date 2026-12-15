@@ -9,6 +9,7 @@ Todo acá entra por la ruta HTTP, con un worktree temporal real y tests de verda
 """
 from __future__ import annotations
 
+import subprocess
 import uuid
 
 import psycopg2
@@ -44,7 +45,12 @@ def _cleanup() -> None:
 
 @pytest_asyncio.fixture
 async def ctx(admin_headers):
-    """Dev + reviewer + ticket en `in_review` con commit_sha, listo para /verify."""
+    """Dev + reviewer + ticket claimado (`in_progress`), listo para submit_review + /verify.
+
+    El commit_sha real (SCRUM-082: /verify exige HEAD del worktree == commit_sha)
+    depende del contenido que cada test necesita, así que submit_review queda a
+    cargo de cada test, no de este fixture compartido.
+    """
     _cleanup()
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         resp = await client.post(
@@ -66,7 +72,6 @@ async def ctx(admin_headers):
         rev_headers = {"Authorization": f"Bearer {rev['token']}"}
 
         ticket_id = f"{_PREFIX}-{uuid.uuid4().hex[:8]}"
-        commit_sha = "abc123" + "0" * 34
         resp = await client.post(
             "/tickets",
             json={"id": ticket_id, "type": "story", "title": "verify por la ruta"},
@@ -81,21 +86,39 @@ async def ctx(admin_headers):
         )
         assert resp.status_code == 200, resp.text
 
-        resp = await client.post(
-            f"/tickets/{ticket_id}/submit_review",
-            json={"commit_sha": commit_sha},
-            headers={**dev_headers, "Idempotency-Key": f"idem-submit-{ticket_id}"},
-        )
-        assert resp.status_code == 200, resp.text
-
     yield {
         "ticket_id": ticket_id,
-        "commit_sha": commit_sha,
         "dev_id": dev["id"],
         "dev_headers": dev_headers,
         "rev_headers": rev_headers,
     }
     _cleanup()
+
+
+def _git_repo(path, filename: str, content: str) -> str:
+    """Crear un repo git real y descartable en *path* con un archivo; devuelve su HEAD.
+
+    SCRUM-082: /verify exige `git rev-parse HEAD` == `ticket.commit_sha` y worktree
+    limpio, así que un worktree de test ya no puede ser un directorio sin `.git`.
+    """
+    path.mkdir(parents=True, exist_ok=True)
+    run = lambda *args: subprocess.run(["git", *args], cwd=str(path), capture_output=True, text=True, check=True)
+    run("init", "-q")
+    run("config", "user.email", "test@example.com")
+    run("config", "user.name", "test")
+    (path / filename).write_text(content)
+    run("add", "-A")
+    run("commit", "-q", "-m", "initial")
+    return run("rev-parse", "HEAD").stdout.strip()
+
+
+async def _submit_review(client, ticket_id: str, dev_headers: dict, commit_sha: str):
+    resp = await client.post(
+        f"/tickets/{ticket_id}/submit_review",
+        json={"commit_sha": commit_sha},
+        headers={**dev_headers, "Idempotency-Key": f"idem-submit-{ticket_id}"},
+    )
+    assert resp.status_code == 200, resp.text
 
 
 def _insert_criterion(ticket_id: str, target: str) -> None:
@@ -145,6 +168,8 @@ async def test_verify_409_when_worktree_missing(ctx, tmp_path, monkeypatch):
     _insert_criterion(ticket_id, "test_criterio.py")
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        await _submit_review(client, ticket_id, ctx["dev_headers"], "abc123" + "0" * 34)
+
         resp = await client.post(
             f"/tickets/{ticket_id}/verify",
             headers={**ctx["rev_headers"], "Idempotency-Key": f"idem-verify-{ticket_id}"},
@@ -164,12 +189,13 @@ async def test_verify_409_when_worktree_missing(ctx, tmp_path, monkeypatch):
 async def test_verify_passing_criterion_approves_and_complete_works(ctx, tmp_path, monkeypatch):
     ticket_id = ctx["ticket_id"]
     worktree = tmp_path / ticket_id
-    worktree.mkdir()
-    (worktree / "test_criterio.py").write_text(_PASSING_TEST)
+    commit_sha = _git_repo(worktree, "test_criterio.py", _PASSING_TEST)
     monkeypatch.setenv("WORKTREES_ROOT", str(tmp_path))
     _insert_criterion(ticket_id, "test_criterio.py")
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        await _submit_review(client, ticket_id, ctx["dev_headers"], commit_sha)
+
         resp = await client.post(
             f"/tickets/{ticket_id}/verify",
             headers={**ctx["rev_headers"], "Idempotency-Key": f"idem-verify-{ticket_id}"},
@@ -181,7 +207,7 @@ async def test_verify_passing_criterion_approves_and_complete_works(ctx, tmp_pat
         passed, digest, sha_verified, _ = _criteria_rows(ticket_id)[0]
         assert passed is True
         assert digest is not None and len(digest) == 64
-        assert sha_verified == ctx["commit_sha"]
+        assert sha_verified == commit_sha
 
         # Y recién ahora /complete funciona (el reviewer no es el assignee).
         resp = await client.post(
@@ -198,12 +224,13 @@ async def test_verify_passing_criterion_approves_and_complete_works(ctx, tmp_pat
 async def test_verify_failing_criterion_409_and_persists(ctx, tmp_path, monkeypatch):
     ticket_id = ctx["ticket_id"]
     worktree = tmp_path / ticket_id
-    worktree.mkdir()
-    (worktree / "test_criterio.py").write_text(_FAILING_TEST)
+    commit_sha = _git_repo(worktree, "test_criterio.py", _FAILING_TEST)
     monkeypatch.setenv("WORKTREES_ROOT", str(tmp_path))
     _insert_criterion(ticket_id, "test_criterio.py")
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        await _submit_review(client, ticket_id, ctx["dev_headers"], commit_sha)
+
         resp = await client.post(
             f"/tickets/{ticket_id}/verify",
             headers={**ctx["rev_headers"], "Idempotency-Key": f"idem-verify-{ticket_id}"},
@@ -217,7 +244,7 @@ async def test_verify_failing_criterion_409_and_persists(ctx, tmp_path, monkeypa
         passed, digest, sha_verified, verified_by = _criteria_rows(ticket_id)[0]
         assert passed is False, "passed=False debe quedar guardado pese al 409"
         assert digest is not None and len(digest) == 64, "output_digest debe quedar guardado"
-        assert sha_verified == ctx["commit_sha"]
+        assert sha_verified == commit_sha
         assert verified_by is not None
 
         assert _ticket_status(ticket_id) == "in_review"
@@ -269,11 +296,13 @@ async def test_verify_422_when_no_criteria(ctx, tmp_path, monkeypatch):
     """
     ticket_id = ctx["ticket_id"]
     worktree = tmp_path / ticket_id
-    worktree.mkdir()
+    commit_sha = _git_repo(worktree, "placeholder.txt", "sin criterios\n")
     monkeypatch.setenv("WORKTREES_ROOT", str(tmp_path))
     # Deliberadamente sin _insert_criterion: el ticket no tiene ningún AC.
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        await _submit_review(client, ticket_id, ctx["dev_headers"], commit_sha)
+
         resp = await client.post(
             f"/tickets/{ticket_id}/verify",
             headers={**ctx["rev_headers"], "Idempotency-Key": f"idem-verify-{ticket_id}"},
