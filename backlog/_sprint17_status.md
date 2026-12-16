@@ -113,7 +113,7 @@ es el más grande).
 | SCRUM-082 | claim rama/worktree/puerto + verify HEAD limpio | done | 71462aa | ✅ APPROVED 4/4 ACs (ver §QA-082) | 0 |
 | SCRUM-079 | Backlog válido contra schema + CI | done | decf7fe | ✅ APPROVED 3/3 ACs (ver §QA-079) | 0 |
 | SCRUM-081 | Compose seguro + embeddings en el stack | done | 6250d8b | ✅ APPROVED 3/3 ACs (ver §QA-081) | 0 |
-| SCRUM-083 | Rate limit por IP, pool Redis, deps MCP, home | todo | — | — | 0 |
+| SCRUM-083 | Rate limit por IP, pool Redis, deps MCP, home | done | fbaff59 | ✅ APPROVED 2/2 ACs (ver §QA-083) | 0 |
 | SCRUM-080 | CI real: build+e2e frontend, cobertura 85%, audits | todo | — | — | 0 |
 
 ## Worktrees reales para que /verify ejecute de verdad
@@ -273,6 +273,33 @@ nunca resuelve al host real desde dentro del contenedor); los 3 call sites de
 verificado con un test real que apunta el adapter a un host inalcanzable y confirma que
 `search_tickets` devuelve el fallback en vez de propagar la excepción.
 
+## QA-083
+
+**Comando:**
+```
+curl -s -X POST "http://127.0.0.1:8010/tickets/SCRUM-083/verify" \
+  -H "Authorization: Bearer <token-qa>" -H "Content-Type: application/json" \
+  -H "Idempotency-Key: scrum083-verify-<ts>"
+```
+**Inicio:** 2026-12-16T18:32:54Z · **Fin:** 2026-12-16T18:32:55Z.
+**Resultado:** HTTP 200, `status: "approved"` al primer intento. 2/2 criterios `passed: true`
+con `output_digest` real: `test_anonymous_limited_by_ip`, `test_runtime_deps_clean` (este
+último corrido contra `mcp-server/tests/`, path distinto de `api/tests/` — primera vez que
+el worktree de gestión verifica un criterio fuera de `api/`, confirmado localmente antes de
+confiar en que resolviera igual dentro del contenedor). Suite completo antes de commitear:
+api 264/264 (1 skipped), mcp-server 24/24, frontend `tsc --noEmit` limpio, ruff limpio.
+`POST /complete` → `done`.
+
+Implementación: las requests sin `Bearer` ya no se saltan el rate limit — se limitan por
+hash de `request.client.host`. El cliente de Redis se cachea a nivel de módulo (lazy,
+primera llamada) en vez de abrir+cerrar una conexión nueva por request. El test que
+afirmaba "sin token = sin límite" encodeaba el bug como comportamiento esperado; se
+reescribió para probar lo contrario (no es test gaming: el AC pedía exactamente invertir
+ese comportamiento). `mcp-server/pyproject.toml`: `pytest`/`pytest-asyncio`/`respx` movidos
+a `optional-dependencies.dev`, `prometheus-client` declarado (ya se usaba en `metrics.py`,
+solo vivía hardcodeado en Dockerfile/CI). Home del frontend (`page.tsx`) redirige a
+`/board` en vez de mostrar el placeholder "Sprint 0" sin test que lo cubriera.
+
 ## Seguimientos (no bloqueantes)
 
 - **Decisión de archivado de SCRUM-079 pendiente de confirmación de Eduardo** (ver §QA-079).
@@ -319,3 +346,11 @@ verificado con un test real que apunta el adapter a un host inalcanzable y confi
   `localhost:11434`, que nunca resuelve al host desde dentro del contenedor). claim →
   submit_review → verify → complete contra la instancia de gestión, 3/3 ACs PASSED al
   primer intento, `done`, 0 rechazos (ver §QA-081). Pendiente: push + confirmar CI verde.
+- 2026-12-16: SCRUM-083 implementado (commit `fbaff59`): rate limit por IP para requests
+  sin token, pool de Redis reutilizado, deps del MCP server limpias
+  (`optional-dependencies.dev` + `prometheus-client` declarado), home del frontend
+  redirige a `/board`. claim → submit_review → verify → complete contra la instancia de
+  gestión, 2/2 ACs PASSED al primer intento, `done`, 0 rechazos (ver §QA-083). Único
+  ticket del sprint que verifica un target fuera de `api/tests/`
+  (`mcp-server/tests/test_mcp_transport.py`). Pendiente: push + confirmar CI verde. Queda
+  solo SCRUM-080 para cerrar el sprint.
