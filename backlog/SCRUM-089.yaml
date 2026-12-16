@@ -1,6 +1,8 @@
 id: SCRUM-089
 title: "Login humano en navegador vuelve a /login tras sign-in"
 type: bug
+phase: 5
+estimate: M
 sprint: "15-blocked"
 priority: high
 status: blocked
@@ -33,8 +35,8 @@ acceptance_criteria:
     runner: playwright
     target: frontend/tests/e2e/real_login_flow.spec.ts
   - desc: Job e2e en CI pasa en verde con link al run
-    runner: github-actions
-    target: https://github.com/bergaeduardo/ScrumBoard-AI/actions
+    runner: manual
+    target: "Revisar en GitHub Actions que el job e2e del commit de cierre este en verde y pegar el link al run"
 
 depends_on:
   - SCRUM-072

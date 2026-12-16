@@ -1,6 +1,6 @@
 id: SCRUM-022
 title: "Nginx reverse proxy with TLS termination and docker-compose.prod.yml override"
-type: feat
+type: feature
 phase: 3
 estimate: M
 assignee: "@dev"

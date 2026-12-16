@@ -1,6 +1,6 @@
 id: SCRUM-010
 title: "YAML import/export endpoints, Idempotency-Key middleware, and events audit log"
-type: feat
+type: feature
 phase: 1
 estimate: M
 assignee: "@dev"

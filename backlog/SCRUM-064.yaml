@@ -1,6 +1,6 @@
 id: SCRUM-064
 title: "Sprint retrospective UI: /sprints page shows plan-sprint button and retro report (velocity, rework rate, AI narrative)"
-type: feat
+type: feature
 phase: 4
 estimate: M
 assignee: "@dev"

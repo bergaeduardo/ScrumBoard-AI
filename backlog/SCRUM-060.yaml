@@ -1,6 +1,6 @@
 id: SCRUM-060
 title: "Sprint planning endpoint: POST /boards/{id}/plan-sprint — topological sort by depends_on DAG + greedy capacity fit"
-type: feat
+type: feature
 phase: 4
 estimate: M
 assignee: "@dev"

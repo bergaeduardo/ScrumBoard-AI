@@ -1,6 +1,6 @@
 id: SCRUM-021
 title: "Prometheus /metrics endpoint in FastAPI and structured JSON logging across api and mcp-server"
-type: feat
+type: feature
 phase: 3
 estimate: S
 assignee: "@dev"

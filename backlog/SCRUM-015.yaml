@@ -1,6 +1,6 @@
 id: SCRUM-015
 title: "Ticket detail side panel with criteria status, event timeline, and append-only comments"
-type: feat
+type: feature
 phase: 2
 estimate: M
 assignee: "@dev"

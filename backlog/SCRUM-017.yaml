@@ -1,6 +1,6 @@
 id: SCRUM-017
 title: "Playwright E2E test: full flow from ticket creation to approval by a different actor"
-type: test
+type: chore
 phase: 2
 estimate: M
 assignee: "@dev"

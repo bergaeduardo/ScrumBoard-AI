@@ -1,6 +1,6 @@
 id: SCRUM-016
 title: "Sprint dashboard: goal, capacity points, budget consumed, and burndown chart"
-type: feat
+type: feature
 phase: 2
 estimate: M
 assignee: "@dev"

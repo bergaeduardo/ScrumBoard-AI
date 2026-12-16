@@ -1,6 +1,6 @@
 id: SCRUM-053
 title: "Toast notifications: show real-time toasts for board SSE events (ticket_claimed, ticket_conflict, ticket_completed)"
-type: feat
+type: feature
 phase: 10
 estimate: S
 assignee: "@dev"

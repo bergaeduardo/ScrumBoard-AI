@@ -1,6 +1,6 @@
 id: SCRUM-054
 title: "Notification inbox: bell icon with dropdown of recent events, unread badge counter, mark-all-as-read"
-type: feat
+type: feature
 phase: 10
 estimate: M
 assignee: "@dev"

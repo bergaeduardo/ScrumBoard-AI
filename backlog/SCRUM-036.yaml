@@ -1,6 +1,6 @@
 id: SCRUM-036
 title: "Commit SHA sync: update ticket.commit_sha from push events mentioning a ticket ID"
-type: feat
+type: feature
 phase: 6
 estimate: S
 assignee: "@dev"

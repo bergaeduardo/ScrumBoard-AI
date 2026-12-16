@@ -31,7 +31,7 @@
     "phase": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 5
+      "maximum": 10
     },
     "estimate": {
       "type": "string",
@@ -68,6 +68,38 @@
     },
     "rfc": {
       "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "minLength": 1
+    },
+    "rework_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sprint": {
+      "type": "string"
+    },
+    "priority": {
+      "type": "string"
+    },
+    "reviewer": {
+      "type": "string"
+    },
+    "blockers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "description": {
+      "type": "string"
     }
   },
   "definitions": {
@@ -82,11 +114,12 @@
         },
         "runner": {
           "type": "string",
-          "enum": ["pytest", "http_probe", "playwright", "vitest"]
+          "enum": ["pytest", "http_probe", "playwright", "vitest", "manual"]
         },
         "target": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "^(?!.*(;|&&|\\||\\$\\())"
         }
       }
     }

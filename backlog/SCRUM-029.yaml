@@ -1,6 +1,6 @@
 id: SCRUM-029
 title: "Agent performance tracking: action log, velocity stats, and MCP tool"
-type: feat
+type: feature
 phase: 5
 estimate: M
 assignee: "@dev"

@@ -1,6 +1,6 @@
 id: SCRUM-009
 title: "Ticket CRUD and lifecycle endpoints: claim, submit_review, complete, reject, block"
-type: feat
+type: feature
 phase: 1
 estimate: L
 assignee: "@dev"

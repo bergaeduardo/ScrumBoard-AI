@@ -1,6 +1,6 @@
 id: SCRUM-063
 title: "Retrospective storage: POST /sprints/{id}/report persists insights to events table and embeds narrative in sprint.goal_embedding"
-type: feat
+type: feature
 phase: 4
 estimate: S
 assignee: "@dev"

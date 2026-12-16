@@ -4,6 +4,10 @@ type: feature
 phase: 4
 estimate: S
 assignee: "@dev"
+depends_on: []
+files_touched:
+  - api/app/usecases/sprint_report.py
+  - api/tests/test_retro_embedding.py
 acceptance_criteria:
   - desc: "Sprint goal_embedding updated after retrospective generation"
     runner: pytest

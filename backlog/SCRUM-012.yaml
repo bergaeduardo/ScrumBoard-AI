@@ -1,6 +1,6 @@
 id: SCRUM-012
 title: "Server-Sent Events stream and Redis Pub/Sub for real-time ticket events"
-type: feat
+type: feature
 phase: 1
 estimate: M
 assignee: "@dev"

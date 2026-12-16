@@ -1,6 +1,6 @@
 id: SCRUM-034
 title: "PR-to-ticket linker: auto submit_review on pull_request.opened referencing a ticket ID"
-type: feat
+type: feature
 phase: 6
 estimate: M
 assignee: "@dev"

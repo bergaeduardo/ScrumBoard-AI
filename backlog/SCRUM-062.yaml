@@ -1,6 +1,6 @@
 id: SCRUM-062
 title: "Sprint close guard: PATCH /sprints/{id} with status=closed returns 409 if any ticket has unverified acceptance criteria"
-type: feat
+type: feature
 phase: 4
 estimate: S
 assignee: "@dev"

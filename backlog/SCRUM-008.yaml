@@ -1,6 +1,6 @@
 id: SCRUM-008
 title: "CRUD REST endpoints for boards and sprints"
-type: feat
+type: feature
 phase: 1
 estimate: M
 assignee: "@dev"

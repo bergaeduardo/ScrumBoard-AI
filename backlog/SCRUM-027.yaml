@@ -1,6 +1,6 @@
 id: SCRUM-027
 title: "MCP new tools: create_ticket, update_ticket_status, get_sprint_summary"
-type: feat
+type: feature
 phase: 4
 estimate: M
 assignee: "@dev"

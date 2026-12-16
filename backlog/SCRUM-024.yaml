@@ -1,6 +1,6 @@
 id: SCRUM-024
 title: "Webhook system: outbound event delivery on ticket transitions"
-type: feat
+type: feature
 phase: 4
 estimate: L
 assignee: "@dev"

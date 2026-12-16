@@ -1,6 +1,6 @@
 id: SCRUM-019
 title: "Agent Bearer token auth in MCP server and pgvector semantic duplicate detection tool"
-type: feat
+type: feature
 phase: 3
 estimate: M
 assignee: "@dev"

@@ -1,6 +1,6 @@
 id: SCRUM-018
 title: "FastMCP server with tools: list_tickets, claim, submit_review, complete, reject, list_boards"
-type: feat
+type: feature
 phase: 3
 estimate: M
 assignee: "@dev"

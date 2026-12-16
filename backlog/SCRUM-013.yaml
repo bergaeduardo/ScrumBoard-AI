@@ -1,6 +1,6 @@
 id: SCRUM-013
 title: "Better Auth integration in Next.js 15 and JWKS token validation in FastAPI"
-type: feat
+type: feature
 phase: 2
 estimate: M
 assignee: "@dev"

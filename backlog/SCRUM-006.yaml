@@ -1,6 +1,6 @@
 id: SCRUM-006
 title: "SQLAlchemy ORM models and Bearer token authentication middleware"
-type: feat
+type: feature
 phase: 1
 estimate: M
 assignee: "@dev"

@@ -1,6 +1,6 @@
 id: SCRUM-025
 title: "AI sprint planner: pgvector-based ticket similarity and priority scoring"
-type: feat
+type: feature
 phase: 4
 estimate: L
 assignee: "@dev"

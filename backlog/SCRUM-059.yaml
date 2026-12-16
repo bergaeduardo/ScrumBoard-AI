@@ -1,6 +1,6 @@
 id: SCRUM-059
 title: "PostgreSQL automated backup: scripts/backup.sh with pg_dump, timestamped files, configurable retention and restore subcommand"
-type: feat
+type: feature
 phase: 5
 estimate: S
 assignee: "@dev"

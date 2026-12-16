@@ -4,6 +4,11 @@ type: feature
 phase: 4
 estimate: S
 assignee: "@dev"
+depends_on: []
+files_touched:
+  - api/app/http/routes/tickets.py
+  - api/app/usecases/ticket_search.py
+  - api/tests/test_similar_tickets.py
 acceptance_criteria:
   - desc: "Returns list of similar tickets with score field"
     runner: pytest

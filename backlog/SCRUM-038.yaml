@@ -1,6 +1,6 @@
 id: SCRUM-038
 title: "Smart auto-assignment: assign tickets to best-fit agent using performance history and pgvector similarity"
-type: feat
+type: feature
 phase: 7
 estimate: M
 assignee: "@dev"

@@ -54,6 +54,19 @@ def test_docker_build_has_three_build_jobs():
     assert "build-mcp-server" in jobs
 
 
+def test_backlog_validation_job():
+    data = _load("ci.yml")
+    jobs = data.get("jobs", {})
+    assert "backlog-validate" in jobs, (
+        "ci.yml must include a job that validates backlog/ on every push"
+    )
+    steps = jobs["backlog-validate"].get("steps", [])
+    run_commands = [s.get("run", "") for s in steps if isinstance(s, dict)]
+    assert any("validate_yaml.py" in cmd and "backlog" in cmd for cmd in run_commands), (
+        "backlog-validate job must run scripts/validate_yaml.py against backlog/"
+    )
+
+
 def test_docker_build_triggers_only_on_main():
     data = _load("docker-build.yml")
     triggers = data.get(True, data.get("on", {}))

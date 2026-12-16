@@ -1,6 +1,6 @@
 id: SCRUM-040
 title: "Agent capability profiles: register skill tags and auto-score match to ticket requirements"
-type: feat
+type: feature
 phase: 7
 estimate: S
 assignee: "@dev"

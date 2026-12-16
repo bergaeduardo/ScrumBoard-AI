@@ -1,6 +1,6 @@
 id: SCRUM-041
 title: "Agent SSE subscription: agents subscribe to board events and receive real-time notifications via Redis fanout"
-type: feat
+type: feature
 phase: 7
 estimate: M
 assignee: "@dev"

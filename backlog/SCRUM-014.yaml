@@ -1,6 +1,6 @@
 id: SCRUM-014
 title: "Kanban board with drag-and-drop columns (todo, in-progress, in-review, blocked, done)"
-type: feat
+type: feature
 phase: 2
 estimate: L
 assignee: "@dev"

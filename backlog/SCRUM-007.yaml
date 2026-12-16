@@ -1,6 +1,6 @@
 id: SCRUM-007
 title: "Ticket state machine, DAG dependency validator, and review gate rules"
-type: feat
+type: feature
 phase: 1
 estimate: M
 assignee: "@dev"

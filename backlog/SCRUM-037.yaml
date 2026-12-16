@@ -1,6 +1,6 @@
 id: SCRUM-037
 title: "GitHub commit status check: post pending/success/failure on ticket state transitions"
-type: feat
+type: feature
 phase: 6
 estimate: M
 assignee: "@dev"

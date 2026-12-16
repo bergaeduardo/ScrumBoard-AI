@@ -1,6 +1,6 @@
 id: SCRUM-031
 title: "Immutable audit log for ticket and sprint mutations with paginated query endpoint"
-type: feat
+type: feature
 phase: 5
 estimate: M
 assignee: "@dev"

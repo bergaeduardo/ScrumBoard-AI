@@ -1,6 +1,6 @@
 id: SCRUM-035
 title: "PR merge auto-complete: transition linked ticket to done on pull_request.closed + merged"
-type: feat
+type: feature
 phase: 6
 estimate: S
 assignee: "@dev"

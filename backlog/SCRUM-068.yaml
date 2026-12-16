@@ -4,6 +4,11 @@ type: chore
 phase: 5
 estimate: S
 assignee: "@dev"
+depends_on: []
+files_touched:
+  - docker-compose.yml
+  - docker-compose.dev.yml
+  - api/tests/test_docker_profiles.py
 acceptance_criteria:
   - desc: "docker-compose.dev.yml exists with SKIP_AUTH and reload overrides"
     runner: pytest

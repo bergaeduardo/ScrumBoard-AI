@@ -1,6 +1,6 @@
 id: SCRUM-020
 title: "MCP server stdio transport, Dockerfile, docker-compose service, and CI smoke test"
-type: feat
+type: feature
 phase: 3
 estimate: S
 assignee: "@dev"

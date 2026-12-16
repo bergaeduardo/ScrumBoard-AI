@@ -1,6 +1,6 @@
 id: SCRUM-011
 title: "Secure acceptance criteria executor with runner whitelist and output_digest"
-type: feat
+type: feature
 phase: 1
 estimate: S
 assignee: "@dev"

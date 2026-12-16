@@ -1,6 +1,6 @@
 id: SCRUM-032
 title: "AI sprint retrospective report generator: velocity, rework rate, and narrative via Claude API"
-type: feat
+type: feature
 phase: 5
 estimate: L
 assignee: "@dev"

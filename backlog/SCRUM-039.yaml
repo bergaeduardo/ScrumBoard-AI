@@ -1,6 +1,6 @@
 id: SCRUM-039
 title: "Conflict detection: block concurrent claims on tickets sharing overlapping file_scope"
-type: feat
+type: feature
 phase: 7
 estimate: M
 assignee: "@dev"

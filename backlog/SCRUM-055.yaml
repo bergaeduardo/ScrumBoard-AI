@@ -1,6 +1,6 @@
 id: SCRUM-055
 title: "Admin panel: /admin page with agent CRUD (create, list, delete) and user list"
-type: feat
+type: feature
 phase: 10
 estimate: M
 assignee: "@dev"

@@ -1,14 +1,18 @@
-"""Tests for validate_yaml.py and seed.py (SCRUM-002)."""
+"""Tests for validate_yaml.py and seed.py (SCRUM-002, SCRUM-079)."""
+import json
 import subprocess
 import sys
 import textwrap
 from pathlib import Path
 
+import jsonschema
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 VALIDATE = REPO_ROOT / "scripts" / "validate_yaml.py"
 SEED = REPO_ROOT / "scripts" / "seed.py"
+BACKLOG_DIR = REPO_ROOT / "backlog"
+SCHEMA_PATH = REPO_ROOT / "docs" / "ticket-schema.json"
 DEFAULT_DB_URL = "postgresql://scrumboard:scrumboard_pass@localhost:5432/scrumboard"
 
 VALID_YAML = textwrap.dedent("""\
@@ -101,6 +105,39 @@ def test_shell_operator_in_target_rejected(tmp_path: Path) -> None:
     result = _run(VALIDATE, yaml_file)
     assert result.returncode == 1, f"Expected exit 1 but got {result.returncode}"
     assert result.stderr.strip(), "Expected error message on stderr"
+
+
+def test_all_backlog_valid() -> None:
+    """validate_yaml.py accepts a directory and every backlog/*.yaml passes the schema."""
+    result = _run(VALIDATE, BACKLOG_DIR)
+    assert result.returncode == 0, (
+        f"Expected all backlog/*.yaml to be valid.\nstdout: {result.stdout}\nstderr: {result.stderr}"
+    )
+
+
+def test_schema_rejects_shell_operators() -> None:
+    """The JSON Schema itself (not just validate_yaml.py's own check) rejects shell
+    operators in acceptance_criteria[].target."""
+    schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+    criterion_schema = schema["definitions"]["criterion"]
+    validator = jsonschema.Draft7Validator(criterion_schema)
+
+    for dangerous_target in (
+        "pytest && rm -rf /",
+        "pytest; rm -rf /",
+        "pytest | sh",
+        "pytest $(whoami)",
+    ):
+        criterion = {"desc": "x", "runner": "pytest", "target": dangerous_target}
+        errors = list(validator.iter_errors(criterion))
+        assert errors, f"Schema should reject target={dangerous_target!r} but it validated"
+
+    safe_criterion = {
+        "desc": "x",
+        "runner": "pytest",
+        "target": "api/tests/test_yaml_tools.py::test_all_backlog_valid",
+    }
+    assert not list(validator.iter_errors(safe_criterion)), "Schema rejected a safe target"
 
 
 @pytest.mark.skipif(not _postgres_available(), reason="PostgreSQL not available")

@@ -146,6 +146,24 @@ jobs:
       - name: Validate YAML files
         run: yamllint -d relaxed .github/workflows/
 
+  backlog-validate:
+    name: backlog-validate
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install validator deps
+        run: pip install pyyaml jsonschema
+
+      - name: Validate backlog/*.yaml against ticket-schema.json
+        run: python scripts/validate_yaml.py backlog/
+
   docker-build:
     name: docker-build
     runs-on: ubuntu-latest

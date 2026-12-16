@@ -1,6 +1,6 @@
 id: SCRUM-042
 title: "MCP tools: auto_assign_ticket, subscribe_to_board, get_conflict_report"
-type: feat
+type: feature
 phase: 7
 estimate: S
 assignee: "@dev"

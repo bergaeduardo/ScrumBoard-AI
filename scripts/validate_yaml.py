@@ -62,8 +62,25 @@ def validate(yaml_path: str) -> list[str]:
 
 def main() -> None:
     if len(sys.argv) != 2:
-        print(f"Usage: {sys.argv[0]} <path_to_yaml>", file=sys.stderr)
+        print(f"Usage: {sys.argv[0]} <path_to_yaml_or_directory>", file=sys.stderr)
         sys.exit(1)
+
+    target = Path(sys.argv[1])
+
+    if target.is_dir():
+        yaml_files = sorted(p for p in target.glob("*.yaml") if p.is_file())
+        had_errors = False
+        for yaml_file in yaml_files:
+            errors = validate(str(yaml_file))
+            if errors:
+                had_errors = True
+                for msg in errors:
+                    print(f"{yaml_file}: {msg}", file=sys.stderr)
+            else:
+                print(f"OK: {yaml_file} is valid")
+        if had_errors:
+            sys.exit(1)
+        sys.exit(0)
 
     errors = validate(sys.argv[1])
     if errors:

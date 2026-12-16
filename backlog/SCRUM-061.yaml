@@ -1,6 +1,6 @@
 id: SCRUM-061
 title: "S/M/L estimation heuristic: POST /tickets/{id}/suggest-estimate based on files_touched count and dependency depth"
-type: feat
+type: feature
 phase: 4
 estimate: S
 assignee: "@dev"

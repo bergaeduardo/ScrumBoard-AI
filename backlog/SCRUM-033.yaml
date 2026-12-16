@@ -1,6 +1,6 @@
 id: SCRUM-033
 title: "GitHub webhook receiver: inbound event ingestion with HMAC-SHA256 signature validation"
-type: feat
+type: feature
 phase: 6
 estimate: M
 assignee: "@dev"

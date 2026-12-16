@@ -1,6 +1,6 @@
 id: SCRUM-057
 title: "E2E regression suite: Playwright full flow against Docker stack (create→claim→review→approve→export)"
-type: test
+type: chore
 phase: 10
 estimate: M
 assignee: "@dev"

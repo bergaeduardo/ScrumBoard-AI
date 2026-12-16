@@ -1,6 +1,6 @@
 id: SCRUM-058
 title: "README.md: quick-start guide (< 5 min) covering docker compose up, API tokens, MCP connection and agent workflow"
-type: docs
+type: chore
 phase: 5
 estimate: S
 assignee: "@dev"
