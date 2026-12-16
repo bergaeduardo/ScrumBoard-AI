@@ -112,7 +112,7 @@ es el más grande).
 | SCRUM-091 | Endurecer /verify + replay por rutas reales | done | 70e4314 | ✅ APPROVED 4/4 ACs (ver §QA-091) | 0 |
 | SCRUM-082 | claim rama/worktree/puerto + verify HEAD limpio | done | 71462aa | ✅ APPROVED 4/4 ACs (ver §QA-082) | 0 |
 | SCRUM-079 | Backlog válido contra schema + CI | done | decf7fe | ✅ APPROVED 3/3 ACs (ver §QA-079) | 0 |
-| SCRUM-081 | Compose seguro + embeddings en el stack | todo | — | — | 0 |
+| SCRUM-081 | Compose seguro + embeddings en el stack | done | 6250d8b | ✅ APPROVED 3/3 ACs (ver §QA-081) | 0 |
 | SCRUM-083 | Rate limit por IP, pool Redis, deps MCP, home | todo | — | — | 0 |
 | SCRUM-080 | CI real: build+e2e frontend, cobertura 85%, audits | todo | — | — | 0 |
 
@@ -247,6 +247,32 @@ con `output_digest` real: `test_all_backlog_valid`, `test_schema_rejects_shell_o
 `test_backlog_validation_job`. Suite completo verificado antes de commitear: 252/252
 passed, 1 skipped, ruff limpio. `POST /complete` → `done`.
 
+## QA-081
+
+**Comando:**
+```
+curl -s -X POST "http://127.0.0.1:8010/tickets/SCRUM-081/verify" \
+  -H "Authorization: Bearer <token-qa>" -H "Content-Type: application/json" \
+  -H "Idempotency-Key: scrum081-verify-<ts>"
+```
+**Inicio:** 2026-12-16T17:58:14Z · **Fin:** 2026-12-16T17:58:22Z (por `last_run_at` de los 3
+criterios).
+**Resultado:** HTTP 200, `status: "approved"` al primer intento. 3/3 criterios `passed: true`
+con `output_digest` real: `test_db_and_redis_not_public`, `test_prod_rejects_default_secrets`,
+`test_embeddings_profile_and_fallback`. Suite completo verificado antes de commitear:
+263/263 passed (252 + 11 nuevos), ruff limpio. `POST /complete` → `done`.
+
+Implementación: `postgres`/`redis` en `docker-compose.yml` bindean solo a `127.0.0.1`
+(`docker-compose.prod.yml` ya no publicaba esos puertos). El guard de producción en
+`main.py` (lifespan, de SCRUM-072 ADR-001) se extendió para rechazar `SECRET_KEY` o
+`POSTGRES_PASSWORD` en un valor por defecto conocido, sin tocar los checks existentes de
+`SKIP_AUTH`/`JWKS_URL`. Servicio `ollama` nuevo detrás de `profiles: ["embeddings"]`
+(opt-in); `EMBED_URL` apunta al nombre DNS del servicio en vez de `localhost:11434` (que
+nunca resuelve al host real desde dentro del contenedor); los 3 call sites de
+`get_embedding` ya tenían `try/except` y degradan a SQL/sin-embedding sin crashear —
+verificado con un test real que apunta el adapter a un host inalcanzable y confirma que
+`search_tickets` devuelve el fallback en vez de propagar la excepción.
+
 ## Seguimientos (no bloqueantes)
 
 - **Decisión de archivado de SCRUM-079 pendiente de confirmación de Eduardo** (ver §QA-079).
@@ -285,4 +311,11 @@ passed, 1 skipped, ruff limpio. `POST /complete` → `done`.
   (decisión sin confirmación de Eduardo, ver §QA-079 y Seguimientos). claim → submit_review
   → verify → complete contra la instancia de gestión, 3/3 ACs PASSED al primer intento,
   `done`, 0 rechazos. Pendiente: push + confirmar CI verde (ahora 8 jobs obligatorios, se
-  suma `backlog-validate`).
+  suma `backlog-validate`). Run #42 sobre `88cd15e`: Success, 8/8 verdes. SCRUM-079 cerrado.
+- 2026-12-16: SCRUM-081 implementado (commit `6250d8b`): puertos de postgres/redis a
+  127.0.0.1 en `docker-compose.yml`, guard de producción extendido para rechazar
+  SECRET_KEY/POSTGRES_PASSWORD por defecto, servicio `ollama` opcional por
+  `profiles: ["embeddings"]` con `EMBED_URL` corregido (antes apuntaba a
+  `localhost:11434`, que nunca resuelve al host desde dentro del contenedor). claim →
+  submit_review → verify → complete contra la instancia de gestión, 3/3 ACs PASSED al
+  primer intento, `done`, 0 rechazos (ver §QA-081). Pendiente: push + confirmar CI verde.
