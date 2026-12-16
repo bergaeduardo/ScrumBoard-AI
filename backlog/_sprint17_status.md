@@ -111,7 +111,7 @@ es el más grande).
 |----|--------|---------------|--------|-----|----------|
 | SCRUM-091 | Endurecer /verify + replay por rutas reales | done | 70e4314 | ✅ APPROVED 4/4 ACs (ver §QA-091) | 0 |
 | SCRUM-082 | claim rama/worktree/puerto + verify HEAD limpio | done | 71462aa | ✅ APPROVED 4/4 ACs (ver §QA-082) | 0 |
-| SCRUM-079 | Backlog válido contra schema + CI | todo | — | — | 0 |
+| SCRUM-079 | Backlog válido contra schema + CI | done | decf7fe | ✅ APPROVED 3/3 ACs (ver §QA-079) | 0 |
 | SCRUM-081 | Compose seguro + embeddings en el stack | todo | — | — | 0 |
 | SCRUM-083 | Rate limit por IP, pool Redis, deps MCP, home | todo | — | — | 0 |
 | SCRUM-080 | CI real: build+e2e frontend, cobertura 85%, audits | todo | — | — | 0 |
@@ -214,7 +214,45 @@ curl -s -X POST "http://127.0.0.1:8010/tickets/SCRUM-082/verify" \
 `test_verify_rejects_stale_worktree_head`, `test_verify_rejects_dirty_worktree`.
 `POST /complete` → `done`.
 
+## QA-079
+
+**Decisión de diseño tomada sin confirmación de Eduardo** (la pregunta por `ask_user`
+agotó el timeout dos veces): de los 67 `backlog/*.yaml` que no cumplían el schema, 45 eran
+un fix mecánico sin pérdida de información (`type: feat/test/docs` → enum válido, `phase`
+6/7/10 ya reales en el backlog → se subió el máximo del schema a 10 en vez de falsear el
+dato, `depends_on`/`files_touched` faltante en 065-068 → completado con evidencia de
+`git log --diff-filter=A` sobre los test files que ya existían). Los otros 12
+(SCRUM-043 a 052, 072, 073) tienen un formato pre-schema sin `runner`/`target` ejecutable
+(listas de texto) o son actas narrativas de rework ya cerradas (`definition_of_done`,
+`blockers`, `evidence`) — inventarles un criterio ejecutable habría sido fabricar datos que
+no existen. Se movieron intactos a `backlog/_archive/` (fuera de la validación de CI) sin
+editar su contenido. **Reversible** si Eduardo prefiere otro tratamiento (ampliar el schema
+en vez de archivar, o archivarlos todos). SCRUM-089 (único activo y bloqueado del lote) se
+dejó en `backlog/` — se completaron sus campos faltantes (`phase: 5`, `estimate: M`,
+inferidos de los tickets hermanos del mismo sprint que ya usan `phase: 5`) y su 2do
+criterio, que pedía revisar un run de GitHub Actions a mano, pasó de `runner: github-actions`
+(no existe en el enum ni en `criterion_executor`) a `runner: manual` — un valor nuevo del
+enum que documenta "no auto-ejecutable", sin tocar el `desc`.
+
+**Comando:**
+```
+curl -s -X POST "http://127.0.0.1:8010/tickets/SCRUM-079/verify" \
+  -H "Authorization: Bearer <token-qa>" -H "Content-Type: application/json" \
+  -H "Idempotency-Key: scrum079-verify-<ts>"
+```
+**Inicio:** 2026-12-16T16:29:19Z · **Fin:** 2026-12-16T16:29:22Z (por `last_run_at` de los 3
+criterios).
+**Resultado:** HTTP 200, `status: "approved"` al primer intento. 3/3 criterios `passed: true`
+con `output_digest` real: `test_all_backlog_valid`, `test_schema_rejects_shell_operators`,
+`test_backlog_validation_job`. Suite completo verificado antes de commitear: 252/252
+passed, 1 skipped, ruff limpio. `POST /complete` → `done`.
+
 ## Seguimientos (no bloqueantes)
+
+- **Decisión de archivado de SCRUM-079 pendiente de confirmación de Eduardo** (ver §QA-079).
+  Si prefiere que los 12 archivos vuelvan a `backlog/` con el schema ampliado para
+  aceptarlos tal cual, es un cambio reversible y acotado al schema + mover los archivos de
+  vuelta.
 
 - **Migraciones de la instancia de gestión no se aplican solas.** Cada vez que el checkout
   de desarrollo agrega una migración Alembic nueva, hay que aplicarla manualmente contra
@@ -239,3 +277,12 @@ curl -s -X POST "http://127.0.0.1:8010/tickets/SCRUM-082/verify" \
   `complete` → `done`, 0 rechazos. CI run #40 sobre `71462aa` falló por `lint` (E731,
   helpers `lambda` nuevos de este ticket en 6 archivos de test) — corregido reescribiendo
   a `def` sin tocar ninguna aserción; pendiente confirmar CI verde sobre el commit del fix.
+  Run #41 sobre `8918cea`: Success, 7/7 verdes. SCRUM-082 cerrado.
+- 2026-12-16: SCRUM-079 implementado (commit `decf7fe`): schema extendido (target con
+  regex anti shell-ops, phase max 10, runner `manual`, props opcionales de tracking),
+  `validate_yaml.py` acepta directorio, nuevo job `backlog-validate` en CI, 45 YAML
+  normalizados, 4 completados con evidencia de git log, 12 archivados a `backlog/_archive/`
+  (decisión sin confirmación de Eduardo, ver §QA-079 y Seguimientos). claim → submit_review
+  → verify → complete contra la instancia de gestión, 3/3 ACs PASSED al primer intento,
+  `done`, 0 rechazos. Pendiente: push + confirmar CI verde (ahora 8 jobs obligatorios, se
+  suma `backlog-validate`).
