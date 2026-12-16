@@ -110,7 +110,7 @@ es el más grande).
 | ID | Título | Estado (mgmt) | Commit | @qa | Rechazos |
 |----|--------|---------------|--------|-----|----------|
 | SCRUM-091 | Endurecer /verify + replay por rutas reales | done | 70e4314 | ✅ APPROVED 4/4 ACs (ver §QA-091) | 0 |
-| SCRUM-082 | claim rama/worktree/puerto + verify HEAD limpio | todo | — | — | 0 |
+| SCRUM-082 | claim rama/worktree/puerto + verify HEAD limpio | done | 71462aa | ✅ APPROVED 4/4 ACs (ver §QA-082) | 0 |
 | SCRUM-079 | Backlog válido contra schema + CI | todo | — | — | 0 |
 | SCRUM-081 | Compose seguro + embeddings en el stack | todo | — | — | 0 |
 | SCRUM-083 | Rate limit por IP, pool Redis, deps MCP, home | todo | — | — | 0 |
@@ -179,6 +179,52 @@ que es exactamente el tipo de chequeo que se le pidió hacer.
 
 `@qa` (id 4, distinto del assignee) completó el ticket por `POST /complete` → `done`.
 
+## QA-082
+
+**Primer intento (subagente aislado, @qa):** `POST /tickets/SCRUM-082/verify` → **HTTP 409
+`criteria_failed`**, 4/4 criterios `passed: false`, `error_reason: null` en los cuatro. El
+ticket quedó en `in_review`, `rework_count` sin incrementar (correcto: `/verify` no
+rechaza el ticket, solo informa).
+
+**Causa raíz** (diagnosticada directamente, sin relanzar otro subagente a ciegas): los tests
+de `test_claim_workspace.py` corren vía `criterion_executor.execute()` dentro del worktree
+montado, pero heredan el mismo `DATABASE_URL` que el proceso que los lanza — el contenedor
+`api` de la instancia de gestión, apuntando a `scrumboard_mgmt` (puerto `5434`). Esa base
+estaba en `alembic` `0013`; le faltaban `0014_idempotency_null_actor` (de SCRUM-091) y
+`0015_add_ticket_assigned_port` (de este ticket). Sin la columna `assigned_port`, los 4
+tests fallaban con una excepción SQL real al tocarla — exit code 1 (fallo de test legítimo
+desde el punto de vista de `criterion_executor`, no un error de uso/colección), por eso
+`error_reason` venía vacío en los cuatro.
+
+**Fix:** `alembic upgrade head` contra `127.0.0.1:5434/scrumboard_mgmt` (sin tocar ningún
+test ni criterio). Confirmado con `\d tickets` (columna presente) y `alembic_version` en
+`0015`.
+
+**Re-verificación — inicio:** ~2026-12-16T12:38:46Z (por `last_run_at` del primer criterio)
+· **fin:** 2026-12-16T12:39:09Z.
+**Comando:**
+```
+curl -s -X POST "http://127.0.0.1:8010/tickets/SCRUM-082/verify" \
+  -H "Authorization: Bearer <token-qa>" -H "Content-Type: application/json" \
+  -H "Idempotency-Key: scrum082-verify-retry-<ts>"
+```
+**Resultado:** HTTP 200, `status: "approved"`. Los 4 criterios `passed: true` con
+`output_digest` real (confirmado contra `GET /tickets/SCRUM-082/criteria`):
+`test_claim_sets_branch_and_port`, `test_complete_releases_workspace`,
+`test_verify_rejects_stale_worktree_head`, `test_verify_rejects_dirty_worktree`.
+`POST /complete` → `done`.
+
+## Seguimientos (no bloqueantes)
+
+- **Migraciones de la instancia de gestión no se aplican solas.** Cada vez que el checkout
+  de desarrollo agrega una migración Alembic nueva, hay que aplicarla manualmente contra
+  `scrumboard_mgmt` (`127.0.0.1:5434`) antes de correr `/verify` sobre tickets que la
+  necesiten — no hay ningún paso automático que lo haga hoy. Esto fue lo que bloqueó
+  SCRUM-082 en el primer intento de QA (ver §QA-082). Vale un ticket futuro: o bien
+  correr `alembic upgrade head` como parte del arranque del stack de gestión
+  (`docker-compose.mgmt.yml`), o documentarlo como paso obligatorio tras cada merge que
+  agregue una migración.
+
 ## Eventos
 
 - 2026-12-14: Sprint 17 iniciado en modo dogfooding. Tag `v1.1-gate`, instancia de gestión
@@ -187,3 +233,9 @@ que es exactamente el tipo de chequeo que se le pidió hacer.
 - 2026-12-15: SCRUM-091 implementado (commit `70e4314`), claim → submit_review → verify
   (QA en sesión limpia, subagente aislado) → complete, los 4 pasos por los endpoints reales
   de la instancia de gestión. `done`, 0 rechazos.
+- 2026-12-15/16: SCRUM-082 implementado (commit `71462aa`), claim → submit_review hechos en
+  la instancia de gestión. Primer `/verify` dio 409 por migraciones faltantes en
+  `scrumboard_mgmt` (ver §QA-082). Aplicadas `0014`/`0015`, re-verificado 4/4 PASSED,
+  `complete` → `done`, 0 rechazos. CI run #40 sobre `71462aa` falló por `lint` (E731,
+  helpers `lambda` nuevos de este ticket en 6 archivos de test) — corregido reescribiendo
+  a `def` sin tocar ninguna aserción; pendiente confirmar CI verde sobre el commit del fix.

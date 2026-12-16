@@ -37,7 +37,8 @@ def _cleanup() -> None:
 def _git_repo(path) -> None:
     """Crear un repo git real y descartable en *path*, con un commit inicial."""
     path.mkdir(parents=True, exist_ok=True)
-    run = lambda *args: subprocess.run(args, cwd=str(path), capture_output=True, text=True, check=True)
+    def run(*args):
+        return subprocess.run(args, cwd=str(path), capture_output=True, text=True, check=True)
     run("git", "init", "-q")
     run("git", "config", "user.email", "test@example.com")
     run("git", "config", "user.name", "test")

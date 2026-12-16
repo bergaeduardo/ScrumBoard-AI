@@ -102,7 +102,8 @@ def _git_repo(path, filename: str, content: str) -> str:
     limpio, así que un worktree de test ya no puede ser un directorio sin `.git`.
     """
     path.mkdir(parents=True, exist_ok=True)
-    run = lambda *args: subprocess.run(["git", *args], cwd=str(path), capture_output=True, text=True, check=True)
+    def run(*args):
+        return subprocess.run(["git", *args], cwd=str(path), capture_output=True, text=True, check=True)
     run("init", "-q")
     run("config", "user.email", "test@example.com")
     run("config", "user.name", "test")
