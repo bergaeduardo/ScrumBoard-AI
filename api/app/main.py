@@ -22,6 +22,10 @@ from app.http.routes.tickets import router as tickets_router
 from app.http.routes.webhooks import router as webhooks_router
 
 
+_INSECURE_SECRET_KEYS = {"", "dev_secret", "CHANGE_ME_at_least_32_random_chars"}
+_INSECURE_DB_PASSWORDS = {"", "scrumboard_pass", "postgres", "CHANGE_ME_strong_password_here"}
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     if os.environ.get("APP_ENV") == "production":
@@ -30,6 +34,10 @@ async def lifespan(app: FastAPI):
         for var in ["JWKS_URL", "BETTER_AUTH_ISSUER", "BETTER_AUTH_AUDIENCE"]:
             if not os.environ.get(var):
                 raise RuntimeError(f"Variable de entorno requerida en producción: {var}")
+        if os.environ.get("SECRET_KEY", "") in _INSECURE_SECRET_KEYS:
+            raise RuntimeError("SECRET_KEY no puede estar vacío ni usar el valor por defecto en producción")
+        if os.environ.get("POSTGRES_PASSWORD", "") in _INSECURE_DB_PASSWORDS:
+            raise RuntimeError("POSTGRES_PASSWORD no puede estar vacío ni usar el valor por defecto en producción")
     yield
 
 app = FastAPI(title="ScrumBoard-AI API", version="0.1.0", lifespan=lifespan)

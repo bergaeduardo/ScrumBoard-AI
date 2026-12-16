@@ -43,8 +43,28 @@ The production stack enables `SKIP_AUTH=false`. Agents must authenticate with AP
 | `JWKS_URL` | Better Auth JWKS endpoint (required, ADR-001) | `https://your-domain.com/api/auth/jwks` |
 | `BETTER_AUTH_ISSUER` | JWT issuer claim to validate | `https://your-domain.com` |
 | `BETTER_AUTH_AUDIENCE` | JWT audience claim to validate | `scrum-board-api` |
+| `SECRET_KEY` | Must not be empty or the dev default | 32+ random chars |
+| `POSTGRES_PASSWORD` | Must not be empty or a known default | strong random password |
 
-The API will refuse to start in production if any of these are missing.
+The API will refuse to start in production if any of these are missing or left at their
+insecure default value.
+
+### Postgres and Redis ports
+
+By default `docker-compose.yml` binds Postgres (`5433`) and Redis (`6379`) to
+`127.0.0.1` only — not reachable from other hosts on the network. The production
+stack (`docker-compose.prod.yml`) doesn't publish these ports to the host at all.
+
+### Embeddings (optional)
+
+Semantic search and retrospective embeddings use an external embedding service
+(`EMBED_URL`, defaults to Ollama). Without it the API degrades automatically to plain
+SQL search — no crash, just a lower-quality fallback (see
+`api/app/adapters/embeddings.py`). To run Ollama inside the stack:
+
+```bash
+docker compose --profile embeddings up
+```
 
 ### Better Auth database migration
 

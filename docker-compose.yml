@@ -8,7 +8,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-scrumboard}"]
       interval: 5s
@@ -19,7 +19,7 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -37,6 +37,7 @@ services:
       JWKS_URL: ${JWKS_URL:-http://frontend:3000/api/auth/jwks}
       BETTER_AUTH_ISSUER: ${BETTER_AUTH_ISSUER:-http://localhost:3000}
       BETTER_AUTH_AUDIENCE: ${BETTER_AUTH_AUDIENCE:-scrum-board-api}
+      EMBED_URL: ${EMBED_URL:-http://ollama:11434/api/embeddings}
     ports:
       - "8000:8000"
     depends_on:
@@ -83,5 +84,17 @@ services:
       api:
         condition: service_healthy
 
+  # Opcional: habilitar con `docker compose --profile embeddings up`.
+  # Sin este perfil activo, EMBED_URL no resuelve dentro de la red de Docker
+  # y la API degrada a búsqueda SQL / sin embeddings (ver api/app/adapters/embeddings.py).
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["embeddings"]
+    volumes:
+      - ollama_data:/root/.ollama
+    ports:
+      - "127.0.0.1:11434:11434"
+
 volumes:
   postgres_data:
+  ollama_data:
