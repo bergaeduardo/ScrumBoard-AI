@@ -3,6 +3,7 @@ import pathlib
 import shutil
 import subprocess
 import sys
+import tomllib
 
 import pytest
 import yaml
@@ -86,3 +87,30 @@ def test_ci_includes_mcp_smoke_job():
     assert "mcp-server" in steps_text, "mcp-server-smoke job must reference mcp-server"
     assert "pytest" in steps_text, "mcp-server-smoke job must run pytest"
     assert "tests" in steps_text, "mcp-server-smoke job must target tests/"
+
+
+def test_runtime_deps_clean():
+    """SCRUM-083: pytest/pytest-asyncio/respx are test-only and must not ship
+    in the runtime dependency list; prometheus-client (imported by metrics.py)
+    must be declared, not just installed ad hoc in CI/Dockerfile."""
+    pyproject_path = pathlib.Path(__file__).parent.parent / "pyproject.toml"
+    with open(pyproject_path, "rb") as f:
+        config = tomllib.load(f)
+
+    runtime_deps = config["project"]["dependencies"]
+    runtime_names = {dep.split(">=")[0].split("==")[0].strip() for dep in runtime_deps}
+
+    test_only = {"pytest", "pytest-asyncio", "respx"}
+    leaked = test_only & runtime_names
+    assert not leaked, f"test-only deps leaked into runtime dependencies: {leaked}"
+
+    assert "prometheus-client" in runtime_names, (
+        "prometheus-client is imported by metrics.py and must be a declared runtime dependency"
+    )
+
+    dev_deps = config["project"]["optional-dependencies"]["dev"]
+    dev_names = {dep.split(">=")[0].split("==")[0].strip() for dep in dev_deps}
+    assert test_only <= dev_names, (
+        f"test-only deps must be declared under [project.optional-dependencies].dev: "
+        f"missing {test_only - dev_names}"
+    )

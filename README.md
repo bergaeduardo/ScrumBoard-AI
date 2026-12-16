@@ -214,6 +214,10 @@ browser / AI agent
 
 State lives exclusively in PostgreSQL. YAML files in `/backlog` are the declarative import/export interface — they never store runtime `status`.
 
+Rate limiting applies to every request: by Bearer token when authenticated, by client IP
+otherwise (anonymous requests are no longer exempt). The middleware reuses a single
+pooled Redis connection instead of opening a new one per request.
+
 ## Problemas conocidos
 
 ### SCRUM-089 — Login humano en navegador vuelve a /login tras sign-in
