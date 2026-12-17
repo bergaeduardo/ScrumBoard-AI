@@ -1,4 +1,4 @@
-FROM python:3.12-slim
+FROM python:3.15-slim
 WORKDIR /app
 # Install build deps needed by some packages (e.g. psycopg2) and git
 # (criterion_executor/verify necesitan el binario git dentro del contenedor)
