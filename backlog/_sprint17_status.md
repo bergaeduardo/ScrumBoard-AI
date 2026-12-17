@@ -1,7 +1,7 @@
 # Sprint 17 — Calidad, CI y operación (Dogfooding, primera vez)
 
-**Estado:** in-progress
-**Iniciado:** 2026-12-14
+**Estado:** done
+**Iniciado:** 2026-12-14 · **Cerrado:** 2026-12-17
 **Gestión:** Dogfooding — el tablero gestiona el estado de sus propios tickets vía la
 instancia de gestión (`v1.1-gate`). El desarrollo real sigue en el checkout de siempre
 (`C:\Users\Eduardo\Documents\Proyectos\ScrumBoard-AI`); la instancia de gestión solo
@@ -411,3 +411,9 @@ cierre tenga los 8 jobs obligatorios en verde en GitHub Actions (push pendiente 
   §QA-080). **Último ticket del Sprint 17** — los 6 quedan `done` en la instancia de
   gestión. Pendiente: push + confirmar los 8 jobs obligatorios en verde sobre el commit de
   cierre para cerrar el sprint formalmente.
+
+**CI run #45 sobre `79fbb24` (commit de cierre): Success.** 8/8 jobs obligatorios en verde
+(`test-api`, `test-frontend`, `mcp-server-tests`, `lint`, `yaml-validate`,
+`backlog-validate`, `docker-build`, `dependency-audit`). `e2e` falló (3m 24s) pero sigue
+siendo `continue-on-error` — marca conocida de SCRUM-089, no bloqueante. **Sprint 17
+cerrado formalmente.**
