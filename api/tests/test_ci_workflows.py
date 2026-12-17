@@ -67,6 +67,79 @@ def test_backlog_validation_job():
     )
 
 
+def test_frontend_build_and_e2e_jobs():
+    data = _load("ci.yml")
+    jobs = data.get("jobs", {})
+
+    frontend_steps = jobs["test-frontend"].get("steps", [])
+    frontend_run_cmds = [s.get("run", "") for s in frontend_steps if isinstance(s, dict)]
+    assert any("npm run build" in cmd for cmd in frontend_run_cmds), (
+        "test-frontend job must run 'npm run build' (next build)"
+    )
+
+    assert "e2e" in jobs, "ci.yml must include an e2e job"
+    e2e_steps = jobs["e2e"].get("steps", [])
+    e2e_run_cmds = [s.get("run", "") for s in e2e_steps if isinstance(s, dict)]
+    assert any("docker compose" in cmd for cmd in e2e_run_cmds), (
+        "e2e job must run against docker compose"
+    )
+    assert any("playwright test" in cmd for cmd in e2e_run_cmds), (
+        "e2e job must run Playwright"
+    )
+
+    start_stack_step = next(
+        (s for s in e2e_steps if isinstance(s, dict) and "docker compose up" in s.get("run", "")),
+        None,
+    )
+    assert start_stack_step is not None, "e2e job must start the stack via docker compose up"
+    assert str(start_stack_step.get("env", {}).get("SKIP_AUTH")) == "false", (
+        "e2e job must run with SKIP_AUTH=false (real auth), not the SKIP_AUTH shortcut"
+    )
+
+
+def test_coverage_gate():
+    data = _load("ci.yml")
+    jobs = data.get("jobs", {})
+    steps = jobs["test-api"].get("steps", [])
+    pytest_step = next(
+        (s for s in steps if isinstance(s, dict) and "pytest" in s.get("run", "")),
+        None,
+    )
+    assert pytest_step is not None, "test-api job must have a step running pytest"
+    cmd = pytest_step["run"]
+    assert "--cov=app.domain" in cmd and "--cov=app.usecases" in cmd, (
+        "test-api pytest step must measure coverage of app.domain and app.usecases"
+    )
+    assert "--cov-fail-under=85" in cmd, (
+        "test-api pytest step must fail the build if coverage drops below 85%"
+    )
+
+
+def test_all_images_and_audits():
+    data = _load("ci.yml")
+    jobs = data.get("jobs", {})
+
+    docker_build_steps = jobs["docker-build"].get("steps", [])
+    docker_run_cmds = " ".join(s.get("run", "") for s in docker_build_steps if isinstance(s, dict))
+    for image in ("api/", "frontend/", "mcp-server/"):
+        assert image in docker_run_cmds, f"docker-build job must build the {image} image"
+
+    assert "dependency-audit" in jobs, "ci.yml must include a dependency-audit job"
+    audit_steps = jobs["dependency-audit"].get("steps", [])
+    audit_run_cmds = " ".join(s.get("run", "") for s in audit_steps if isinstance(s, dict))
+    assert "pip-audit" in audit_run_cmds, "dependency-audit job must run pip-audit"
+    assert "npm audit" in audit_run_cmds, "dependency-audit job must run npm audit"
+
+    dependabot_path = ROOT / ".github" / "dependabot.yml"
+    assert dependabot_path.exists(), "Dependabot must be configured at .github/dependabot.yml"
+    with open(dependabot_path) as f:
+        dependabot_config = yaml.safe_load(f)
+    ecosystems = {u["package-ecosystem"] for u in dependabot_config.get("updates", [])}
+    assert {"pip", "npm", "docker", "github-actions"} <= ecosystems, (
+        f"dependabot.yml must cover pip, npm, docker and github-actions, got: {ecosystems}"
+    )
+
+
 def test_docker_build_triggers_only_on_main():
     data = _load("docker-build.yml")
     triggers = data.get(True, data.get("on", {}))
