@@ -114,7 +114,7 @@ es el más grande).
 | SCRUM-079 | Backlog válido contra schema + CI | done | decf7fe | ✅ APPROVED 3/3 ACs (ver §QA-079) | 0 |
 | SCRUM-081 | Compose seguro + embeddings en el stack | done | 6250d8b | ✅ APPROVED 3/3 ACs (ver §QA-081) | 0 |
 | SCRUM-083 | Rate limit por IP, pool Redis, deps MCP, home | done | fbaff59 | ✅ APPROVED 2/2 ACs (ver §QA-083) | 0 |
-| SCRUM-080 | CI real: build+e2e frontend, cobertura 85%, audits | todo | — | — | 0 |
+| SCRUM-080 | CI real: build+e2e frontend, cobertura 85%, audits | done | 3cad16f | ✅ APPROVED 3/3 ACs (ver §QA-080) | 0 |
 
 ## Worktrees reales para que /verify ejecute de verdad
 
@@ -300,6 +300,54 @@ a `optional-dependencies.dev`, `prometheus-client` declarado (ya se usaba en `me
 solo vivía hardcodeado en Dockerfile/CI). Home del frontend (`page.tsx`) redirige a
 `/board` en vez de mostrar el placeholder "Sprint 0" sin test que lo cubriera.
 
+## QA-080
+
+**Contexto:** la suite trajo 2 archivos de tests nuevos (`*_direct.py`) escritos por un
+subagente de cobertura corriendo en background (sesión anterior interrumpida) para subir
+`app.domain`+`app.usecases` de ~68% a ≥85% antes de activar `--cov-fail-under=85` en CI real.
+Antes de tocar el ticket en la instancia de gestión se verificó localmente (checkout de
+desarrollo, no el worktree de gestión):
+
+- Primer intento con `DB_URL` apuntando al puerto por defecto (5432, nada escuchando ahí)
+  dio `UnicodeDecodeError` en psycopg2 — no es un bug del código, es el mensaje de error de
+  socket de Windows en español (no UTF-8) que `libpq` no decodifica. Corregido apuntando al
+  Postgres dev real (`127.0.0.1:5433`).
+- Con el DB correcto: 2 tests de `test_auto_assign_direct.py` fallaron una vez y pasaron
+  limpios en la corrida siguiente (aislados: 6/6 OK) — transitorio, no se tocó ningún test
+  ni criterio por esto.
+- Suite completo final: **api 364/364 passed, 1 skipped, cobertura domain+usecases 98.52%**
+  (gate real en 85%, no cosmético). `ruff check` limpio. `next build` limpio con los
+  placeholders de CI (confirma que `/` → `/board` compila). `mcp-server` 24/24.
+
+**Comando:**
+```
+curl -s -X POST "http://127.0.0.1:8010/tickets/SCRUM-080/verify" \
+  -H "Authorization: Bearer <token-qa>" -H "Content-Type: application/json" \
+  -H "Idempotency-Key: scrum080-verify-<ts>"
+```
+**Inicio:** 2026-12-17T00:38:41Z · **Fin:** 2026-12-17T00:38:50Z.
+**Resultado:** HTTP 200, `status: "approved"` al primer intento. 3/3 criterios `passed: true`
+con `output_digest` real: `test_frontend_build_and_e2e_jobs`, `test_coverage_gate`,
+`test_all_images_and_audits`. `POST /complete` → `done`.
+
+Implementación: `ci.yml` — `next build` en `test-frontend` con los env placeholders ya
+usados en verificación local; `--cov=app.domain --cov=app.usecases --cov-fail-under=85` en
+el step de pytest de `test-api`; job nuevo `dependency-audit` (`pip-audit` en `api/` y
+`mcp-server/`, `npm audit` en `frontend/`, los tres `|| true` — informativos, los hallazgos
+reales upstream quedan fuera de este gate). `.github/dependabot.yml` nuevo: `pip` (api,
+mcp-server), `npm` (frontend), `docker` (api, frontend, mcp-server), `github-actions` — los
+4 ecosistemas semanales. Tests unitarios nuevos sobre casos de uso con mocks reales
+(`test_agent_stats.py`, `test_audit_direct.py`, `test_auto_assign_direct.py`,
+`test_boards_direct.py`, `test_collision.py`, `test_github_linker_direct.py`,
+`test_import_export_direct.py`, `test_sprint_planner_direct.py`,
+`test_sprint_report_direct.py`, `test_sprint_summary.py`, `test_sprints_direct.py`,
+`test_ticket_search_direct.py`, `test_tickets_direct.py`,
+`test_webhook_dispatcher_direct.py`) para llevar la cobertura real de 68% a 98.52%.
+
+**Último ticket del sprint.** Con `080` en `done`, los 6 tickets de Sprint 17 quedan
+cerrados en la instancia de gestión. El cierre real del sprint depende de que el commit de
+cierre tenga los 8 jobs obligatorios en verde en GitHub Actions (push pendiente de Eduardo).
+
 ## Seguimientos (no bloqueantes)
 
 - **Decisión de archivado de SCRUM-079 pendiente de confirmación de Eduardo** (ver §QA-079).
@@ -354,3 +402,12 @@ solo vivía hardcodeado en Dockerfile/CI). Home del frontend (`page.tsx`) rediri
   ticket del sprint que verifica un target fuera de `api/tests/`
   (`mcp-server/tests/test_mcp_transport.py`). Pendiente: push + confirmar CI verde. Queda
   solo SCRUM-080 para cerrar el sprint.
+- 2026-12-16/17: SCRUM-080 implementado (commit `3cad16f`): `next build` real en CI,
+  `--cov-fail-under=85` sobre `app.domain`+`app.usecases`, job `dependency-audit`
+  (pip-audit + npm audit) y `.github/dependabot.yml` (pip/npm/docker/github-actions). 14
+  tests unitarios nuevos sobre casos de uso llevaron la cobertura real de ~68% a 98.52%
+  (gate activado de verdad, no cosmético). claim → submit_review → verify → complete
+  contra la instancia de gestión, 3/3 ACs PASSED al primer intento, `done`, 0 rechazos (ver
+  §QA-080). **Último ticket del Sprint 17** — los 6 quedan `done` en la instancia de
+  gestión. Pendiente: push + confirmar los 8 jobs obligatorios en verde sobre el commit de
+  cierre para cerrar el sprint formalmente.
