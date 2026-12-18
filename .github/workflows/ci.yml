@@ -10,6 +10,7 @@ name: CI
   pull_request:
     branches:
       - main
+      - master
 
 jobs:
   test-api:
