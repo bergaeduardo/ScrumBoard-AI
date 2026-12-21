@@ -1,0 +1,37 @@
+id: SCRUM-093
+title: 'Migrar frontend a ESLint flat config y resolver incompatibilidad Next.js/TypeScript 7 (bloquea PRs Dependabot #14, #18, #21)'
+type: chore
+phase: 5
+estimate: M
+assignee: '@dev'
+depends_on: []
+files_touched:
+- frontend/package.json
+- frontend/.eslintrc.json
+- frontend/eslint.config.js
+- frontend/next.config.ts
+- api/tests/test_ci_workflows.py
+description: >-
+  Probadas localmente el 2026-12-18 las 3 PRs de Dependabot de mayor riesgo del lote de 21:
+  no se mergearon porque rompen de verdad, no por precaución.
+  #14 (typescript 5.9.3->7.0.2): `next lint`/`next build` fallan con
+  `TypeError: Cannot read properties of undefined (reading 'fileExists')` al cargar
+  `next.config.ts` — Next.js 15.5 (versión fijada actual) no es compatible con la API
+  pública de TypeScript 7.
+  #18 (eslint 8.57.1->10.17.0): rompe `npm ci` sola (`eslint-config-next@15.x` exige
+  `eslint ^7||^8||^9`); combinada con #21 sí instala, pero `next lint` usa opciones
+  (`useEslintrc`, `extensions`, `resolvePluginsRelativeTo`, `ignorePath`, `rulePaths`,
+  `reportUnusedDisableDirectives`) eliminadas en ESLint 9+.
+  #21 (eslint-config-next 15.5.29->16.5.1): exige `eslint>=9.0.0` (rompe sola con el
+  eslint actual) y capea `typescript: '>=4.8.4 <6.1.0'` (conflicto directo con #14).
+  Las 3 PRs siguen abiertas en GitHub, sin mergear, a la espera de este ticket.
+acceptance_criteria:
+- desc: frontend ya no usa el `next lint` deprecado (incompatible con ESLint 9+); el script `lint` de package.json invoca el CLI de ESLint directamente sobre un `eslint.config.js` (flat config) en vez de `.eslintrc.json`
+  runner: pytest
+  target: api/tests/test_ci_workflows.py::test_frontend_uses_eslint_flat_config
+- desc: frontend/package.json fija `eslint` en una versión >=9 compatible con el `eslint-config-next` instalado, sin requerir `--legacy-peer-deps` en `npm ci`
+  runner: pytest
+  target: api/tests/test_ci_workflows.py::test_frontend_eslint_peer_compatible
+- desc: frontend/package.json fija versiones de `typescript` y `next` mutuamente compatibles (según el rango peer real de `eslint-config-next` y la carga de `next.config.ts`), y `npx tsc --noEmit` + `npm run build` siguen pasando como pasos reales de `ci.yml`
+  runner: pytest
+  target: api/tests/test_ci_workflows.py::test_frontend_typescript_next_compatible
