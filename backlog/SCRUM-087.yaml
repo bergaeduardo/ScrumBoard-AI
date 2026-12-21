@@ -16,6 +16,12 @@ acceptance_criteria:
   - desc: Un JWT humano con exp en el futuro sigue siendo aceptado
     runner: pytest
     target: api/tests/test_human_auth.py::test_valid_jwt_accepted
+status: cancelled
+description: >-
+  Resuelto de raíz en Sprint 15.1: verificación HS256 eliminada (solo EdDSA/JWKS).
+  Verificado por grep en api/app/http/middleware/auth.py (2026-12-21): no existe
+  _verify_hs256_jwt, solo _verify_eddsa_jwt. El claim exp de EdDSA/JWKS lo valida la
+  librería de JWT estándar, no una verificación manual como la de este ticket.
 # Origen: nota de seguridad detectada por @qa durante verificación de SCRUM-072 (2026-12-01).
 # _verify_hs256_jwt no valida el claim exp; tokens expirados son aceptados indefinidamente.
 # Fix: agregar validación de exp con datetime.utcnow() antes de retornar _HumanUser.

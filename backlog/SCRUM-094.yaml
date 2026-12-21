@@ -1,0 +1,31 @@
+id: SCRUM-094
+title: 'Actualizar frontend de node:25-alpine (EOL) a node:26-alpine (LTS) y frenar auto-bumps mayores de Docker/Actions en Dependabot'
+type: chore
+phase: 5
+estimate: S
+assignee: '@dev'
+depends_on: []
+files_touched:
+- frontend/Dockerfile
+- .github/workflows/ci.yml
+- .github/dependabot.yml
+- api/tests/test_ci_workflows.py
+description: >-
+  node:25-alpine entró en EOL el 2026-06-01. frontend/Dockerfile (builder y runner) y los
+  jobs de ci.yml que corren Node para el frontend deben pasar a node:26-alpine (LTS).
+  Separado: .github/dependabot.yml generó esta vez PRs de mayor de versión para imágenes
+  Docker base (python 3.12->3.15, node 20->25) y GitHub Actions (setup-python 5->7,
+  upload-artifact 4->7, etc.) sin distinguir de los bumps menores — se revisaron una por
+  una a mano (ver Sprint 17). A partir de ahora esos dos ecosistemas deben ignorar
+  `version-update:semver-major` por default; un major de imagen base o de action se
+  evalúa a mano, no se mergea por rutina.
+acceptance_criteria:
+- desc: frontend/Dockerfile usa `node:26-alpine` en los stages `builder` y `runner`, no `node:25-alpine`
+  runner: pytest
+  target: api/tests/test_ci_workflows.py::test_frontend_dockerfile_node_version
+- desc: 'todas las instancias de `actions/setup-node` en ci.yml fijan `node-version: "26"`, consistente con la imagen del Dockerfile'
+  runner: pytest
+  target: api/tests/test_ci_workflows.py::test_ci_node_version_matches_dockerfile
+- desc: las entradas `package-ecosystem docker` y `github-actions` de dependabot.yml declaran `ignore` para `version-update:semver-major`
+  runner: pytest
+  target: api/tests/test_ci_workflows.py::test_dependabot_ignores_major_for_docker_and_actions

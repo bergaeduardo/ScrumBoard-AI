@@ -13,6 +13,15 @@ acceptance_criteria:
   - desc: La API no arranca si APP_ENV=production y BETTER_AUTH_SECRET está vacío o ausente
     runner: pytest
     target: api/tests/test_human_auth.py::test_empty_secret_refused_in_production
+status: cancelled
+description: >-
+  Resuelto de raíz en Sprint 15.1: verificación HS256 eliminada (solo EdDSA/JWKS).
+  Verificado por grep (2026-12-21): api/app/main.py no referencia BETTER_AUTH_SECRET;
+  solo aparece en api/tests/test_human_auth.py (fixtures de test) y en
+  frontend/src/lib/auth.ts (config de Better Auth del lado del frontend, que firma con
+  clave propia, no comparte secreto HS256 con la API). No existe en la API ningún path
+  que acepte un JWT firmado con BETTER_AUTH_SECRET vacío — la verificación es EdDSA
+  contra clave pública vía JWKS, no HMAC con secreto compartido.
 # Origen: nota de seguridad detectada por @qa durante verificación de SCRUM-072 (2026-12-01).
 # BETTER_AUTH_SECRET="" (default si la env var no está seteada) permite que cualquier
 # token firmado con clave vacía sea aceptado. En producción, el secret vacío debe

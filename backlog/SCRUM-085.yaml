@@ -16,5 +16,11 @@ acceptance_criteria:
   - desc: No existe duplicación de lógica de validación de admin entre routes y middleware
     runner: pytest
     target: api/tests/test_agent_admin_auth.py::test_non_admin_forbidden
+status: cancelled
+description: >-
+  Resuelto de raíz en Sprint 15.1 (SCRUM-070): bootstrap HTTP eliminado. Verificado por
+  grep en api/app (2026-12-21): create_agent ya usa require_admin_auth como Depends()
+  (agents.py línea 42), sin guarda inline duplicada. No queda código al que aplicar
+  este refactor.
 # Origen: nota de calidad detectada por @qa durante verificación de SCRUM-070 (2026-12-01).
 # No es vulnerabilidad ni bloquea merge. Refactor puro para eliminar duplicación.
