@@ -7,9 +7,14 @@ import httpx
 
 
 def _make_client() -> httpx.AsyncClient:
+    # /verify ejecuta los acceptance criteria de verdad (subprocess pytest por
+    # cada uno); el timeout default de httpx (5s) corta esa llamada antes de
+    # que termine. 120s cubre una suite de criterios normal sin bloquear
+    # indefinidamente si el server realmente no responde.
     return httpx.AsyncClient(
         base_url=os.environ.get("API_BASE_URL", "http://localhost:8000"),
         headers={"Authorization": f"Bearer {os.environ.get('AGENT_TOKEN', '')}"},
+        timeout=120.0,
     )
 
 
