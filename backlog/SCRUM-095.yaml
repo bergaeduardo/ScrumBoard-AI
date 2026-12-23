@@ -1,0 +1,30 @@
+id: SCRUM-095
+title: 'Ninguna mutación del frontend envía Idempotency-Key — toda escritura real devuelve 400'
+type: bug
+phase: 5
+estimate: S
+assignee: '@dev'
+depends_on: []
+files_touched:
+- frontend/src/lib/api-client.ts
+- frontend/tests/e2e/real_login_flow.spec.ts
+description: >-
+  Descubierto el 2026-12-23 arreglando SCRUM-089: con el login ya funcionando
+  (ver ese ticket), el e2e real_login_flow llega por primera vez al paso de
+  arrastrar un ticket — y la API real devuelve 400 en
+  POST /tickets/{id}/transition: "Idempotency-Key header is required for
+  mutation endpoints". Este bug estaba enmascarado por el de login: nunca
+  nadie había llegado a ejercitar una mutación real desde la UI contra la API
+  real (los e2e previos corrían con SKIP_AUTH/mocks, o nunca pasaban de
+  /login). api-client.ts no manda Idempotency-Key en NINGUNA de sus llamadas
+  mutantes (transitionTicket y las demás en las líneas 145-259): todas
+  comparten el mismo _authHeaders() que solo agrega Authorization/Content-Type.
+  Esto bloquea TODA escritura real desde la UI (mover tickets, comentarios,
+  etc.), no solo el drag-and-drop probado por el e2e.
+acceptance_criteria:
+- desc: _authHeaders (o cada llamada mutante) agrega un header Idempotency-Key único por request en api-client.ts
+  runner: playwright
+  target: frontend/tests/e2e/real_login_flow.spec.ts
+- desc: 'el e2e real_login_flow "happy path: login -> move ticket -> API recibe JWT EdDSA" pasa completo contra la API real (sin SKIP_AUTH)'
+  runner: playwright
+  target: frontend/tests/e2e/real_login_flow.spec.ts

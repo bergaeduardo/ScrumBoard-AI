@@ -1,13 +1,11 @@
 "use client"
 
 import { useState, type FormEvent } from "react"
-import { useRouter } from "next/navigation"
 import { createAuthClient } from "better-auth/react"
 
 const authClient = createAuthClient()
 
 export default function LoginPage() {
-  const router = useRouter()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
@@ -20,7 +18,7 @@ export default function LoginPage() {
       setError(result.error.message ?? "Sign in failed")
       return
     }
-    router.push("/board")
+    window.location.href = "/board"
   }
 
   return (

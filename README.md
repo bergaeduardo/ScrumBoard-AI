@@ -222,18 +222,26 @@ pooled Redis connection instead of opening a new one per request.
 
 ### SCRUM-089 — Login humano en navegador vuelve a /login tras sign-in
 
-**Estado:** `blocked`
+**Estado:** `blocked` (causa original resuelta; bloqueado ahora por SCRUM-095)
 
-El flujo de sign-in de Better Auth devuelve HTTP 200 y crea la cookie `better-auth.session_token`, pero el middleware de Next.js termina redirigiendo a `/login`. La sospecha es que `auth.api.getSession()` (o el `fetch` loopback equivalente) devuelve `null` dentro del contenedor Docker, posiblemente por un problema de resolución de red interna o de secret mismatch entre el runtime y el build.
+Resuelto el 2026-12-23 contra el stack real (sin mocks, `SKIP_AUTH=false`): la causa real era que `frontend/src/app/login/page.tsx` navegaba a `/board` con `router.push` (soft navigation de Next.js), que podía servir una respuesta cacheada por el Router Cache de una visita a `/board` previa al login (redirigida a `/login` por el middleware). El middleware y `requireSession()` sí aceptaban la cookie correctamente — confirmado con `curl` directo. Fix: `window.location.href = "/board"` (navegación dura, fuerza una re-evaluación real). Confirmado con Playwright (Chromium) contra el stack real: el login ya llega a `/board` de forma consistente.
+
+Al llegar más allá del login por primera vez, el mismo e2e destapó un bug **distinto y no relacionado**: ninguna mutación del frontend envía `Idempotency-Key` (lo exige la API real en todo endpoint mutante), así que mover un ticket por drag-and-drop devuelve 400. Registrado como **SCRUM-095**. El job `e2e` sigue sin estar completamente en verde por este motivo nuevo, no por el login.
 
 **Evidencia:**
 - Sign-in retorna 200, cookie presente en el header `Set-Cookie`
-- Middleware redirige a `/login` inmediatamente después
-- Último run fallido: https://github.com/bergaeduardo/ScrumBoard-AI/actions/runs/47371983628
+- `curl` con la cookie real: `GET /board` → 200 con el HTML real del board
+- Playwright real: `login()` ya no falla esperando `/board`
+- Con el fix de login aplicado, el e2e sigue en rojo por SCRUM-095 (400 en `/tickets/{id}/transition` por falta de `Idempotency-Key`), no por el login
+- Último run fallido antes del fix: https://github.com/bergaeduardo/ScrumBoard-AI/actions/runs/47371983628
 
-**Impacto:** El job `e2e` de CI está en `continue-on-error: true` hasta que este ticket se desbloquee. Los demás jobs (`test-api`, `test-frontend`, `lint`, `mcp-server-tests`, `mcp-server-smoke`, `yaml-validate`, `docker-build`) son obligatorios y deben estar en verde para cerrar un sprint.
+**Impacto:** El job `e2e` de CI sigue en `continue-on-error: true` hasta que SCRUM-095 se resuelva. Los demás jobs (`test-api`, `test-frontend`, `lint`, `mcp-server-tests`, `mcp-server-smoke`, `yaml-validate`, `docker-build`, `backlog-validate`, `dependency-audit`) son obligatorios y deben estar en verde para cerrar un sprint.
 
-**No trabajar hasta ser desbloqueado por el humano.**
+### SCRUM-095 — Ninguna mutación del frontend envía Idempotency-Key
+
+**Estado:** `todo`
+
+Descubierto investigando SCRUM-089 (ver arriba). `frontend/src/lib/api-client.ts` nunca agrega un header `Idempotency-Key` en sus llamadas mutantes (`transitionTicket` y el resto); la API real lo exige en todo endpoint de escritura, así que cualquier mutación real desde la UI (mover tickets, comentarios, etc.) devuelve 400. Estaba enmascarado hasta ahora por SCRUM-089: nunca se había llegado a ejercitar una mutación real desde la UI contra la API real.
 
 ---
 

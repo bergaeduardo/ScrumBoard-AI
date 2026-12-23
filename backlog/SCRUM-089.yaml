@@ -11,22 +11,38 @@ reviewer: "@qa"
 rework_count: 0
 
 description: |
-  El flujo de sign-in de Better Auth devuelve HTTP 200 y crea la cookie
-  `better-auth.session_token`, pero el middleware de Next.js redirige inmediatamente
-  a /login. La sospecha es que `requireSession()` (auth.api.getSession en los layouts
-  protegidos) devuelve null dentro del contenedor Docker, posiblemente por problema de
-  resolución de red interna o secret mismatch entre el runtime y el build.
+  2026-12-23 (Sprint 18, intento autorizado): reproducido y corregido contra el
+  stack real (docker compose, SKIP_AUTH=false, Better Auth real, sin mocks).
+
+  Causa raíz real (no la sospechada originalmente): `frontend/src/app/login/page.tsx`
+  usaba `router.push("/board")` tras un sign-in exitoso — una navegación cliente
+  ("soft navigation") de Next.js App Router. El middleware SÍ ve la cookie
+  correctamente (confirmado con curl: GET /board con la cookie real da 200 con
+  el contenido real del board), pero `router.push` puede servir una respuesta
+  cacheada por el Router Cache de Next (de una visita a /board previa a loguearse,
+  que el middleware redirigió a /login) en vez de re-evaluar la ruta con la cookie
+  nueva. Fix: `window.location.href = "/board"` — navegación dura, el middleware
+  se re-ejecuta siempre con el estado de cookies real.
+
+  Confirmado con Playwright real (Chromium, stack docker completo): el flujo
+  login -> /board ya no vuelve a /login en 2 corridas independientes
+  (incluido el test "JWT alterado en un byte", que también pasa por login()).
+
+  Bloqueo restante para que el job e2e completo quede en verde: al llegar más
+  allá del login por primera vez, el test real_login_flow destapó un bug
+  DISTINTO y no relacionado — ver SCRUM-095 (ninguna mutación del frontend
+  envía Idempotency-Key, así que mover un ticket da 400 real). Esta ticket
+  queda bloqueada por SCRUM-095, no por el bug de login original (ya resuelto).
 
 evidence:
   - "Sign-in retorna 200, cookie better-auth.session_token presente en Set-Cookie"
-  - "Middleware ve la cookie pero igual redirige a /login"
-  - "requireSession() probablemente devuelve null dentro del contenedor"
-  - "Último run fallido: https://github.com/bergaeduardo/ScrumBoard-AI/actions/runs/47371983628"
-
-blockers:
-  - "Desbloquear manualmente — no trabajar hasta autorización del humano"
+  - "curl con la cookie real: GET /board -> 200 con el HTML real del board (confirma que middleware+requireSession aceptan la cookie por HTTP directo)"
+  - "Playwright real (Chromium): login() ya no falla en page.waitForURL('**/board') tras el fix de router.push -> window.location.href"
+  - "Con el fix, el e2e real_login_flow sigue en rojo pero por un motivo distinto y nuevo: 400 en POST /tickets/{id}/transition por falta de Idempotency-Key (SCRUM-095), no por el login"
+  - "Último run fallido antes del fix: https://github.com/bergaeduardo/ScrumBoard-AI/actions/runs/47371983628"
 
 files_touched:
+  - frontend/src/app/login/page.tsx
   - frontend/src/middleware.ts
   - frontend/src/lib/auth.ts
 
@@ -41,5 +57,7 @@ acceptance_criteria:
 depends_on:
   - SCRUM-072
 
-# BLOQUEADO — No trabajar hasta ser desbloqueado por el humano.
 # Origen: cierre parcial Sprint 15 (2026-12-04). Ver README sección "Problemas conocidos".
+# 2026-12-23: desbloqueado y trabajado (Sprint 18, un intento autorizado). El bug
+# de login original está resuelto y verificado. Sigue `blocked` porque el AC2
+# (job e2e en verde) no se cumple todavía — el bloqueo real ahora es SCRUM-095.
