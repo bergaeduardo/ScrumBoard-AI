@@ -18,6 +18,16 @@ if str(_API_DIR) not in sys.path:
 
 _REAL_PREFIX = "mcp092-"
 
+# ci.yml corre tests/ en 2 jobs: mcp-server-tests (api/[dev] instalado +
+# postgres/redis reales — ver pasos ahí) y mcp-server-smoke (entorno liviano,
+# sin api/ ni DB, pensado para un smoke test rápido con respx). Los 2 tests
+# reales de este archivo necesitan DB_URL real; se saltan explícitamente en
+# el entorno liviano en vez de romper ese job entero.
+_REQUIRES_REAL_API = pytest.mark.skipif(
+    not os.environ.get("DB_URL"),
+    reason="requiere DB_URL (Postgres real) + api/ instalado — ver job mcp-server-tests en ci.yml",
+)
+
 
 def _real_make_client():
     from httpx import ASGITransport, AsyncClient
@@ -166,6 +176,7 @@ async def test_complete_blocked_by_review_gate():
         await complete_ticket(ticket_id)
 
 
+@_REQUIRES_REAL_API
 @pytest.mark.asyncio
 async def test_transition_tools_call_real_endpoints(monkeypatch):
     """SCRUM-092: submit_review_ticket, complete_ticket y reject_ticket deben
@@ -220,6 +231,7 @@ async def test_transition_tools_call_real_endpoints(monkeypatch):
         _real_db_cleanup()
 
 
+@_REQUIRES_REAL_API
 @pytest.mark.asyncio
 async def test_verify_ticket_calls_verify_endpoint(monkeypatch):
     """SCRUM-092: verify_ticket debe llamar a POST /tickets/{id}/verify (y
