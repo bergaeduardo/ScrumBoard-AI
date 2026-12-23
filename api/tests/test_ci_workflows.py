@@ -147,3 +147,64 @@ def test_docker_build_triggers_only_on_main():
     assert branches == ["main"], (
         f"docker-build.yml should only trigger on push to main, got: {branches}"
     )
+
+
+def test_frontend_dockerfile_node_version():
+    """SCRUM-094: node:25-alpine (Current, EOL 2026-06-01) -> node:26-alpine (LTS)."""
+    dockerfile = (ROOT / "frontend" / "Dockerfile").read_text()
+    assert "node:25-alpine" not in dockerfile, (
+        "frontend/Dockerfile todavía referencia node:25-alpine (EOL)"
+    )
+    from_lines = [line for line in dockerfile.splitlines() if line.startswith("FROM node:")]
+    assert len(from_lines) == 2, (
+        f"frontend/Dockerfile debe tener 2 stages FROM node:, encontrados: {from_lines}"
+    )
+    assert all("node:26-alpine" in line for line in from_lines), (
+        f"ambos stages (builder y runner) deben usar node:26-alpine, encontrados: {from_lines}"
+    )
+
+
+def test_ci_node_version_matches_dockerfile():
+    """SCRUM-094: todas las instancias de actions/setup-node fijan node-version 26."""
+    raw = (WORKFLOWS / "ci.yml").read_text()
+    data = _load("ci.yml")
+    jobs = data.get("jobs", {})
+    setup_node_jobs = [
+        name
+        for name, job in jobs.items()
+        if any(
+            isinstance(s, dict) and s.get("uses", "").startswith("actions/setup-node")
+            for s in job.get("steps", [])
+        )
+    ]
+    assert setup_node_jobs, "ci.yml debe usar actions/setup-node en algún job"
+    for name in setup_node_jobs:
+        steps = jobs[name].get("steps", [])
+        node_steps = [
+            s for s in steps if isinstance(s, dict) and s.get("uses", "").startswith("actions/setup-node")
+        ]
+        for step in node_steps:
+            assert str(step.get("with", {}).get("node-version")) == "26", (
+                f"job {name!r}: actions/setup-node debe fijar node-version: \"26\", "
+                f"consistente con frontend/Dockerfile"
+            )
+    assert 'node-version: "20"' not in raw, "quedó un node-version 20 sin actualizar en ci.yml"
+
+
+def test_dependabot_ignores_major_for_docker_and_actions():
+    """SCRUM-094: docker y github-actions no proponen majors sin revisión manual."""
+    dependabot_path = ROOT / ".github" / "dependabot.yml"
+    with open(dependabot_path) as f:
+        dependabot_config = yaml.safe_load(f)
+    for update in dependabot_config.get("updates", []):
+        if update.get("package-ecosystem") not in ("docker", "github-actions"):
+            continue
+        ignore_rules = update.get("ignore", [])
+        has_major_ignore = any(
+            "version-update:semver-major" in rule.get("update-types", [])
+            for rule in ignore_rules
+        )
+        assert has_major_ignore, (
+            f"la entrada {update.get('package-ecosystem')}/{update.get('directory')} de "
+            "dependabot.yml debe ignorar version-update:semver-major"
+        )
