@@ -1,6 +1,8 @@
 # Sprint 18 — Release candidate v1.2 (Dogfooding, mismas reglas del 17)
 
-**Estado:** planning
+**Estado:** in-progress — P0 (092, 094) cerrados; P1 (089) parcial, bloqueado por SCRUM-095
+nuevo; P2 (084, 093) sin empezar por presupuesto. Pendiente: push, confirmar CI 8/8, y tu
+confirmación antes de taguear `v1.2.0`.
 **Iniciado:** 2026-12-21
 **Gestión:** Dogfooding, igual que Sprint 17 — el tablero gestiona el estado de sus propios
 tickets vía una instancia de gestión separada. El desarrollo real sigue en el checkout de
@@ -68,6 +70,120 @@ Orden por prioridad:
 - Después del cierre: tag `v1.2.0` y release en GitHub, con notas que incluyan las
   limitaciones conocidas (p. ej. SCRUM-089 si queda `blocked`).
 
+## Infraestructura de dogfooding
+
+Se reutilizó la instancia de gestión existente (`ScrumBoard-AI-mgmt`, pinneada en
+`v1.1-gate`/`6866ce4`) en vez de cortar un tag nuevo: SCRUM-092/094/089 no tocan la lógica
+de rutas del servidor (092 es cliente MCP, 094 es config de Docker/CI, 089 es frontend), así
+que no hace falta repinnear nada. Containers de la instancia de gestión y del checkout de
+desarrollo estaban apagados (reinicios de Docker Desktop entre sesiones) — se levantaron de
+nuevo; el `alembic_version` del contenedor de gestión quedó desincronizado otra vez (mismo
+patrón que en Sprint 17, QA-082: la imagen pinneada solo conoce hasta `0013`, la base ya
+tenía `0015` de una corrida anterior) — se corrigió con el mismo workaround (UPDATE directo
+del stamp, sin tocar columnas).
+
+## Tickets
+
+| ID | Título | Estado (mgmt) | Commit | @qa | Rechazos |
+|----|--------|---------------|--------|-----|----------|
+| SCRUM-092 | Tools MCP llaman a rutas reales | done (dogfood manual, ver abajo) | `6854580` | ✅ 26/26 mcp-server + 367/367 api | 0 |
+| SCRUM-094 | Node 26-alpine + Dependabot sin majors | **done** (demo MCP real, ver §QA-094) | `52d5085` | ✅ APPROVED (ver §QA-094) | 1 (commit_sha corto, no por el código) |
+| SCRUM-089 | Login humano vuelve a /login | `blocked` (causa original resuelta; bloqueado por SCRUM-095) | `371ae24` | — (ver §QA-089) | 0 |
+| SCRUM-095 | Frontend no manda Idempotency-Key (nuevo, descubierto en 089) | `todo` — sin empezar | — | — | — |
+| SCRUM-084 | conftest teardown sin DB | `todo` — sin empezar (P2, sin presupuesto) | — | — | — |
+| SCRUM-093 | Migrar ESLint flat config + Next/TS7 | `todo` — sin empezar (P2, sin presupuesto) | — | — | — |
+
+## QA-092
+
+No se hizo dogfooding formal separado para 092: su propia corrección se demuestra con los 2
+tests reales nuevos (`test_transition_tools_call_real_endpoints`,
+`test_verify_ticket_calls_verify_endpoint`) que corren la app FastAPI real vía ASGI contra
+Postgres real — no respx/mocks. Confirmado además de forma indirecta: 092 es la
+infraestructura que hizo posible el dogfooding 100%-MCP de SCRUM-094 (ver abajo), algo
+imposible antes del fix (las tools viejas siempre fallaban contra la API real).
+
+**Verificado:** mcp-server 26/26 (incluye las 2 pruebas reales), api 367/367 (98.52% cov),
+ruff limpio en ambos. `ci.yml`: nuevo job `mcp-server-tests` con postgres/redis reales +
+`api/[dev]` instalado, para que estas 2 pruebas también corran en CI, no solo local.
+
+## QA-094 — demo de punta a punta solo por MCP (criterio de salida del sprint)
+
+**Instancia de gestión**, ticket importado vía `@po` (`POST /import`), worktree real en
+`mgmt-worktrees/SCRUM-094` al commit `52d5085`. Todos los pasos siguientes son llamadas
+directas a `tools.tickets.*` (las funciones MCP reales, ya arregladas por SCRUM-092) contra
+`http://127.0.0.1:8010` — nunca curl crudo a mano salvo para leer `events` al final.
+
+1. **@dev-alpha — `claim_ticket("SCRUM-094")`** — 2026-12-23T18:42:06Z. `todo -> in_progress`.
+2. **@dev-alpha — `submit_review_ticket("SCRUM-094", commit_sha="52d5085")`** — 18:42:06Z.
+   `in_progress -> in_review`. Error propio: usé el hash corto (7 chars); `/verify` compara
+   contra `git rev-parse HEAD` (40 chars) y nunca iba a matchear.
+3. **@qa — `reject_ticket("SCRUM-094", comment="commit_sha corto...")`** — 18:42:40Z.
+   `in_review -> in_progress`, `rework_count` 0→1. Real: devuelve al estado correcto por el
+   motivo correcto, no un bug del código bajo prueba.
+4. **@dev-alpha — `submit_review_ticket("SCRUM-094", commit_sha=<hash completo>)`** — 18:42:47Z.
+   `in_progress -> in_review`, `commit_sha` correcto.
+5. **@qa (sesión limpia, solo token + URL) — `verify_ticket("SCRUM-094")`** — inicio
+   18:43:25Z. El cliente dio `httpx.ReadTimeout` (timeout default 5s de httpx, insuficiente
+   para que `/verify` corra pytest de verdad sobre 3 criterios) — **el server sí terminó**:
+   confirmado reconsultando el ticket, ya estaba `approved`. Fix aplicado de inmediato:
+   `_make_client()` sube el timeout a 120s (commit `6854580`). Sin este fix, `verify_ticket`
+   es inutilizable en la práctica para cualquier ticket con criterios reales.
+6. **@qa — `complete_ticket("SCRUM-094")`** — 18:44:16Z. `approved -> done`.
+
+**Comando real (ejemplo, paso 5 tras el fix):**
+```python
+import tools.tickets as tt
+# AGENT_TOKEN=<token-qa>, API_BASE_URL=http://127.0.0.1:8010
+await tt.verify_ticket("SCRUM-094")
+```
+
+**Events del ticket (evidencia, `GET /tickets/SCRUM-094/events`):**
+```
+ticket.imported         | actor_id=2 (po)        | 18:41:48Z
+ticket.claimed          | actor_id=3 (dev-alpha) | 18:42:06Z
+ticket.submitted_review | actor_id=3 (dev-alpha) | 18:42:06Z
+ticket.rejected         | actor_id=4 (qa)        | 18:42:40Z
+ticket.submitted_review | actor_id=3 (dev-alpha) | 18:42:47Z
+ticket.verified         | actor_id=4 (qa)        | 18:43:03Z (aprobado 18:42:54Z-18:43:03Z, server)
+ticket.completed        | actor_id=4 (qa)        | 18:44:16Z
+```
+
+**Resultado:** `done`, 1 rechazo (por mi error de hash corto, no por el código), 3/3
+criterios con `output_digest` real. Primer dogfooding 100% por tools MCP reales del
+proyecto (Sprint 17 lo había hecho con curl crudo a los endpoints, documentado como
+workaround porque las tools MCP estaban rotas — exactamente lo que resolvió SCRUM-092).
+
+## QA-089 / SCRUM-095 — investigación de login (un intento autorizado)
+
+**Reproducido contra el stack real** (`docker compose up -d --build api frontend`,
+`SKIP_AUTH=false`, Better Auth real, sin `E2E_SKIP_AUTH`) — no contra mocks.
+
+- `curl` con cookie real de sign-in: `GET /board` → 200, HTML real del board. Middleware y
+  `requireSession()` aceptan la cookie correctamente por HTTP directo.
+- Playwright real (Chromium) SÍ reproduce el bug del ticket: `login did not reach /board`.
+- Causa real encontrada: `frontend/src/app/login/page.tsx` usaba `router.push("/board")`
+  (soft navigation) — podía servir una respuesta cacheada por el Router Cache de Next de una
+  visita a `/board` previa al login. Fix: `window.location.href = "/board"` (navegación dura).
+- **Confirmado con Playwright real, 2 corridas independientes:** el login ya no vuelve a
+  `/login`. El test `JWT alterado en un byte → API responde 401` (que también pasa por
+  `login()`) quedó en verde.
+- Al llegar más allá del login por primera vez, el e2e `real_login_flow` (happy path) destapó
+  un bug **nuevo y no relacionado**: `POST /tickets/{id}/transition` devuelve 400 porque
+  `frontend/src/lib/api-client.ts` nunca manda `Idempotency-Key` en ninguna mutación.
+  Enmascarado hasta ahora porque nadie había llegado a ejercitar una mutación real de la UI
+  contra la API real. Registrado como **SCRUM-095**.
+
+**Hallazgo adicional durante la investigación, no relacionado con 089/095:** no existía
+`frontend/.dockerignore`. `docker build` copiaba un `.next/` viejo local (de mis propias
+corridas anteriores) al contexto, rompiendo `npm run build` dentro del container — reproducido
+igual con `node:25-alpine` y `node:26-alpine`, confirmando que no era un problema de la
+versión de Node (afecta a SCRUM-094 también). Corregido con `frontend/.dockerignore`
+(commit `52d5085`).
+
+**Estado final SCRUM-089:** `blocked` — el bug que describe el ticket (login) está resuelto
+y verificado; el AC2 (job `e2e` en verde) no se cumple porque el bloqueo pasó a ser
+SCRUM-095. README actualizado con el diagnóstico real en ambos tickets.
+
 ## Pendiente de definir antes de implementar
 
 - Infraestructura de dogfooding de este sprint (tag `v1.2-gate`, re-pin de la instancia de
@@ -91,3 +207,16 @@ Orden por prioridad:
   impar/Current de Node en SCRUM-094; mención explícita de v1.3 si SCRUM-089 queda
   `blocked`). Reportadas a Eduardo las referencias rotas del ROADMAP a `claude/PLAN_MEJORAS.md`
   y `claude/PENDIENTES.md`, sin corregir por iniciativa propia.
+- 2026-12-23: Ejecutado el alcance P0/P1 del sprint (orden: 092 → 094 → 089).
+  **SCRUM-092** (`6854580`): tools MCP llaman a rutas reales; 2 tests reales nuevos contra
+  Postgres real (no mocks); job `mcp-server-tests` de CI ganó postgres/redis + api/[dev] para
+  correrlos también ahí. **SCRUM-094** (`52d5085`): node:26-alpine + dependabot sin majors
+  automáticos; de paso, agregado `frontend/.dockerignore` (faltaba, rompía `docker build` con
+  cualquier versión de Node si quedaba un `.next/` local viejo). **SCRUM-089** (`371ae24`):
+  causa real encontrada y resuelta (`router.push` servía `/board` cacheado; fix
+  `window.location.href`), verificado con Playwright real — pero queda `blocked` porque
+  destapó un bug nuevo, **SCRUM-095** (frontend nunca manda `Idempotency-Key`), sin el cual el
+  job `e2e` no cierra en verde. Demo de punta a punta 100% por MCP contra la instancia de
+  gestión hecha con SCRUM-094 (ver §QA-094) — primera vez que se logra sin curl crudo.
+  SCRUM-084 y SCRUM-093 (P2) sin empezar por presupuesto. Pendiente: push + confirmar CI 8/8
+  + reporte final a Eduardo antes de taguear `v1.2.0`.
