@@ -1,6 +1,8 @@
 # Roadmap ScrumBoard-AI — desde el 2026-12-21
 
-Estado: Sprints 0–17 cerrados. Review gate íntegro (16.2), CI real 8/8 (Sprint 17, run #45). Historial de revisiones en `claude/PLAN_MEJORAS.md`.
+> Rutas: en el proyecto de Claude estos documentos viven en `claude/`; en el repo, en `docs/` (`docs/ROADMAP.md`, `docs/PLAN_MEJORAS.md`, `docs/PENDIENTES.md`). Las referencias de abajo usan las rutas del repo.
+
+Estado: Sprints 0–17 cerrados. Review gate íntegro (16.2), CI real 8/8 (Sprint 17, run #45). Historial de revisiones en `docs/PLAN_MEJORAS.md`.
 
 ## Limpieza del backlog (sin trabajo de código)
 - **SCRUM-085, 086, 087, 088 → `cancelled` (obsoletos).** Se resolvieron de raíz en el Sprint 15.1: el bootstrap HTTP de `POST /agents` se eliminó y `_verify_hs256_jwt` ya no existe (la API solo acepta EdDSA vía JWKS). Verificado en master @ ee9feec: no queda código HS256 en `api/app`. SCRUM-088 **no** es un riesgo vigente.
@@ -18,4 +20,4 @@ Estado: Sprints 0–17 cerrados. Review gate íntegro (16.2), CI real 8/8 (Sprin
 
 ## Después de v1.2 (decisión del humano)
 - **Mantenimiento:** solo bugs y Dependabot revisado.
-- **Sprint 19 de producto:** P-001 (feed de actividad del agente) y P-002 (vista "oficina" animada), ver `claude/PENDIENTES.md`.
+- **Sprint 19 de producto:** P-001 (feed de actividad del agente) y P-002 (vista "oficina" animada), ver `docs/PENDIENTES.md`.
