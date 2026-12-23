@@ -16,6 +16,7 @@ from tools.tickets import (
     create_ticket as _create_ticket,
     search_tickets as _search_tickets,
     verify_ticket as _verify_ticket,
+    get_ticket as _get_ticket,
     wait_for_transition as _wait_for_transition,
     post_comment as _post_comment,
 )
@@ -73,6 +74,11 @@ async def search_tickets(query: str, top_n: int = 5) -> list[dict]:
 @mcp.tool()
 async def verify_ticket(ticket_id: str) -> dict:
     return await _verify_ticket(ticket_id)
+
+
+@mcp.tool()
+async def get_ticket(ticket_id: str) -> dict:
+    return await _get_ticket(ticket_id)
 
 
 @mcp.tool()

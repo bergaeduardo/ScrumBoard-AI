@@ -42,8 +42,8 @@ async def claim_ticket(ticket_id: str) -> dict:
 async def submit_review_ticket(ticket_id: str, commit_sha: str) -> dict:
     async with _make_client() as client:
         r = await client.post(
-            f"/tickets/{ticket_id}/transition",
-            json={"action": "submit_review", "commit_sha": commit_sha},
+            f"/tickets/{ticket_id}/submit_review",
+            json={"commit_sha": commit_sha},
             headers=_idempotency_headers(),
         )
         r.raise_for_status()
@@ -53,8 +53,8 @@ async def submit_review_ticket(ticket_id: str, commit_sha: str) -> dict:
 async def complete_ticket(ticket_id: str) -> dict:
     async with _make_client() as client:
         r = await client.post(
-            f"/tickets/{ticket_id}/transition",
-            json={"action": "complete"},
+            f"/tickets/{ticket_id}/complete",
+            json={},
             headers=_idempotency_headers(),
         )
         r.raise_for_status()
@@ -64,8 +64,8 @@ async def complete_ticket(ticket_id: str) -> dict:
 async def reject_ticket(ticket_id: str, comment: str) -> dict:
     async with _make_client() as client:
         r = await client.post(
-            f"/tickets/{ticket_id}/transition",
-            json={"action": "reject", "comment": comment},
+            f"/tickets/{ticket_id}/reject",
+            json={"comment": comment},
             headers=_idempotency_headers(),
         )
         r.raise_for_status()
@@ -101,6 +101,20 @@ async def search_tickets(query: str, top_n: int = 5) -> list[dict]:
 
 
 async def verify_ticket(ticket_id: str) -> dict:
+    """Run the ticket's acceptance criteria for real (POST /verify). Mutating:
+    requires role 'reviewer' and actor != assignee; the ticket moves to
+    'approved' or stays 'in_review' with criteria results persisted."""
+    async with _make_client() as client:
+        r = await client.post(
+            f"/tickets/{ticket_id}/verify",
+            json={},
+            headers=_idempotency_headers(),
+        )
+        r.raise_for_status()
+        return r.json()
+
+
+async def get_ticket(ticket_id: str) -> dict:
     """Return the current state of a ticket (read-only)."""
     async with _make_client() as client:
         r = await client.get(f"/tickets/{ticket_id}")

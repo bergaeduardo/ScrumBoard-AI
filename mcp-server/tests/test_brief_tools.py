@@ -60,7 +60,13 @@ async def test_mutations_send_idempotency_key():
     respx.post(f"{_API}/tickets/SCRUM-001/claim").mock(
         return_value=httpx.Response(200, json=dummy)
     )
-    respx.post(f"{_API}/tickets/SCRUM-001/transition").mock(
+    respx.post(f"{_API}/tickets/SCRUM-001/submit_review").mock(
+        return_value=httpx.Response(200, json=dummy)
+    )
+    respx.post(f"{_API}/tickets/SCRUM-001/complete").mock(
+        return_value=httpx.Response(200, json=dummy)
+    )
+    respx.post(f"{_API}/tickets/SCRUM-001/reject").mock(
         return_value=httpx.Response(200, json=dummy)
     )
     respx.post(f"{_API}/tickets").mock(return_value=httpx.Response(201, json=dummy))
