@@ -11,14 +11,17 @@ files_touched:
 - .github/dependabot.yml
 - api/tests/test_ci_workflows.py
 description: >-
-  node:25-alpine entró en EOL el 2026-06-01. frontend/Dockerfile (builder y runner) y los
-  jobs de ci.yml que corren Node para el frontend deben pasar a node:26-alpine (LTS).
+  node:25-alpine entró en EOL el 2026-06-01: Node sigue la convención de LTS en majors
+  pares (18, 20, 22, 24, 26...) y "Current" de vida corta en los impares (19, 21, 23,
+  25...) — Dependabot propuso 20->25 (impar, no-LTS) y se mergeó sin ese contexto.
+  frontend/Dockerfile (builder y runner) y los jobs de ci.yml que corren Node para el
+  frontend deben pasar a node:26-alpine (par, LTS).
   Separado: .github/dependabot.yml generó esta vez PRs de mayor de versión para imágenes
   Docker base (python 3.12->3.15, node 20->25) y GitHub Actions (setup-python 5->7,
   upload-artifact 4->7, etc.) sin distinguir de los bumps menores — se revisaron una por
   una a mano (ver Sprint 17). A partir de ahora esos dos ecosistemas deben ignorar
-  `version-update:semver-major` por default; un major de imagen base o de action se
-  evalúa a mano, no se mergea por rutina.
+  `version-update:semver-major` por default; un major de imagen base o de action
+  (par/LTS o impar, da igual) se evalúa a mano, no se mergea por rutina.
 acceptance_criteria:
 - desc: frontend/Dockerfile usa `node:26-alpine` en los stages `builder` y `runner`, no `node:25-alpine`
   runner: pytest

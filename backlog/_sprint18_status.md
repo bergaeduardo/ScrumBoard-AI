@@ -55,8 +55,8 @@ Orden por prioridad:
    se hizo manualmente con las 21 PRs del lote anterior).
 3. **SCRUM-089 (P1):** un solo intento. Si el job `e2e` no queda en verde, usar los logs de
    "Dump container logs on failure" para diagnosticar. Si aun así no cierra, documentarlo en
-   el README como limitación conocida de v1.2 y dejarlo `blocked` — no forzar un segundo
-   intento.
+   el README como limitación conocida de v1.2, dejarlo `blocked` y queda para v1.3 — no
+   forzar un segundo intento.
 4. **SCRUM-084 y SCRUM-093 (P2):** solo si sobra presupuesto después de 1-3.
 
 ## Criterio de salida
@@ -73,11 +73,21 @@ Orden por prioridad:
 - Infraestructura de dogfooding de este sprint (tag `v1.2-gate`, re-pin de la instancia de
   gestión existente en `ScrumBoard-AI-mgmt` o una nueva, agentes/tokens) — no se armó
   todavía; es el siguiente paso antes de tocar código.
-- `docs/ROADMAP.md` está vacío — detectado el 2026-12-21, pendiente de decidir si se llena
-  como parte de este sprint o aparte.
+- `docs/ROADMAP.md` quedó vacío por error de Eduardo (olvidó aplicar los cambios) — ya se
+  completó (2026-12-23) y se repasó contra el trabajo de este archivo: todo coincide
+  (mismo commit de verificación `ee9feec` para 085-088, mismo alcance de Sprint 18).
+  Referencias rotas detectadas en el ROADMAP, sin corregir (no son mías para arreglar a
+  ciegas): menciona `claude/PLAN_MEJORAS.md` (el archivo real está en `docs/PLAN_MEJORAS.md`,
+  no en `claude/`) y `claude/PENDIENTES.md` (no existe en ningún lado del repo, ni en
+  worktrees).
 
 ## Eventos
 
 - 2026-12-21: Sprint planificado. Backlog limpiado (085-088 cancelados, verificado antes por
   grep). SCRUM-094 creado. Pendiente: armar infraestructura de dogfooding y arrancar por
   SCRUM-092.
+- 2026-12-23: `docs/ROADMAP.md` completado por Eduardo. Repasado contra este archivo —
+  consistente en su totalidad. Afinados 2 detalles de redacción (convención par/LTS vs
+  impar/Current de Node en SCRUM-094; mención explícita de v1.3 si SCRUM-089 queda
+  `blocked`). Reportadas a Eduardo las referencias rotas del ROADMAP a `claude/PLAN_MEJORAS.md`
+  y `claude/PENDIENTES.md`, sin corregir por iniciativa propia.
