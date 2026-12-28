@@ -24,7 +24,9 @@ export async function POST(
     method: "POST",
     headers: {
       "Content-Type": "application/json",
+      Authorization: req.headers.get("authorization") ?? "",
       Cookie: req.headers.get("cookie") ?? "",
+      "Idempotency-Key": req.headers.get("idempotency-key") ?? "",
     },
     body: JSON.stringify(body),
   })

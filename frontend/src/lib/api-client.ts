@@ -135,6 +135,13 @@ async function _authHeaders(extra: Record<string, string> = {}): Promise<Record<
   return token ? { Authorization: `Bearer ${token}`, ...extra } : { ...extra }
 }
 
+// Un UUID por acción del usuario (un click, un drop), generado una sola vez
+// al entrar a la función mutante y reutilizado en cualquier reintento de esa
+// misma invocación — nunca uno nuevo por intento.
+function _newIdempotencyKey(): string {
+  return crypto.randomUUID()
+}
+
 export const apiClient = {
   async getTickets(): Promise<Ticket[]> {
     const res = await fetch("/api/tickets", { headers: await _authHeaders() })
@@ -143,9 +150,13 @@ export const apiClient = {
   },
 
   async transitionTicket(ticketId: string, status: string): Promise<Ticket> {
+    const idempotencyKey = _newIdempotencyKey()
     const res = await fetch(`/api/tickets/${ticketId}/transition`, {
       method: "POST",
-      headers: await _authHeaders({ "Content-Type": "application/json" }),
+      headers: await _authHeaders({
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
+      }),
       body: JSON.stringify({ status }),
     })
     if (!res.ok) throw new Error(`Failed to transition ticket ${ticketId}`)
@@ -177,9 +188,13 @@ export const apiClient = {
   },
 
   async postComment(ticketId: string, body: string): Promise<Comment> {
+    const idempotencyKey = _newIdempotencyKey()
     const res = await fetch(`/api/tickets/${ticketId}/comments`, {
       method: "POST",
-      headers: await _authHeaders({ "Content-Type": "application/json" }),
+      headers: await _authHeaders({
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
+      }),
       body: JSON.stringify({ body }),
     })
     if (!res.ok) throw new Error(`Failed to post comment on ${ticketId}`)
@@ -187,9 +202,13 @@ export const apiClient = {
   },
 
   async createTicket(payload: CreateTicketPayload): Promise<Ticket> {
+    const idempotencyKey = _newIdempotencyKey()
     const res = await fetch("/api/tickets", {
       method: "POST",
-      headers: await _authHeaders({ "Content-Type": "application/json" }),
+      headers: await _authHeaders({
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
+      }),
       body: JSON.stringify(payload),
     })
     if (!res.ok) throw new Error("Failed to create ticket")
@@ -214,9 +233,13 @@ export const apiClient = {
   },
 
   async createSprint(boardId: number, payload: CreateSprintPayload): Promise<Sprint> {
+    const idempotencyKey = _newIdempotencyKey()
     const res = await fetch(`/api/boards/${boardId}/sprints`, {
       method: "POST",
-      headers: await _authHeaders({ "Content-Type": "application/json" }),
+      headers: await _authHeaders({
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
+      }),
       body: JSON.stringify(payload),
     })
     if (!res.ok) throw new Error("Failed to create sprint")
@@ -229,9 +252,13 @@ export const apiClient = {
     capacity_points: number
     unscheduled: { ticket_id: string; title: string; points: number }[]
   }> {
+    const idempotencyKey = _newIdempotencyKey()
     const res = await fetch(`/api/boards/${boardId}/plan-sprint`, {
       method: "POST",
-      headers: await _authHeaders({ "Content-Type": "application/json" }),
+      headers: await _authHeaders({
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
+      }),
       body: JSON.stringify({ capacity_points: capacityPoints }),
     })
     if (!res.ok) throw new Error("Failed to plan sprint")
@@ -245,18 +272,23 @@ export const apiClient = {
     top_blockers: string[]
     ai_narrative: string
   }> {
+    const idempotencyKey = _newIdempotencyKey()
     const res = await fetch(`/api/sprints/${sprintId}/report`, {
       method: "POST",
-      headers: await _authHeaders(),
+      headers: await _authHeaders({ "Idempotency-Key": idempotencyKey }),
     })
     if (!res.ok) throw new Error("Failed to generate sprint report")
     return res.json()
   },
 
   async patchSprint(sprintId: number, status: string): Promise<Sprint> {
+    const idempotencyKey = _newIdempotencyKey()
     const res = await fetch(`/api/sprints/${sprintId}`, {
       method: "PATCH",
-      headers: await _authHeaders({ "Content-Type": "application/json" }),
+      headers: await _authHeaders({
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
+      }),
       body: JSON.stringify({ status }),
     })
     if (!res.ok) throw new Error(`Failed to update sprint ${sprintId}`)
@@ -276,9 +308,10 @@ export const apiClient = {
   },
 
   async deleteAgent(agentId: number): Promise<void> {
+    const idempotencyKey = _newIdempotencyKey()
     const res = await fetch(`/api/agents/${agentId}`, {
       method: "DELETE",
-      headers: await _authHeaders(),
+      headers: await _authHeaders({ "Idempotency-Key": idempotencyKey }),
     })
     if (!res.ok) throw new Error(`Failed to delete agent ${agentId}`)
   },
