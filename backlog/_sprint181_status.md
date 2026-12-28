@@ -45,3 +45,18 @@ ticket aparte por ser una corrección trivial y directamente adyacente.
   (`tickets/route.ts`, `tickets/[id]/transition/route.ts`, `tickets/[id]/comments/route.ts`);
   el resto de mutaciones (sprints, agents, plan-sprint) pasan por el rewrite transparente de
   `next.config.ts` y alcanza con que el cliente mande el header.
+  **QA local, comando:** `npx playwright test tests/e2e/real_login_flow.spec.ts` contra
+  `docker compose up -d --build` (api+frontend, `SKIP_AUTH=false`) — 2/2 passed, 12.4s.
+  Commit `e811f78` pusheado — intento 1/3 de CI.
+
+- **2026-12-28 (intento 1/3, run** [`52345188388`](https://github.com/bergaeduardo/ScrumBoard-AI/actions/runs/52345188388) **): `e2e` falló, pero no en Playwright —
+  en el paso previo "Start stack" (`docker compose up -d --wait`), antes de llegar al fix de
+  SCRUM-095. Causa real: el healthcheck de `frontend` en `docker-compose.yml` pega a `/` y
+  exige `200`, pero `/` redirige a `/board` (307) desde SCRUM-083 (Sprint 17) — rompía el
+  stack desde hace tiempo, enmascarado porque `e2e` ya estaba en rojo por SCRUM-089/095 y
+  nadie había llegado a mirar en qué paso fallaba. Fix: el healthcheck apunta a `/login`
+  (200 real, no matcheado por el middleware). **QA local, reproduciendo el paso exacto de
+  CI** (mismos env vars, `docker compose down -v` + `up -d --wait` desde cero, sin volumen
+  persistido): confirmado el fallo primero (`frontend` quedaba `unhealthy`), confirmado el
+  fix después — stack completo sano, y el mismo comando de Playwright de arriba, 2/2 passed
+  en 6.5s, inicio 17:58:42Z fin 17:58:48Z.
