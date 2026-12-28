@@ -5,8 +5,17 @@ import { test, expect, login } from "./fixtures"
 const API_URL = process.env.API_BASE_URL ?? "http://localhost:8000"
 const SEED_TICKET = "E2E-001" // scripts/seed-e2e.sql
 
-test.describe("real_login_flow — EdDSA JWT auth E2E sin mocks, sin E2E_SKIP_AUTH", () => {
-  test("happy path: login → move ticket → API recibe JWT EdDSA", async ({ page, e2eUser }) => {
+// Better Auth limita /sign-in y /sign-up al mismo balde: max 3 cada 10s (default
+// de la librería). CI ya hace varios sign-in/sign-up por curl antes de que
+// arranque Playwright (preflight + pre-warm + creación del usuario e2e); un
+// login() de más acá dispara 429. Solo el primer test ejercita el login real
+// por UI (es lo que prueba SCRUM-089); el segundo reutiliza esa misma sesión
+// vía storageState en vez de loguearse de nuevo — no necesita re-probar el
+// formulario de login, solo necesita estar autenticado para pedir un JWT.
+let storageStatePath: string
+
+test.describe.serial("real_login_flow — EdDSA JWT auth E2E sin mocks, sin E2E_SKIP_AUTH", () => {
+  test("happy path: login → move ticket → API recibe JWT EdDSA", async ({ page, e2eUser }, testInfo) => {
     await login(page, e2eUser)
 
     // The board loads tickets through api-client → /api/auth/token → API.
@@ -62,10 +71,18 @@ test.describe("real_login_flow — EdDSA JWT auth E2E sin mocks, sin E2E_SKIP_AU
     )
     expect(apiCheck.status).toBe(200)
     expect(apiCheck.ticketStatus).toBe("in_progress")
+
+    storageStatePath = testInfo.outputPath("auth-state.json")
+    await page.context().storageState({ path: storageStatePath })
   })
 
-  test("JWT alterado en un byte → API responde 401", async ({ page, e2eUser }) => {
-    await login(page, e2eUser)
+  test("JWT alterado en un byte → API responde 401", async ({ browser }) => {
+    test.skip(!storageStatePath, "depende de la sesión del test anterior (describe.serial)")
+    const context = await browser.newContext({ storageState: storageStatePath })
+    const page = await context.newPage()
+    // Carga una página real (no login()) para que el fetch de abajo corra con
+    // las cookies de la sesión ya autenticada, sin un sign-in de más.
+    await page.goto("/board")
 
     const jwtToken = await page.evaluate(async () => {
       const r = await fetch("/api/auth/token", { credentials: "include" })
@@ -91,5 +108,7 @@ test.describe("real_login_flow — EdDSA JWT auth E2E sin mocks, sin E2E_SKIP_AU
     // tampered one proves nothing.
     expect(statuses.good).not.toBe(401)
     expect(statuses.bad).toBe(401)
+
+    await context.close()
   })
 })

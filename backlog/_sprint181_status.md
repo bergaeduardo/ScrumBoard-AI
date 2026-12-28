@@ -60,3 +60,23 @@ ticket aparte por ser una corrección trivial y directamente adyacente.
   persistido): confirmado el fallo primero (`frontend` quedaba `unhealthy`), confirmado el
   fix después — stack completo sano, y el mismo comando de Playwright de arriba, 2/2 passed
   en 6.5s, inicio 17:58:42Z fin 17:58:48Z.
+
+- **2026-12-28 (intento 2/3, run** [`52345188388` → el siguiente push]() **): `e2e` llegó a
+  Playwright por primera vez (el fix del healthcheck funcionó) y el test 1 ("happy path:
+  login → mover ticket") **pasó en CI real** — confirma SCRUM-089 y SCRUM-095 de verdad.
+  Test 2 ("JWT alterado...") falló con `429 Too many requests` en su propio `login()`.
+  Causa real: Better Auth limita `/sign-in` y `/sign-up` al mismo balde (default de la
+  librería: max 3 cada 10s, verificado en `node_modules/better-auth/dist/api/rate-limiter/`).
+  Antes del fix del healthcheck, Playwright nunca llegaba a correr 2 logins reales seguidos
+  en CI — por eso no se había visto este choque hasta ahora.
+  **Fix (2 cambios):**
+  1. `tests/e2e/real_login_flow.spec.ts`: `test.describe.serial` + el 2do test reutiliza la
+     sesión del 1ro vía `storageState` en vez de volver a loguearse por UI — ya no re-prueba
+     el formulario de login (eso ya lo prueba el test 1), solo necesita estar autenticado.
+  2. `ci.yml`: se saca el paso "Debug - verify e2e user sign-in and cookie" — era puramente
+     diagnóstico (nada posterior leía su archivo de cookies), sumaba un sign-in de más.
+  **QA local, reproduciendo el timing ajustado de CI:** `docker compose down -v` + `up -d
+  --wait` desde cero, migraciones + seed + los 4 curl de preflight actualizados (sin el paso
+  de debug) corridos en <1s, Playwright arrancado 6s después (más ajustado que el intervalo
+  real de CI). Inicio 18:31:32Z, preflight listo 18:31:33Z, Playwright 18:31:39Z-18:31:48Z:
+  **2/2 passed.**
