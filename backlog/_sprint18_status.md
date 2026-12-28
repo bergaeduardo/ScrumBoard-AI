@@ -1,9 +1,9 @@
 # Sprint 18 — Release candidate v1.2 (Dogfooding, mismas reglas del 17)
 
-**Estado:** in-progress — P0 (092, 094) cerrados; P1 (089) parcial, bloqueado por SCRUM-095
-nuevo; P2 (084, 093) sin empezar por presupuesto. Pendiente: push, confirmar CI 8/8, y tu
-confirmación antes de taguear `v1.2.0`.
-**Iniciado:** 2026-12-21
+**Estado:** aprobado y cerrado (2026-12-28) — CI 8/9 jobs obligatorios en verde (`e2e` rojo,
+no bloqueante) sobre el commit `9160f08`. Tag `v1.2.0` pendiente — no se crea hasta que
+cierre Sprint 18.1 (ver `_sprint181_status.md`), con cualquiera de los 2 desenlaces.
+**Iniciado:** 2026-12-21 · **Cerrado:** 2026-12-28
 **Gestión:** Dogfooding, igual que Sprint 17 — el tablero gestiona el estado de sus propios
 tickets vía una instancia de gestión separada. El desarrollo real sigue en el checkout de
 siempre (`C:\Users\Eduardo\Documents\Proyectos\ScrumBoard-AI`); la instancia de gestión solo
