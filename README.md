@@ -220,28 +220,19 @@ pooled Redis connection instead of opening a new one per request.
 
 ## Problemas conocidos
 
-### SCRUM-089 — Login humano en navegador vuelve a /login tras sign-in
+Ninguno abierto actualmente. Historial de los últimos resueltos:
 
-**Estado:** `blocked` (causa original resuelta; bloqueado ahora por SCRUM-095)
+### SCRUM-089 / SCRUM-095 — Login humano + Idempotency-Key en mutaciones (resueltos)
 
-Resuelto el 2026-12-23 contra el stack real (sin mocks, `SKIP_AUTH=false`): la causa real era que `frontend/src/app/login/page.tsx` navegaba a `/board` con `router.push` (soft navigation de Next.js), que podía servir una respuesta cacheada por el Router Cache de una visita a `/board` previa al login (redirigida a `/login` por el middleware). El middleware y `requireSession()` sí aceptaban la cookie correctamente — confirmado con `curl` directo. Fix: `window.location.href = "/board"` (navegación dura, fuerza una re-evaluación real). Confirmado con Playwright (Chromium) contra el stack real: el login ya llega a `/board` de forma consistente.
+**Estado:** `done` (Sprint 18.1, 2026-12-28)
 
-Al llegar más allá del login por primera vez, el mismo e2e destapó un bug **distinto y no relacionado**: ninguna mutación del frontend envía `Idempotency-Key` (lo exige la API real en todo endpoint mutante), así que mover un ticket por drag-and-drop devuelve 400. Registrado como **SCRUM-095**. El job `e2e` sigue sin estar completamente en verde por este motivo nuevo, no por el login.
+El login humano volvía a `/login` tras un sign-in exitoso: causa real, `frontend/src/app/login/page.tsx` navegaba con `router.push` (soft navigation), que podía servir una respuesta `/board` cacheada por el Router Cache de una visita previa al login. Fix: `window.location.href = "/board"` (navegación dura).
 
-**Evidencia:**
-- Sign-in retorna 200, cookie presente en el header `Set-Cookie`
-- `curl` con la cookie real: `GET /board` → 200 con el HTML real del board
-- Playwright real: `login()` ya no falla esperando `/board`
-- Con el fix de login aplicado, el e2e sigue en rojo por SCRUM-095 (400 en `/tickets/{id}/transition` por falta de `Idempotency-Key`), no por el login
-- Último run fallido antes del fix: https://github.com/bergaeduardo/ScrumBoard-AI/actions/runs/47371983628
+Al destrabarse el login, el e2e llegó por primera vez a ejercitar una mutación real desde la UI y encontró un segundo bug: ninguna llamada mutante de `frontend/src/lib/api-client.ts` enviaba `Idempotency-Key` (la API real lo exige en todo endpoint de escritura). Fix en `api-client.ts` y en los 3 route handlers BFF que armaban headers a mano sin reenviarlo.
 
-**Impacto:** El job `e2e` de CI sigue en `continue-on-error: true` hasta que SCRUM-095 se resuelva. Los demás jobs (`test-api`, `test-frontend`, `lint`, `mcp-server-tests`, `mcp-server-smoke`, `yaml-validate`, `docker-build`, `backlog-validate`, `dependency-audit`) son obligatorios y deben estar en verde para cerrar un sprint.
+Un tercer y cuarto hallazgo salieron recién al poder correr el job `e2e` completo por primera vez: el healthcheck de `frontend` en `docker-compose.yml` pegaba a `/` (307, redirige a `/board`) en vez de `/login` (200) — rompía `docker compose up --wait` antes de que Playwright arrancara; y el segundo test de la spec de e2e disparaba un `429` del rate limiter de Better Auth al volver a loguearse — arreglado reutilizando la sesión del primer test vía `storageState`.
 
-### SCRUM-095 — Ninguna mutación del frontend envía Idempotency-Key
-
-**Estado:** `todo`
-
-Descubierto investigando SCRUM-089 (ver arriba). `frontend/src/lib/api-client.ts` nunca agrega un header `Idempotency-Key` en sus llamadas mutantes (`transitionTicket` y el resto); la API real lo exige en todo endpoint de escritura, así que cualquier mutación real desde la UI (mover tickets, comentarios, etc.) devuelve 400. Estaba enmascarado hasta ahora por SCRUM-089: nunca se había llegado a ejercitar una mutación real desde la UI contra la API real.
+**CI real:** https://github.com/bergaeduardo/ScrumBoard-AI/actions/runs/52361263625 — Success, `e2e` en verde, `continue-on-error` ya retirado del job. Detalle completo de los 3 intentos de CI en `backlog/_sprint181_status.md`.
 
 ---
 

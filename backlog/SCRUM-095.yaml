@@ -3,11 +3,18 @@ title: 'Ninguna mutación del frontend envía Idempotency-Key — toda escritura
 type: bug
 phase: 5
 estimate: S
+sprint: '18.1'
+status: done
 assignee: '@dev'
 depends_on: []
 files_touched:
 - frontend/src/lib/api-client.ts
+- frontend/src/app/api/tickets/route.ts
+- frontend/src/app/api/tickets/[id]/transition/route.ts
+- frontend/src/app/api/tickets/[id]/comments/route.ts
+- docker-compose.yml
 - frontend/tests/e2e/real_login_flow.spec.ts
+- .github/workflows/ci.yml
 description: >-
   Descubierto el 2026-12-23 arreglando SCRUM-089: con el login ya funcionando
   (ver ese ticket), el e2e real_login_flow llega por primera vez al paso de
@@ -21,6 +28,18 @@ description: >-
   comparten el mismo _authHeaders() que solo agrega Authorization/Content-Type.
   Esto bloquea TODA escritura real desde la UI (mover tickets, comentarios,
   etc.), no solo el drag-and-drop probado por el e2e.
+
+  Cerrado 2026-12-28 (Sprint 18.1, intento 3/3 de CI). Además del fix de
+  Idempotency-Key, salieron 2 bloqueos más al poder correr e2e completo por
+  primera vez: el healthcheck de `frontend` pegaba a `/` (307) en vez de
+  `/login` (200) — rompía el stack antes de Playwright; y el 2do test de la
+  spec disparaba un 429 del rate limiter de Better Auth al volver a loguearse
+  (arreglado reutilizando la sesión del 1er test vía `storageState`).
+  Hallazgo adicional menor: `tickets/[id]/comments/route.ts` tampoco reenviaba
+  `Authorization` (bug distinto, corregido en el mismo archivo). CI real:
+  https://github.com/bergaeduardo/ScrumBoard-AI/actions/runs/52361263625 —
+  Success, `e2e` en verde sin `continue-on-error`. Detalle de los 3 intentos
+  en `backlog/_sprint181_status.md`.
 acceptance_criteria:
 - desc: _authHeaders (o cada llamada mutante) agrega un header Idempotency-Key único por request en api-client.ts
   runner: playwright

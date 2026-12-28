@@ -1,7 +1,9 @@
 # Sprint 18.1 — SCRUM-095 (Idempotency-Key en el frontend)
 
-**Estado:** in-progress
-**Iniciado:** 2026-12-28
+**Estado:** done — criterio de salida cumplido en el intento 3/3: `e2e` en verde sin
+`continue-on-error`, SCRUM-089 y SCRUM-095 cerrados `done`. CI:
+https://github.com/bergaeduardo/ScrumBoard-AI/actions/runs/52361263625 (Success, 9/9 jobs).
+**Iniciado:** 2026-12-28 · **Cerrado:** 2026-12-28
 **Contexto:** Sprint 18 aprobado y cerrado (092, 094, cancelaciones 085-088, diagnóstico 089).
 Este sprint es exclusivamente SCRUM-095, con límite estricto de presupuesto.
 
@@ -61,7 +63,7 @@ ticket aparte por ser una corrección trivial y directamente adyacente.
   fix después — stack completo sano, y el mismo comando de Playwright de arriba, 2/2 passed
   en 6.5s, inicio 17:58:42Z fin 17:58:48Z.
 
-- **2026-12-28 (intento 2/3, run** [`52345188388` → el siguiente push]() **): `e2e` llegó a
+- **2026-12-28 (intento 2/3, run** [`52354371373`](https://github.com/bergaeduardo/ScrumBoard-AI/actions/runs/52354371373) **): `e2e` llegó a
   Playwright por primera vez (el fix del healthcheck funcionó) y el test 1 ("happy path:
   login → mover ticket") **pasó en CI real** — confirma SCRUM-089 y SCRUM-095 de verdad.
   Test 2 ("JWT alterado...") falló con `429 Too many requests` en su propio `login()`.
@@ -80,3 +82,12 @@ ticket aparte por ser una corrección trivial y directamente adyacente.
   de debug) corridos en <1s, Playwright arrancado 6s después (más ajustado que el intervalo
   real de CI). Inicio 18:31:32Z, preflight listo 18:31:33Z, Playwright 18:31:39Z-18:31:48Z:
   **2/2 passed.**
+
+- **2026-12-28 (intento 3/3, run** [`52361263625`](https://github.com/bergaeduardo/ScrumBoard-AI/actions/runs/52361263625) **): Success, 9/9 jobs en
+  verde — `test-api`, `test-frontend`, `mcp-server-tests`, `lint`, `yaml-validate`,
+  `backlog-validate`, `docker-build`, `dependency-audit`, `mcp-server-smoke`, **`e2e`
+  (2m17s)**. Se retira `continue-on-error: true` del job `e2e` en `ci.yml` (ya no hace
+  falta). SCRUM-089 y SCRUM-095 cerrados `done`. README actualizado (sección "Problemas
+  conocidos" vacía, historial movido a resuelto). **Sprint 18.1 cerrado.** Pendiente:
+  push final de este cambio (solo retira `continue-on-error` + cierra tickets — no debería
+  cambiar el resultado de CI) y confirmación de Eduardo para taguear `v1.2.0`.

@@ -3,9 +3,9 @@ title: "Login humano en navegador vuelve a /login tras sign-in"
 type: bug
 phase: 5
 estimate: M
-sprint: "15-blocked"
+sprint: "18.1"
 priority: high
-status: blocked
+status: done
 assignee: "@dev"
 reviewer: "@qa"
 rework_count: 0
@@ -28,17 +28,24 @@ description: |
   login -> /board ya no vuelve a /login en 2 corridas independientes
   (incluido el test "JWT alterado en un byte", que también pasa por login()).
 
-  Bloqueo restante para que el job e2e completo quede en verde: al llegar más
-  allá del login por primera vez, el test real_login_flow destapó un bug
-  DISTINTO y no relacionado — ver SCRUM-095 (ninguna mutación del frontend
-  envía Idempotency-Key, así que mover un ticket da 400 real). Esta ticket
-  queda bloqueada por SCRUM-095, no por el bug de login original (ya resuelto).
+  Sprint 18.1 (2026-12-28): cerrado junto con SCRUM-095. Dos bloqueos más, encontrados
+  recién al poder correr el job `e2e` completo de verdad por primera vez (antes nunca
+  llegaba tan lejos): el healthcheck de `frontend` en `docker-compose.yml` pegaba a `/`
+  (307, redirige a `/board`) en vez de `/login` (200 real) — rompía `docker compose up
+  --wait` antes de que Playwright arrancara. Y el 2do test de la spec llamaba a `login()`
+  de nuevo, chocando con el rate limiter de Better Auth (`/sign-in`+`/sign-up` comparten
+  balde, max 3/10s) junto con los sign-in/sign-up de preflight de CI — se arregló
+  reutilizando la sesión del 1er test vía `storageState` y sacando un paso de debug
+  redundante del job. Confirmado en CI real: run
+  https://github.com/bergaeduardo/ScrumBoard-AI/actions/runs/52361263625 — **Success**,
+  9/9 jobs en verde incluido `e2e` (2m17s), `continue-on-error` ya retirado del job.
 
 evidence:
   - "Sign-in retorna 200, cookie better-auth.session_token presente en Set-Cookie"
   - "curl con la cookie real: GET /board -> 200 con el HTML real del board (confirma que middleware+requireSession aceptan la cookie por HTTP directo)"
   - "Playwright real (Chromium): login() ya no falla en page.waitForURL('**/board') tras el fix de router.push -> window.location.href"
-  - "Con el fix, el e2e real_login_flow sigue en rojo pero por un motivo distinto y nuevo: 400 en POST /tickets/{id}/transition por falta de Idempotency-Key (SCRUM-095), no por el login"
+  - "CI real, run 52361263625: e2e en verde, Success, sin continue-on-error"
+  - "Detalle completo de los 3 intentos de CI en backlog/_sprint181_status.md"
   - "Último run fallido antes del fix: https://github.com/bergaeduardo/ScrumBoard-AI/actions/runs/47371983628"
 
 files_touched:
@@ -58,6 +65,6 @@ depends_on:
   - SCRUM-072
 
 # Origen: cierre parcial Sprint 15 (2026-12-04). Ver README sección "Problemas conocidos".
-# 2026-12-23: desbloqueado y trabajado (Sprint 18, un intento autorizado). El bug
-# de login original está resuelto y verificado. Sigue `blocked` porque el AC2
-# (job e2e en verde) no se cumple todavía — el bloqueo real ahora es SCRUM-095.
+# 2026-12-23: desbloqueado y trabajado (Sprint 18). Bug de login original resuelto.
+# 2026-12-28 (Sprint 18.1): ambos AC cumplidos. CI run 52361263625, Success, e2e en
+# verde sin continue-on-error. Cerrado done junto con SCRUM-095.
