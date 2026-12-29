@@ -35,6 +35,7 @@ class CreateTicketRequest(BaseModel):
     title: str
     body: str | None = None
     estimate: str | None = None
+    priority: str | None = None
     files_touched: list[str] = []
 
 
@@ -62,6 +63,7 @@ def _ticket_dict(t) -> dict:
         "title": t.title,
         "body": t.body,
         "estimate": t.estimate,
+        "priority": t.priority,
         "status": t.status,
         "assignee_id": t.assignee_id,
         "files_touched": t.files_touched,

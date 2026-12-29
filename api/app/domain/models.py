@@ -78,6 +78,7 @@ class Ticket(Base):
     title = Column(String(255), nullable=False)
     body = Column(Text)
     estimate = Column(String(5))
+    priority = Column(String(10), default="medium")
     status = Column(String(20), default="todo")
     assignee_id = Column(Integer)
     files_touched = Column(JSON, default=list)

@@ -21,6 +21,12 @@ import { useNotifications } from "@/src/hooks/useNotifications"
 
 const COLUMNS = ["todo", "in_progress", "in_review", "blocked", "done"] as const
 const TICKET_TYPES = ["story", "bug", "task", "spike"] as const
+const PRIORITIES = [
+  { value: "low", labelKey: "priorityLow" },
+  { value: "medium", labelKey: "priorityMedium" },
+  { value: "high", labelKey: "priorityHigh" },
+  { value: "urgent", labelKey: "priorityUrgent" },
+] as const
 
 function NewTicketModal({ onClose, onCreated, boardId }: {
   onClose: () => void
@@ -32,6 +38,7 @@ function NewTicketModal({ onClose, onCreated, boardId }: {
   const [body, setBody] = useState("")
   const [type, setType] = useState<string>("story")
   const [estimate, setEstimate] = useState("")
+  const [priority, setPriority] = useState<string>("medium")
   const [sprintId, setSprintId] = useState<string>("")
   const [sprints, setSprints] = useState<{ id: number; goal: string | null }[]>([])
   const [submitting, setSubmitting] = useState(false)
@@ -65,6 +72,7 @@ function NewTicketModal({ onClose, onCreated, boardId }: {
         title: title.trim(),
         body: body.trim() || null,
         estimate: estimate || null,
+        priority,
         sprint_id: sprintId ? Number(sprintId) : null,
         board_id: boardId,
       }
@@ -151,6 +159,27 @@ function NewTicketModal({ onClose, onCreated, boardId }: {
             placeholder={dict.newTicketModal.estimatePlaceholder}
           />
         </label>
+
+        <fieldset className="form-group" style={{ border: "none", padding: 0, margin: "0 0 var(--spacing-4)" }}>
+          <legend className="form-label" style={{ marginBottom: "var(--spacing-1)" }}>
+            {dict.newTicketModal.priorityLabel}
+          </legend>
+          <div style={{ display: "flex", gap: "var(--spacing-3)", flexWrap: "wrap" }}>
+            {PRIORITIES.map(({ value, labelKey }) => (
+              <label key={value} style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "13.5px" }}>
+                <input
+                  type="radio"
+                  name="ticket-priority"
+                  data-testid={`ticket-priority-${value}`}
+                  value={value}
+                  checked={priority === value}
+                  onChange={() => setPriority(value)}
+                />
+                {dict.newTicketModal[labelKey]}
+              </label>
+            ))}
+          </div>
+        </fieldset>
 
         <div style={{ display: "flex", gap: "var(--spacing-2)", justifyContent: "flex-end", marginTop: "var(--spacing-2)" }}>
           <button

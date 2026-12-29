@@ -14,6 +14,7 @@ export interface Ticket {
 export interface TicketDetail extends Ticket {
   body: string | null
   estimate: string | null
+  priority: string | null
 }
 
 export interface Criterion {
@@ -52,6 +53,7 @@ export interface CreateTicketPayload {
   title: string
   body?: string | null
   estimate?: string | null
+  priority?: string | null
 }
 
 export interface Sprint {
