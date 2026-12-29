@@ -18,7 +18,7 @@
 1. **SCRUM-096** — Corregir README (`docs/HALLAZGOS_PRUEBA.md`) — **done** (2026-12-29)
 2. **SCRUM-097** — i18n es/en, `lang="es"` (toca todas las pantallas) — **done** (2026-12-29)
 3. **SCRUM-098** — Responsive: navbar breakpoint CSS, detalle como `<dialog>`, scroll-snap, estados vacíos — **done** (2026-12-29)
-4. **SCRUM-099** — Cerrar sesión (menú de usuario)
+4. **SCRUM-099** — Cerrar sesión (menú de usuario) — **done** (2026-12-29)
 5. **SCRUM-100** — Tema Claro/Oscuro/Sistema (en el menú de usuario de 099)
 6. **SCRUM-101** — Campo Descripción al crear ticket
 7. **SCRUM-102** — Prioridad al crear ticket (+ migración `priority`)
@@ -133,3 +133,19 @@ Las de siempre + esta vez: **capturas del antes y el después por ticket**, guar
   pequeños y acumulativos sobre el mismo stack sin captura intermedia; se usa
   `docs/ux/fase-a/` como línea base común. Desde SCRUM-099 en adelante, cada ticket
   captura su propio antes (= el después del ticket anterior) y después.
+- 2026-12-29: **SCRUM-099 done**, intento 1/3, commit `f744ae4`.
+  `frontend/src/lib/auth-client.ts` (instancia compartida de `createAuthClient()`,
+  antes solo vivía inline en `login/page.tsx`), `UserMenu.tsx` (mismo patrón que
+  `NotificationBell`: botón + `role="menu"` sin librería, sin `<dialog>` porque no es
+  modal), `Navbar.tsx` reestructurado con `.nav-right` (user menu siempre visible,
+  fuera del menú colapsable de SCRUM-098). axe encontró un
+  `label-content-name-mismatch` real: el `aria-label` genérico tapaba el nombre visible
+  del usuario — corregido omitiéndolo cuando hay sesión. QA local:
+  `PLAYWRIGHT_BASE_URL=http://localhost:3000 API_BASE_URL=http://localhost:8000 npx
+  playwright test tests/e2e/real_login_flow.spec.ts tests/e2e/ux_i18n.spec.ts
+  tests/e2e/ux_responsive.spec.ts tests/e2e/ux_user_menu.spec.ts --reporter=list` → 11
+  passed (1 retry por un 429 de Better Auth, solo local — sin `E2E_TEST_EMAIL` cada
+  test firma un usuario nuevo; en CI reutiliza uno solo). `ci.yml` actualizado. mgmt
+  sincronizado manualmente (`ticket.manual_override`, mismo motivo que 097/098).
+  Capturas en `docs/ux/SCRUM-099-despues/` (sin "antes" propio — línea base implícita
+  es el "después" de SCRUM-098).
