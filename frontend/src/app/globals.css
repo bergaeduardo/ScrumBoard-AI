@@ -222,6 +222,56 @@
     background: rgba(255,255,255,0.12);
   }
 
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-2);
+  }
+
+  .nav-toggle {
+    display: none;
+    margin-left: auto;
+    background: none;
+    border: none;
+    color: white;
+    font-size: 18px;
+    line-height: 1;
+    padding: var(--spacing-1) var(--spacing-2);
+    cursor: pointer;
+    border-radius: var(--radius-sm);
+  }
+
+  .nav-toggle:hover {
+    background: rgba(255,255,255,0.08);
+  }
+
+  @media (max-width: 640px) {
+    .nav {
+      flex-wrap: wrap;
+    }
+
+    .nav-toggle {
+      display: inline-flex;
+    }
+
+    .nav-links {
+      display: none;
+      flex-basis: 100%;
+      flex-direction: column;
+      align-items: stretch;
+      gap: var(--spacing-1);
+      padding-top: var(--spacing-2);
+    }
+
+    .nav-links[data-open="true"] {
+      display: flex;
+    }
+
+    .nav-link {
+      padding: var(--spacing-2) var(--spacing-3);
+    }
+  }
+
   /* Page */
   .page-main {
     padding: var(--spacing-6);
@@ -278,6 +328,26 @@
   .kanban-col[data-state="in_review"]   .kanban-col-title { color: var(--col-inreview-header); }
   .kanban-col[data-state="blocked"]     .kanban-col-title { color: var(--col-blocked-header); }
   .kanban-col[data-state="done"]        .kanban-col-title { color: var(--col-done-header); }
+
+  .kanban-col-empty {
+    font-size: 12.5px;
+    color: var(--color-text-secondary);
+    text-align: center;
+    padding: var(--spacing-4) var(--spacing-2);
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius-sm);
+  }
+
+  @media (max-width: 640px) {
+    .kanban-board-scroll {
+      scroll-snap-type: x mandatory;
+    }
+
+    .kanban-col {
+      scroll-snap-align: start;
+      min-width: 85vw;
+    }
+  }
 
   .kanban-col-count {
     font-size: 11px;
@@ -415,6 +485,36 @@
     font-weight: 700;
     letter-spacing: -0.02em;
     margin-bottom: var(--spacing-5);
+  }
+
+  /* Ticket detail panel — <dialog> styled as a slide-in sheet, not centered */
+  dialog.detail-dialog {
+    position: fixed;
+    inset: 0 0 0 auto;
+    margin: 0;
+    width: 440px;
+    max-width: 100vw;
+    height: 100vh;
+    max-height: 100vh;
+    border: none;
+    border-left: 1px solid var(--color-border);
+    border-radius: 0;
+    background: var(--color-bg-elevated);
+    color: var(--color-text-primary);
+    padding: var(--spacing-6);
+    overflow-y: auto;
+    box-shadow: var(--shadow-pop);
+    animation: dialogIn var(--transition-normal) both;
+  }
+
+  dialog.detail-dialog::backdrop {
+    background: rgba(0,0,0,0.35);
+  }
+
+  @media (max-width: 480px) {
+    dialog.detail-dialog {
+      width: 100vw;
+    }
   }
 
   /* Form controls */

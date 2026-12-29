@@ -1,5 +1,5 @@
 "use client"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { Criterion, TicketDetail as TicketDetailType, TicketEvent } from "@/src/lib/api-client"
 import { apiClient } from "@/src/lib/api-client"
 import { dict } from "@/src/lib/i18n"
@@ -16,6 +16,16 @@ export function TicketDetail({ ticketId, onClose }: Props) {
   const [ticket, setTicket] = useState<TicketDetailType | null>(null)
   const [criteria, setCriteria] = useState<Criterion[]>([])
   const [events, setEvents] = useState<TicketEvent[]>([])
+  const dialogRef = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog) return
+    dialog.showModal()
+    const handleCancel = () => onClose()
+    dialog.addEventListener("cancel", handleCancel)
+    return () => dialog.removeEventListener("cancel", handleCancel)
+  }, [onClose])
 
   useEffect(() => {
     setTicket(null)
@@ -26,28 +36,22 @@ export function TicketDetail({ ticketId, onClose }: Props) {
     apiClient.getEvents(ticketId).then(setEvents)
   }, [ticketId])
 
+  function handleClose() {
+    dialogRef.current?.close()
+    onClose()
+  }
+
   return (
-    <div
+    <dialog
+      ref={dialogRef}
+      className="detail-dialog"
       data-testid="ticket-detail-panel"
-      style={{
-        position: "fixed",
-        right: 0,
-        top: 0,
-        width: "440px",
-        height: "100vh",
-        background: "white",
-        borderLeft: "1px solid #e2e8f0",
-        overflowY: "auto",
-        padding: "24px",
-        zIndex: 100,
-        boxShadow: "-4px 0 20px rgba(0,0,0,0.08)",
-      }}
     >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "16px" }}>
         <span style={{ fontSize: "12px", fontWeight: 600, color: "#64748b" }}>{ticketId}</span>
         <button
           data-testid="close-detail"
-          onClick={onClose}
+          onClick={handleClose}
           aria-label={dict.ticketDetail.closeLabel}
           style={{
             background: "none",
@@ -109,6 +113,6 @@ export function TicketDetail({ ticketId, onClose }: Props) {
           </section>
         </>
       )}
-    </div>
+    </dialog>
   )
 }

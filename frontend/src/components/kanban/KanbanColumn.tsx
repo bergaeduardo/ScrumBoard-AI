@@ -30,6 +30,12 @@ export function KanbanColumn({ id, tickets, conflictTickets, matchIds, onOpenDet
         <span className="kanban-col-count">{tickets.length}</span>
       </header>
 
+      {tickets.length === 0 && (
+        <p className="kanban-col-empty" data-testid={`column-empty-${id}`}>
+          {dict.kanban.emptyColumn}
+        </p>
+      )}
+
       {tickets.map(ticket => (
         <div
           key={ticket.id}

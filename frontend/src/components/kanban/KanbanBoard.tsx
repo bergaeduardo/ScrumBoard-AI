@@ -296,7 +296,10 @@ export function KanbanBoard({ boardId = 1 }: { boardId?: number }) {
       </div>
 
       <DndContext sensors={sensors} onDragEnd={handleDragEnd} collisionDetection={closestCorners}>
-        <div style={{ display: "flex", gap: "var(--spacing-3)", overflowX: "auto", paddingBottom: "var(--spacing-2)" }}>
+        <div
+          className="kanban-board-scroll"
+          style={{ display: "flex", gap: "var(--spacing-3)", overflowX: "auto", paddingBottom: "var(--spacing-2)" }}
+        >
           {COLUMNS.map(col => (
             <KanbanColumn
               key={col}

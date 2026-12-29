@@ -4,6 +4,14 @@
 export type Locale = "es" | "en"
 
 const es = {
+  nav: {
+    board: "Tablero",
+    sprints: "Sprints",
+    agents: "Agentes",
+    admin: "Administración",
+    openMenu: "Abrir menú",
+    closeMenu: "Cerrar menú",
+  },
   status: {
     todo: "Por hacer",
     in_progress: "En progreso",
@@ -22,6 +30,7 @@ const es = {
     searchPlaceholder: "Buscar tickets…",
     newTicket: "+ Nuevo ticket",
     completedSuffix: "¡hecho!",
+    emptyColumn: "Sin tickets",
   },
   newTicketModal: {
     heading: "Nuevo ticket",
@@ -129,6 +138,14 @@ const es = {
 }
 
 const en: typeof es = {
+  nav: {
+    board: "Board",
+    sprints: "Sprints",
+    agents: "Agents",
+    admin: "Admin",
+    openMenu: "Open menu",
+    closeMenu: "Close menu",
+  },
   status: {
     todo: "Todo",
     in_progress: "In Progress",
@@ -147,6 +164,7 @@ const en: typeof es = {
     searchPlaceholder: "Search tickets…",
     newTicket: "+ New Ticket",
     completedSuffix: "done!",
+    emptyColumn: "No tickets",
   },
   newTicketModal: {
     heading: "New Ticket",
