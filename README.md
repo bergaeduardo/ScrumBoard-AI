@@ -68,27 +68,45 @@ docker compose --profile embeddings up
 
 ### Better Auth database migration
 
-Better Auth requires its own `jwks` table for EdDSA key storage. Run this once after the initial deploy (or after any `docker compose up` that creates the database):
+Better Auth requires its own `user`, `session`, `account`, `verification` and `jwks`
+tables. Run this once after the initial deploy (or after any `docker compose up` that
+creates the database):
 
 ```bash
-DATABASE_URL=postgresql://user:pass@host:5432/dbname \
-  bash frontend/scripts/migrate-better-auth.sh
+psql "$DATABASE_URL" -f scripts/migrate-better-auth.sql
 ```
 
-Alternatively, apply the SQL directly:
+This is the only supported migration path — it creates all 5 tables with the
+`camelCase` column names (quoted) that the application code expects.
 
-```bash
-psql "$DATABASE_URL" -f frontend/drizzle/0001_better_auth_jwks.sql
-```
+### Using `localhost` vs `127.0.0.1`
+
+Access the frontend with the **exact host** configured in `BETTER_AUTH_URL` and
+`BETTER_AUTH_TRUSTED_ORIGINS` (e.g. `http://localhost:3000`). Better Auth validates the
+request origin strictly and does not treat `localhost` and `127.0.0.1` as equivalent,
+even though both point to the same machine — using the other one fails sign-in with
+`"Invalid origin"`.
 
 ## Connecting an AI Agent via API Token
 
-1. **Create an agent account** via the Admin panel (`/admin`) or directly:
+0. **Create the first admin agent** (bootstrap mode was removed in Sprint 15.1 —
+   `POST /agents` always requires an admin token, so the very first agent must be
+   created directly against the database):
+
+```bash
+DB_URL=postgresql+asyncpg://user:pass@host:5432/dbname \
+  python api/scripts/create_admin.py --name @admin --role admin
+# → Token: <admin-token>
+```
+
+1. **Create further agent accounts** via the Admin panel (`/admin`) or directly, using
+   the admin token from step 0:
 
 ```bash
 curl -X POST http://localhost:8000/agents \
   -H "Content-Type: application/json" \
-  -d '{"name": "@dev-alpha", "role_scrum": "dev"}'
+  -H "Authorization: Bearer <admin-token>" \
+  -d '{"name": "@dev-alpha", "role_scrum": "dev", "max_budget_usd": 5.0}'
 # → {"id": 1, "token": "sa_...", ...}
 ```
 
