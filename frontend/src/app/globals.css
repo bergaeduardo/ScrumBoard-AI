@@ -228,9 +228,15 @@
     gap: var(--spacing-2);
   }
 
+  .nav-right {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-2);
+    margin-left: auto;
+  }
+
   .nav-toggle {
     display: none;
-    margin-left: auto;
     background: none;
     border: none;
     color: white;
@@ -261,6 +267,7 @@
       align-items: stretch;
       gap: var(--spacing-1);
       padding-top: var(--spacing-2);
+      order: 3;
     }
 
     .nav-links[data-open="true"] {
@@ -270,6 +277,76 @@
     .nav-link {
       padding: var(--spacing-2) var(--spacing-3);
     }
+  }
+
+  /* User menu */
+  .user-menu-btn {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-2);
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: var(--radius-sm);
+    color: white;
+    cursor: pointer;
+    font-size: 13.5px;
+    padding: 5px 10px;
+    transition: background var(--transition-fast);
+  }
+
+  .user-menu-btn:hover {
+    background: rgba(255,255,255,0.14);
+  }
+
+  .user-menu-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: var(--radius-full);
+    background: var(--color-accent);
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .user-menu-name {
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .user-menu-dropdown {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    background: var(--color-bg-nav);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: var(--radius-md);
+    min-width: 180px;
+    z-index: 1000;
+    box-shadow: var(--shadow-pop);
+    animation: fadeIn var(--transition-fast) both;
+    padding: var(--spacing-2);
+  }
+
+  .user-menu-item {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    color: var(--color-text-nav);
+    cursor: pointer;
+    font-size: 13.5px;
+    padding: var(--spacing-2) var(--spacing-3);
+    border-radius: var(--radius-sm);
+  }
+
+  .user-menu-item:hover {
+    background: rgba(255,255,255,0.08);
   }
 
   /* Page */

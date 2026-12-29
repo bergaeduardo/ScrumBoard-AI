@@ -12,6 +12,10 @@ const es = {
     openMenu: "Abrir menú",
     closeMenu: "Cerrar menú",
   },
+  userMenu: {
+    openLabel: "Abrir menú de usuario",
+    signOut: "Cerrar sesión",
+  },
   status: {
     todo: "Por hacer",
     in_progress: "En progreso",
@@ -145,6 +149,10 @@ const en: typeof es = {
     admin: "Admin",
     openMenu: "Open menu",
     closeMenu: "Close menu",
+  },
+  userMenu: {
+    openLabel: "Open user menu",
+    signOut: "Sign out",
   },
   status: {
     todo: "Todo",

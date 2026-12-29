@@ -1,10 +1,8 @@
 "use client"
 
 import { useState, type FormEvent } from "react"
-import { createAuthClient } from "better-auth/react"
+import { authClient } from "@/src/lib/auth-client"
 import { dict } from "@/src/lib/i18n"
-
-const authClient = createAuthClient()
 
 export default function LoginPage() {
   const [email, setEmail] = useState("")
