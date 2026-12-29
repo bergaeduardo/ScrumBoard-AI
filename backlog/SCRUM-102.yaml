@@ -33,4 +33,4 @@ acceptance_criteria:
   target: api/tests/test_ticket_priority.py::test_create_ticket_with_priority
 - desc: El modal de ticket nuevo muestra Prioridad como 4 radio buttons (no un select) y el valor elegido se envía en el payload
   runner: playwright
-  target: frontend/tests/e2e/ux_new_ticket_fields.spec.ts::test_priority_radio_buttons_send_value
+  target: frontend/tests/e2e/ux_new_ticket_fields.spec.ts

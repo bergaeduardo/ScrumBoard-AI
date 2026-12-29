@@ -27,13 +27,13 @@ description: >-
 acceptance_criteria:
 - desc: A 375px de ancho el navbar no desborda (sin scroll horizontal de página, header_width <= 375) y el menú colapsado se abre con un botón
   runner: playwright
-  target: frontend/tests/e2e/ux_responsive.spec.ts::test_navbar_no_overflow_375px
+  target: frontend/tests/e2e/ux_responsive.spec.ts
 - desc: El panel de detalle es un <dialog> abierto con showModal(); a 375px no se corta ningún texto (su ancho real es <= 375px) y Esc lo cierra
   runner: playwright
-  target: frontend/tests/e2e/ux_responsive.spec.ts::test_ticket_detail_is_dialog_and_fits_375px
+  target: frontend/tests/e2e/ux_responsive.spec.ts
 - desc: A 1280px, con el detalle abierto, las 5 columnas del Kanban siguen accesibles (ninguna queda fuera del viewport sin poder llegar a ella)
   runner: playwright
-  target: frontend/tests/e2e/ux_responsive.spec.ts::test_board_columns_reachable_1280px_with_dialog_open
+  target: frontend/tests/e2e/ux_responsive.spec.ts
 - desc: Una columna sin tickets muestra un mensaje de estado vacío visible en vez de espacio en blanco
   runner: playwright
-  target: frontend/tests/e2e/ux_responsive.spec.ts::test_empty_column_shows_message
+  target: frontend/tests/e2e/ux_responsive.spec.ts

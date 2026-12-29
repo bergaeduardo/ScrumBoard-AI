@@ -23,7 +23,7 @@ description: >-
 acceptance_criteria:
 - desc: El navbar muestra un botón de usuario que abre un popover con "Cerrar sesión"; al elegirlo, el usuario termina en /login y una visita directa a /board redirige a /login (sesión realmente cerrada, no solo visualmente)
   runner: playwright
-  target: frontend/tests/e2e/ux_user_menu.spec.ts::test_logout_ends_session
+  target: frontend/tests/e2e/ux_user_menu.spec.ts
 - desc: axe-core no reporta violaciones serias ni críticas en el navbar con el menú de usuario abierto
   runner: playwright
-  target: frontend/tests/e2e/ux_user_menu.spec.ts::test_user_menu_no_serious_axe_violations
+  target: frontend/tests/e2e/ux_user_menu.spec.ts

@@ -45,10 +45,10 @@ acceptance_criteria:
   target: api/tests/test_human_ticket_edits.py::test_human_can_unblock_and_cancel_with_events
 - desc: Un humano puede editar Estimate y Assignee desde la UI en un ticket no terminal, y el cambio persiste y escribe un Event
   runner: playwright
-  target: frontend/tests/e2e/ux_ticket_editing.spec.ts::test_human_edits_estimate_and_assignee
+  target: frontend/tests/e2e/ux_ticket_editing.spec.ts
 - desc: El editor de Acceptance Criteria está visible y habilitado en todo/in_progress, y deshabilitado (solo lectura) desde in_review en adelante
   runner: playwright
-  target: frontend/tests/e2e/ux_ticket_editing.spec.ts::test_criteria_editable_only_in_todo_and_in_progress
+  target: frontend/tests/e2e/ux_ticket_editing.spec.ts
 - desc: Ningún endpoint accesible para un actor humano (id tipo string) puede dejar un ticket en done sin pasar por /verify — intentarlo vía /complete o /transition da 403/422, nunca 200
   runner: pytest
   target: api/tests/test_human_ticket_edits.py::test_human_cannot_reach_done_bypassing_verify

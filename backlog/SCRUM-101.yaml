@@ -19,4 +19,4 @@ description: >-
 acceptance_criteria:
 - desc: El modal de ticket nuevo tiene un campo Descripción (textarea); al crear un ticket con texto en ese campo, el ticket creado tiene ese mismo valor en body (verificado contra la API real, GET /tickets/{id})
   runner: playwright
-  target: frontend/tests/e2e/ux_new_ticket_fields.spec.ts::test_description_field_persists_to_body
+  target: frontend/tests/e2e/ux_new_ticket_fields.spec.ts

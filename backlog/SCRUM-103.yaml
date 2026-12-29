@@ -21,7 +21,7 @@ description: >-
 acceptance_criteria:
 - desc: Elegir "+ Crear sprint nuevo..." en el select muestra los campos nombre/fecha inicio/fecha fin dentro del mismo diálogo, sin navegar a otra página
   runner: playwright
-  target: frontend/tests/e2e/ux_new_ticket_fields.spec.ts::test_inline_sprint_creation_shows_fields
+  target: frontend/tests/e2e/ux_new_ticket_fields.spec.ts
 - desc: Crear un ticket con un sprint nuevo inline crea de verdad el sprint (GET /boards/{id}/sprints lo lista después) y el ticket queda asociado a ese sprint_id
   runner: playwright
-  target: frontend/tests/e2e/ux_new_ticket_fields.spec.ts::test_inline_sprint_creation_persists_and_links_ticket
+  target: frontend/tests/e2e/ux_new_ticket_fields.spec.ts

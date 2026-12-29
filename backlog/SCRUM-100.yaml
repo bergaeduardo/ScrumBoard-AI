@@ -26,10 +26,10 @@ description: >-
 acceptance_criteria:
 - desc: Elegir cada una de las 3 opciones (Claro/Oscuro/Sistema) cambia el color de fondo real de la página (no solo un atributo) — verificado leyendo getComputedStyle del body en cada caso
   runner: playwright
-  target: frontend/tests/e2e/ux_theme.spec.ts::test_all_three_theme_options_change_background_color
+  target: frontend/tests/e2e/ux_theme.spec.ts
 - desc: Con el tema fijado en Oscuro y recargando la página, no hay un frame intermedio con el fondo claro (capturado con screenshots consecutivos apenas después de la navegación, antes y después del primer paint)
   runner: playwright
-  target: frontend/tests/e2e/ux_theme.spec.ts::test_no_flash_of_wrong_theme_on_reload
+  target: frontend/tests/e2e/ux_theme.spec.ts
 - desc: La base de color-scheme en :root sigue siendo "light dark" (nunca hardcodeada a un solo valor) incluso con un tema fijado
   runner: playwright
-  target: frontend/tests/e2e/ux_theme.spec.ts::test_root_color_scheme_stays_light_dark_base
+  target: frontend/tests/e2e/ux_theme.spec.ts
