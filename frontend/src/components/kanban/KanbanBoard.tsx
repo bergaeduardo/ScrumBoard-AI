@@ -41,6 +41,9 @@ function NewTicketModal({ onClose, onCreated, boardId }: {
   const [priority, setPriority] = useState<string>("medium")
   const [sprintId, setSprintId] = useState<string>("")
   const [sprints, setSprints] = useState<{ id: number; goal: string | null }[]>([])
+  const [newSprintName, setNewSprintName] = useState("")
+  const [newSprintStart, setNewSprintStart] = useState("")
+  const [newSprintEnd, setNewSprintEnd] = useState("")
   const [submitting, setSubmitting] = useState(false)
   const [err, setErr] = useState<string | null>(null)
 
@@ -66,6 +69,20 @@ function NewTicketModal({ onClose, onCreated, boardId }: {
     setErr(null)
     const id = `SCRUM-${Date.now().toString(36).toUpperCase()}`
     try {
+      let resolvedSprintId: number | null = sprintId ? Number(sprintId) : null
+      if (sprintId === "__new__") {
+        if (!newSprintName.trim()) {
+          setErr(dict.newTicketModal.newSprintNameRequired)
+          setSubmitting(false)
+          return
+        }
+        const createdSprint = await apiClient.createSprint(boardId, {
+          name: newSprintName.trim(),
+          start_date: newSprintStart || null,
+          end_date: newSprintEnd || null,
+        })
+        resolvedSprintId = createdSprint.id
+      }
       const payload: CreateTicketPayload = {
         id,
         type,
@@ -73,7 +90,7 @@ function NewTicketModal({ onClose, onCreated, boardId }: {
         body: body.trim() || null,
         estimate: estimate || null,
         priority,
-        sprint_id: sprintId ? Number(sprintId) : null,
+        sprint_id: resolvedSprintId,
         board_id: boardId,
       }
       await apiClient.createTicket(payload)
@@ -146,8 +163,43 @@ function NewTicketModal({ onClose, onCreated, boardId }: {
                 {s.goal ?? `${dict.kanban.sprintLabel} ${s.id}`}
               </option>
             ))}
+            <option value="__new__">{dict.newTicketModal.createNewSprint}</option>
           </select>
         </label>
+
+        {sprintId === "__new__" && (
+          <div data-testid="inline-sprint-fields" style={{ display: "flex", flexDirection: "column", gap: "var(--spacing-2)", marginBottom: "var(--spacing-4)", padding: "var(--spacing-3)", border: "1px solid var(--color-border)", borderRadius: "var(--radius-sm)" }}>
+            <label className="form-group" style={{ margin: 0 }}>
+              <span className="form-label">{dict.newTicketModal.newSprintNameLabel}</span>
+              <input
+                className="form-input"
+                data-testid="new-sprint-name-input"
+                value={newSprintName}
+                onChange={e => setNewSprintName(e.target.value)}
+              />
+            </label>
+            <label className="form-group" style={{ margin: 0 }}>
+              <span className="form-label">{dict.newTicketModal.newSprintStartLabel}</span>
+              <input
+                className="form-input"
+                type="date"
+                data-testid="new-sprint-start-input"
+                value={newSprintStart}
+                onChange={e => setNewSprintStart(e.target.value)}
+              />
+            </label>
+            <label className="form-group" style={{ margin: 0 }}>
+              <span className="form-label">{dict.newTicketModal.newSprintEndLabel}</span>
+              <input
+                className="form-input"
+                type="date"
+                data-testid="new-sprint-end-input"
+                value={newSprintEnd}
+                onChange={e => setNewSprintEnd(e.target.value)}
+              />
+            </label>
+          </div>
+        )}
 
         <label className="form-group">
           <span className="form-label">{dict.newTicketModal.estimateLabel}</span>

@@ -72,3 +72,46 @@ test.describe("SCRUM-102 — prioridad al crear ticket", () => {
     expect(created.priority).toBe("urgent")
   })
 })
+
+const BOARD_ID = 1
+
+test.describe("SCRUM-103 — crear sprint nuevo inline", () => {
+  test("elegir \"+ Crear sprint nuevo…\" muestra los campos inline y crea el sprint de verdad al enviar", async ({ page }) => {
+    await page.goto("/board")
+
+    await page.locator('[data-testid="new-ticket-btn"]').click()
+    await expect(page.locator('[data-testid="new-ticket-modal"]')).toBeVisible()
+
+    await page.locator('[data-testid="ticket-sprint-select"]').selectOption("__new__")
+    const inlineFields = page.locator('[data-testid="inline-sprint-fields"]')
+    await expect(inlineFields).toBeVisible()
+    await expect(page.locator('[data-testid="new-sprint-name-input"]')).toBeVisible()
+    await expect(page.locator('[data-testid="new-sprint-start-input"]')).toBeVisible()
+    await expect(page.locator('[data-testid="new-sprint-end-input"]')).toBeVisible()
+
+    const sprintName = `SCRUM-103 sprint ${Date.now()}`
+    await page.locator('[data-testid="ticket-title-input"]').fill(`SCRUM-103 ticket ${Date.now()}`)
+    await page.locator('[data-testid="new-sprint-name-input"]').fill(sprintName)
+
+    const createTicketReq = page.waitForResponse(
+      (r) => r.url().includes("/api/tickets") && r.request().method() === "POST",
+    )
+    await page.locator('[data-testid="submit-ticket-btn"]').click()
+    const createRes = await createTicketReq
+    const created = await createRes.json()
+    expect(created.sprint_id).not.toBeNull()
+
+    const token = await getRealApiToken(page)
+    const sprintsRes = await page.evaluate(
+      async ({ url, boardId, tok }) => {
+        const r = await fetch(`${url}/boards/${boardId}/sprints`, { headers: { Authorization: `Bearer ${tok}` } })
+        return { status: r.status, body: await r.json() }
+      },
+      { url: API_URL, boardId: BOARD_ID, tok: token },
+    )
+    expect(sprintsRes.status).toBe(200)
+    const persisted = sprintsRes.body.find((s: { id: number; goal: string | null }) => s.id === created.sprint_id)
+    expect(persisted, JSON.stringify(sprintsRes.body)).toBeTruthy()
+    expect(persisted.goal).toBe(sprintName)
+  })
+})
