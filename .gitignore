@@ -16,5 +16,6 @@ frontend/next-env.d.ts
 frontend/tsconfig.tsbuildinfo
 test-results/
 frontend/test-results/
+frontend/tests/e2e/.auth/
 wt/
 scripts/.port_assigner_state.json*

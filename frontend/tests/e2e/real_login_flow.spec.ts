@@ -14,6 +14,11 @@ const SEED_TICKET = "E2E-001" // scripts/seed-e2e.sql
 // formulario de login, solo necesita estar autenticado para pedir un JWT.
 let storageStatePath: string
 
+// Pisa el storageState compartido por defecto (ver global-setup.ts / playwright.config.ts):
+// este archivo es el único que necesita arrancar sin sesión, porque su propósito es
+// probar el login real por UI.
+test.use({ storageState: { cookies: [], origins: [] } })
+
 test.describe.serial("real_login_flow — EdDSA JWT auth E2E sin mocks, sin E2E_SKIP_AUTH", () => {
   test("happy path: login → move ticket → API recibe JWT EdDSA", async ({ page, e2eUser }, testInfo) => {
     await login(page, e2eUser)

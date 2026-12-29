@@ -432,6 +432,7 @@ jobs:
           tests/e2e/ux_responsive.spec.ts
           tests/e2e/ux_user_menu.spec.ts
           tests/e2e/ux_theme.spec.ts
+          tests/e2e/ux_new_ticket_fields.spec.ts
           --reporter=list,html
         env:
           PLAYWRIGHT_BASE_URL: http://localhost:3000

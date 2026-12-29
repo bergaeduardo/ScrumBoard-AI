@@ -12,10 +12,16 @@ export default defineConfig({
   retries: 1,
   workers: 1,
   reporter: "list",
+  // Un solo login real para toda la corrida (ver global-setup.ts) — Better Auth
+  // limita sign-in/sign-up a 3 cada 10s, y con varios spec files cada uno
+  // logueándose por su cuenta la suite se vuelve flaky. real_login_flow.spec.ts
+  // pisa esto con un storageState vacío porque necesita loguearse de verdad.
+  globalSetup: "./tests/e2e/global-setup.ts",
   use: {
     baseURL,
     trace: "on-first-retry",
     viewport: { width: 1600, height: 900 },
+    storageState: "./tests/e2e/.auth/shared-user.json",
   },
   projects: [
     {

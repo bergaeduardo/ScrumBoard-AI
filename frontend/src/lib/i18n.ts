@@ -43,6 +43,7 @@ const es = {
   newTicketModal: {
     heading: "Nuevo ticket",
     titleLabel: "Título *",
+    descriptionLabel: "Descripción",
     typeLabel: "Tipo",
     sprintLabel: "Sprint",
     noSprint: "Sin sprint",
@@ -185,6 +186,7 @@ const en: typeof es = {
   newTicketModal: {
     heading: "New Ticket",
     titleLabel: "Title *",
+    descriptionLabel: "Description",
     typeLabel: "Type",
     sprintLabel: "Sprint",
     noSprint: "No sprint",

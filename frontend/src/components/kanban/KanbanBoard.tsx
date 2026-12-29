@@ -29,6 +29,7 @@ function NewTicketModal({ onClose, onCreated, boardId }: {
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [title, setTitle] = useState("")
+  const [body, setBody] = useState("")
   const [type, setType] = useState<string>("story")
   const [estimate, setEstimate] = useState("")
   const [sprintId, setSprintId] = useState<string>("")
@@ -62,6 +63,7 @@ function NewTicketModal({ onClose, onCreated, boardId }: {
         id,
         type,
         title: title.trim(),
+        body: body.trim() || null,
         estimate: estimate || null,
         sprint_id: sprintId ? Number(sprintId) : null,
         board_id: boardId,
@@ -96,6 +98,17 @@ function NewTicketModal({ onClose, onCreated, boardId }: {
             onChange={e => setTitle(e.target.value)}
             required
             autoFocus
+          />
+        </label>
+
+        <label className="form-group">
+          <span className="form-label">{dict.newTicketModal.descriptionLabel}</span>
+          <textarea
+            className="form-input"
+            data-testid="ticket-description-input"
+            value={body}
+            onChange={e => setBody(e.target.value)}
+            rows={3}
           />
         </label>
 
