@@ -6,6 +6,7 @@ estimate: S
 sprint: '19'
 priority: '1'
 assignee: '@dev'
+status: done
 depends_on: []
 files_touched:
 - README.md
@@ -23,6 +24,12 @@ description: >-
   Authorization ni max_budget_usd (ambos requeridos) — corregir el ejemplo; (5) agregar
   una nota sobre usar el mismo host (localhost vs 127.0.0.1) que BETTER_AUTH_URL/
   BETTER_AUTH_TRUSTED_ORIGINS, o el login da "Invalid origin".
+
+  Cerrado 2026-12-29 (Sprint 19, intento 1/3), commit 699c336. Dogfood completo contra
+  la instancia de gestión (claim → submit_review → /verify real contra worktree en
+  mgmt-worktrees/SCRUM-096 → complete), los 3 pytest de
+  api/tests/test_readme_onboarding.py en verde. Ticket sin UI, sin capturas
+  antes/después aplicables.
 acceptance_criteria:
 - desc: Existe .gitattributes forzando LF en *.sh, *.py y *.sql
   runner: pytest

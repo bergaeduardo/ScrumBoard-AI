@@ -15,7 +15,7 @@
 
 ## Alcance Fase B — orden de ejecución
 
-1. **SCRUM-096** — Corregir README (`docs/HALLAZGOS_PRUEBA.md`)
+1. **SCRUM-096** — Corregir README (`docs/HALLAZGOS_PRUEBA.md`) — **done** (2026-12-29)
 2. **SCRUM-097** — i18n es/en, `lang="es"` (toca todas las pantallas)
 3. **SCRUM-098** — Responsive: navbar breakpoint CSS, detalle como `<dialog>`, scroll-snap, estados vacíos
 4. **SCRUM-099** — Cerrar sesión (menú de usuario)
@@ -50,3 +50,19 @@ Las de siempre + esta vez: **capturas del antes y el después por ticket**, guar
   19, orden de ejecución arriba) y SCRUM-105 (Sprint 20, adjuntos, sin empezar).
   Confirmado por grep que `Ticket.priority` no existe — SCRUM-102 incluye migración
   Alembic 0016. Arranca implementación por SCRUM-096.
+- 2026-12-29: **SCRUM-096 done**, intento 1/3. @dev-alpha: `.gitattributes` (LF para
+  `*.sh`/`*.py`/`*.sql`, normalización general de texto), README corregido en los 5
+  puntos de `docs/HALLAZGOS_PRUEBA.md`, `api/tests/test_readme_onboarding.py` (3 tests).
+  Verificado localmente antes de dogfood:
+  `docker run --rm --network scrumboard-ai_default -v "$(pwd):/repo" -w //repo/api
+  -e DB_URL=... scrumboard-ai-api pytest tests/test_readme_onboarding.py -v` → 3 passed
+  (2026-12-29T14:xx:xxZ). `python scripts/validate_yaml.py backlog/` → 93 OK.
+  Dogfood contra instancia de gestión (puerto 8010): import YAML adaptado (`desc:` →
+  `description:` en criterios, `description:` ticket → `body:` — el endpoint `/import`
+  de la instancia de gestión, pinneada en `v1.1-gate`, espera esos nombres de campo;
+  gotcha de drift de schema entre pin y HEAD, documentado en memoria) → claim (@dev-alpha,
+  commit `699c336`) 14:53:54Z → submit_review 14:54:5x → `/verify` real (@qa) contra
+  worktree `mgmt-worktrees/SCRUM-096` clonado de HEAD con `git clone --no-hardlinks
+  --local` + `git checkout 699c336`: inicio 14:54:56Z, fin 14:55:22Z, resultado
+  `approved` → `complete` (@qa) → `done`. Sin UI, sin capturas antes/después
+  aplicables para este ticket.
