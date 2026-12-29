@@ -124,6 +124,12 @@
     --transition-fast:   120ms ease;
     --transition-normal: 200ms ease;
   }
+
+  /* Tema fijado a mano (SCRUM-100) — la base de :root sigue siendo "light dark"
+     (sigue al sistema); esto solo la pisa con mayor especificidad cuando el
+     usuario eligió Claro u Oscuro explícitamente. */
+  html[data-theme="light"] { color-scheme: light; }
+  html[data-theme="dark"]  { color-scheme: dark; }
 }
 
 /* ─── Base ───────────────────────────────────────────────────────────── */
@@ -347,6 +353,45 @@
 
   .user-menu-item:hover {
     background: rgba(255,255,255,0.08);
+  }
+
+  .user-menu-section-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-text-nav-muted);
+    padding: var(--spacing-1) var(--spacing-3);
+  }
+
+  .user-menu-theme-group {
+    display: flex;
+    gap: 4px;
+    padding: 0 var(--spacing-2) var(--spacing-2);
+    margin-bottom: var(--spacing-2);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .user-menu-theme-option {
+    flex: 1;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    color: var(--color-text-nav-muted);
+    cursor: pointer;
+    font-size: 12.5px;
+    padding: var(--spacing-1) var(--spacing-2);
+  }
+
+  .user-menu-theme-option:hover {
+    background: rgba(255,255,255,0.1);
+  }
+
+  .user-menu-theme-option[data-active="true"] {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: white;
+    font-weight: 600;
   }
 
   /* Page */

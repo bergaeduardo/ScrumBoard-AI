@@ -15,6 +15,10 @@ const es = {
   userMenu: {
     openLabel: "Abrir menú de usuario",
     signOut: "Cerrar sesión",
+    themeLabel: "Tema",
+    themeLight: "Claro",
+    themeDark: "Oscuro",
+    themeSystem: "Sistema",
   },
   status: {
     todo: "Por hacer",
@@ -153,6 +157,10 @@ const en: typeof es = {
   userMenu: {
     openLabel: "Open user menu",
     signOut: "Sign out",
+    themeLabel: "Theme",
+    themeLight: "Light",
+    themeDark: "Dark",
+    themeSystem: "System",
   },
   status: {
     todo: "Todo",
