@@ -20,7 +20,7 @@
 3. **SCRUM-098** — Responsive: navbar breakpoint CSS, detalle como `<dialog>`, scroll-snap, estados vacíos — **done** (2026-12-29)
 4. **SCRUM-099** — Cerrar sesión (menú de usuario) — **done** (2026-12-29)
 5. **SCRUM-100** — Tema Claro/Oscuro/Sistema (en el menú de usuario de 099) — **done** (2026-12-29)
-6. **SCRUM-101** — Campo Descripción al crear ticket
+6. **SCRUM-101** — Campo Descripción al crear ticket — **done** (2026-12-29)
 7. **SCRUM-102** — Prioridad al crear ticket (+ migración `priority`)
 8. **SCRUM-103** — Crear sprint inline desde el modal de ticket nuevo
 9. **SCRUM-104** — Panel de ticket editable (Estimate/Assignee, desbloquear, cancelar, criterios solo en todo/in_progress)
@@ -158,3 +158,19 @@ Las de siempre + esta vez: **capturas del antes y el después por ticket**, guar
   (`role="menuitemradio"`), no un toggle de 2 estados (decisión de Eduardo). QA local:
   14 e2e passed en conjunto (incluye las 5 specs anteriores). `ci.yml` actualizado.
   mgmt sincronizado manualmente. Capturas en `docs/ux/SCRUM-100-despues/`.
+- 2026-12-29: **SCRUM-101 done**, intento 1/3, commit `2ed7053`. `textarea`
+  "Descripción" en `NewTicketModal`, mapeado a `body` (sin cambios de backend).
+  **Refactor de infra de e2e** (no opcional — bloqueaba cerrar el ticket): con 6 spec
+  files cada uno con su propio login real, Better Auth devolvía 429 de forma
+  reproducible (su límite es 3 sign-in/sign-up cada 10s); confirmado que subir
+  `retries` de 1 a 2 NO lo arregla. Se agrega `global-setup.ts`: un solo login real
+  compartido para toda la corrida (`tests/e2e/.auth/shared-user.json`, gitignored),
+  usado por default en `playwright.config.ts`. `real_login_flow.spec.ts` y el test de
+  logout de `ux_user_menu.spec.ts` siguen con su propio login real (lo necesitan por
+  diseño); el resto de los specs se simplificaron para ya no llamar a `login()`.
+  Gotcha adicional: la suite acumulaba tickets de prueba reales (`SCRUM-<timestamp>`,
+  título "SCRUM-101 test...") en el board de dev sin limpiar entre corridas, lo que
+  llegó a romper el drag-and-drop de `real_login_flow.spec.ts` por el cambio de
+  layout de la columna — limpiados antes de cerrar. QA local: 15 e2e passed. `ci.yml`
+  actualizado. mgmt sincronizado manualmente. Capturas en
+  `docs/ux/SCRUM-101-despues/`.

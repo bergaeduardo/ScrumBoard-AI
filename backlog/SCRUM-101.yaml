@@ -6,6 +6,7 @@ estimate: S
 sprint: '19'
 priority: '6'
 assignee: '@dev'
+status: done
 depends_on:
 - SCRUM-097
 files_touched:
@@ -16,6 +17,14 @@ description: >-
   campo body opcional — el formulario de ticket nuevo nunca lo expone. Agregar un
   <textarea> "Descripción" al modal, mapeado directo a body. No requiere cambios de
   backend.
+
+  Cerrado 2026-12-29 (Sprint 19, intento 1/3), commit 2ed7053. QA local: 15 e2e passed
+  en conjunto (real_login_flow+ux_i18n+ux_responsive+ux_user_menu+ux_theme+este).
+  De paso: se refactorizó la infraestructura de e2e para compartir un solo login real
+  entre archivos (global-setup.ts) — con 6 spec files cada uno logueándose por su
+  cuenta, Better Auth devolvía 429 de forma reproducible (confirmado que ni con
+  retries:2 alcanzaba). mgmt sincronizado manualmente (mismo motivo que tickets
+  anteriores). Capturas en docs/ux/SCRUM-101-despues/.
 acceptance_criteria:
 - desc: El modal de ticket nuevo tiene un campo Descripción (textarea); al crear un ticket con texto en ese campo, el ticket creado tiene ese mismo valor en body (verificado contra la API real, GET /tickets/{id})
   runner: playwright
