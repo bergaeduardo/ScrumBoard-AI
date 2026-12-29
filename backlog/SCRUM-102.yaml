@@ -6,6 +6,7 @@ estimate: M
 sprint: '19'
 priority: '7'
 assignee: '@dev'
+status: done
 depends_on:
 - SCRUM-097
 files_touched:
@@ -24,6 +25,16 @@ description: >-
   (Baja/Media/Alta/Urgente) como radio buttons, no <select> — matriz de decisión de la
   guía forms de modern-web-guidance (2-5 opciones excluyentes -> radio, visibles de un
   vistazo).
+
+  Cerrado 2026-12-29 (Sprint 19, intento 1/3), commit c0a1d6b. QA local: los 2 pytest
+  pasan contra la imagen api real (2 passed); alembic upgrade head corre limpio sobre
+  la base de dev existente (sin dropear tablas, confirmado vía entrypoint.sh en el
+  arranque del container). El e2e pasa en conjunto con el resto de la suite (16 e2e).
+  mgmt: /verify da 500 (el criterio playwright sin node aborta toda la corrida, no
+  solo ese criterio) — y de paso se confirmó que la base de mgmt está atrasada varias
+  migraciones respecto a HEAD (falla en una migración vieja no relacionada al intentar
+  alembic upgrade head ahí, sin dañar nada — alembic hace rollback transaccional).
+  Sincronizado manualmente en mgmt. Capturas en docs/ux/SCRUM-102-despues/.
 acceptance_criteria:
 - desc: La migración 0016 agrega la columna priority a tickets (nullable, default medium) y alembic upgrade head corre limpio sobre la base de datos existente
   runner: pytest

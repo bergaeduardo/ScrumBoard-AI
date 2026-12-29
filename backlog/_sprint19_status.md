@@ -21,7 +21,7 @@
 4. **SCRUM-099** — Cerrar sesión (menú de usuario) — **done** (2026-12-29)
 5. **SCRUM-100** — Tema Claro/Oscuro/Sistema (en el menú de usuario de 099) — **done** (2026-12-29)
 6. **SCRUM-101** — Campo Descripción al crear ticket — **done** (2026-12-29)
-7. **SCRUM-102** — Prioridad al crear ticket (+ migración `priority`)
+7. **SCRUM-102** — Prioridad al crear ticket (+ migración `priority`) — **done** (2026-12-29)
 8. **SCRUM-103** — Crear sprint inline desde el modal de ticket nuevo
 9. **SCRUM-104** — Panel de ticket editable (Estimate/Assignee, desbloquear, cancelar, criterios solo en todo/in_progress)
 
@@ -174,3 +174,17 @@ Las de siempre + esta vez: **capturas del antes y el después por ticket**, guar
   layout de la columna — limpiados antes de cerrar. QA local: 15 e2e passed. `ci.yml`
   actualizado. mgmt sincronizado manualmente. Capturas en
   `docs/ux/SCRUM-101-despues/`.
+- 2026-12-29: **SCRUM-102 done**, intento 1/3, commit `c0a1d6b`. Migración Alembic
+  `0016_add_ticket_priority.py` (nullable, default `medium`), `Ticket.priority` en el
+  modelo, `CreateTicketRequest`/`_ticket_dict` actualizados. Frontend: 4 radio buttons
+  (Baja/Media/Alta/Urgente), no un `<select>` (matriz de decisión de la guía forms).
+  QA local: 2 pytest passed (migración + POST/GET), 16 e2e passed en conjunto. Al
+  intentar dogfood completo en mgmt se confirmó un hallazgo más grande: la base de
+  mgmt está **varias migraciones atrasada respecto a HEAD** (no solo le falta la
+  última) — al correr `alembic upgrade head` ahí falla en una migración vieja no
+  relacionada (`uq_events_key_actor`), sin dañar nada (alembic hace rollback
+  transaccional, confirmado). Conclusión para el resto del sprint: mgmt sirve para
+  trackear estado (`claim`/`submit_review`/conflictos de archivos), no para ejecutar
+  `/verify` de verdad — ni para criterios playwright (sin node) ni, en general, para
+  pytest que toquen el esquema de la base. Sincronizado manualmente (mismo patrón que
+  tickets anteriores). Capturas en `docs/ux/SCRUM-102-despues/`.
