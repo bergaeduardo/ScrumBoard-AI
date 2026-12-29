@@ -12,6 +12,7 @@ import { useTickets } from "@/src/hooks/useTickets"
 import { useBoardEvents } from "@/src/hooks/useBoardEvents"
 import { useToasts } from "@/src/hooks/useToasts"
 import { apiClient, type CreateTicketPayload } from "@/src/lib/api-client"
+import { dict } from "@/src/lib/i18n"
 import { KanbanColumn } from "./KanbanColumn"
 import { TicketDetail } from "@/src/components/ticket/TicketDetail"
 import { ToastContainer } from "@/src/components/notifications/ToastContainer"
@@ -70,7 +71,7 @@ function NewTicketModal({ onClose, onCreated, boardId }: {
       dialogRef.current?.close()
       onClose()
     } catch {
-      setErr("Failed to create ticket")
+      setErr(dict.newTicketModal.error)
       setSubmitting(false)
     }
   }
@@ -82,12 +83,12 @@ function NewTicketModal({ onClose, onCreated, boardId }: {
       data-testid="new-ticket-overlay"
     >
       <form data-testid="new-ticket-modal" onSubmit={handleSubmit}>
-        <h2>New Ticket</h2>
+        <h2>{dict.newTicketModal.heading}</h2>
 
         {err && <p role="alert" style={{ color: "var(--color-red-500)", marginBottom: "var(--spacing-3)" }}>{err}</p>}
 
         <label className="form-group">
-          <span className="form-label">Title *</span>
+          <span className="form-label">{dict.newTicketModal.titleLabel}</span>
           <input
             className="form-input"
             data-testid="ticket-title-input"
@@ -99,7 +100,7 @@ function NewTicketModal({ onClose, onCreated, boardId }: {
         </label>
 
         <label className="form-group">
-          <span className="form-label">Type</span>
+          <span className="form-label">{dict.newTicketModal.typeLabel}</span>
           <select
             className="form-select"
             data-testid="ticket-type-select"
@@ -111,30 +112,30 @@ function NewTicketModal({ onClose, onCreated, boardId }: {
         </label>
 
         <label className="form-group">
-          <span className="form-label">Sprint</span>
+          <span className="form-label">{dict.newTicketModal.sprintLabel}</span>
           <select
             className="form-select"
             data-testid="ticket-sprint-select"
             value={sprintId}
             onChange={e => setSprintId(e.target.value)}
           >
-            <option value="">No sprint</option>
+            <option value="">{dict.newTicketModal.noSprint}</option>
             {sprints.map(s => (
               <option key={s.id} value={s.id}>
-                {s.goal ?? `Sprint ${s.id}`}
+                {s.goal ?? `${dict.kanban.sprintLabel} ${s.id}`}
               </option>
             ))}
           </select>
         </label>
 
         <label className="form-group">
-          <span className="form-label">Estimate (points)</span>
+          <span className="form-label">{dict.newTicketModal.estimateLabel}</span>
           <input
             className="form-input"
             data-testid="ticket-estimate-input"
             value={estimate}
             onChange={e => setEstimate(e.target.value)}
-            placeholder="e.g. 3"
+            placeholder={dict.newTicketModal.estimatePlaceholder}
           />
         </label>
 
@@ -144,7 +145,7 @@ function NewTicketModal({ onClose, onCreated, boardId }: {
             className="btn btn-secondary"
             onClick={() => { dialogRef.current?.close(); onClose() }}
           >
-            Cancel
+            {dict.newTicketModal.cancel}
           </button>
           <button
             type="submit"
@@ -152,7 +153,7 @@ function NewTicketModal({ onClose, onCreated, boardId }: {
             data-testid="submit-ticket-btn"
             disabled={submitting}
           >
-            {submitting ? "Creating…" : "Create Ticket"}
+            {submitting ? dict.newTicketModal.creating : dict.newTicketModal.create}
           </button>
         </div>
       </form>
@@ -234,7 +235,7 @@ export function KanbanBoard({ boardId = 1 }: { boardId?: number }) {
     }
   }
 
-  if (loading) return <p data-testid="board-loading">Loading…</p>
+  if (loading) return <p data-testid="board-loading">{dict.common.loading}</p>
   if (error) return <p role="alert">{error}</p>
 
   return (
@@ -242,7 +243,7 @@ export function KanbanBoard({ boardId = 1 }: { boardId?: number }) {
       <div className="board-toolbar">
         <div className="board-toolbar-left">
           <label htmlFor="sprint-filter" style={{ fontSize: "13.5px", fontWeight: 600, color: "var(--color-text-secondary)" }}>
-            Sprint
+            {dict.kanban.sprintLabel}
           </label>
           <select
             id="sprint-filter"
@@ -252,9 +253,9 @@ export function KanbanBoard({ boardId = 1 }: { boardId?: number }) {
             className="form-select"
             style={{ width: "auto", padding: "5px 10px" }}
           >
-            <option value="">All sprints</option>
+            <option value="">{dict.kanban.allSprints}</option>
             {sprintIds.map(id => (
-              <option key={id} value={id}>Sprint {id}</option>
+              <option key={id} value={id}>{dict.kanban.sprintLabel} {id}</option>
             ))}
           </select>
 
@@ -263,7 +264,7 @@ export function KanbanBoard({ boardId = 1 }: { boardId?: number }) {
               data-testid="search-input"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              placeholder="Search tickets…"
+              placeholder={dict.kanban.searchPlaceholder}
               className="form-input"
               style={{ width: "200px", padding: "5px 10px" }}
             />
@@ -282,7 +283,7 @@ export function KanbanBoard({ boardId = 1 }: { boardId?: number }) {
               className="btn btn-primary"
               onClick={() => setShowNewTicket(true)}
             >
-              + New Ticket
+              {dict.kanban.newTicket}
             </button>
           </div>
         </div>
@@ -347,7 +348,7 @@ export function KanbanBoard({ boardId = 1 }: { boardId?: number }) {
           className="completion-badge"
           onClick={() => setLastCompleted(null)}
         >
-          🎉 {lastCompleted} done!
+          🎉 {lastCompleted} {dict.kanban.completedSuffix}
         </div>
       )}
     </div>

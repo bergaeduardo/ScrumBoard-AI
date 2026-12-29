@@ -21,6 +21,8 @@
     --color-blue-500: oklch(60% 0.19  240);
     --color-blue-600: oklch(54% 0.19  240);
     --color-blue-700: oklch(48% 0.19  240);
+    --color-blue-800: oklch(42% 0.19  240);
+    --color-blue-900: oklch(36% 0.19  240);
 
     --color-slate-50:  oklch(98% 0.004 240);
     --color-slate-100: oklch(95% 0.008 240);
@@ -37,15 +39,18 @@
     --color-green-100: oklch(94% 0.040 150);
     --color-green-500: oklch(63% 0.17  150);
     --color-green-600: oklch(55% 0.17  150);
+    --color-green-700: oklch(38% 0.13  150);
 
     --color-red-100: oklch(94% 0.040  25);
     --color-red-500: oklch(62% 0.22   25);
+    --color-red-700: oklch(40% 0.18   25);
 
     --color-amber-100: oklch(96% 0.040  85);
     --color-amber-500: oklch(73% 0.20   85);
 
     --color-violet-100: oklch(94% 0.035 290);
     --color-violet-500: oklch(61% 0.23  290);
+    --color-violet-700: oklch(40% 0.23  290);
 
     /* Semantic tokens (Tier 2) — adapt to light/dark automatically */
     --color-bg:            light-dark(var(--color-slate-50),  var(--color-slate-950));
@@ -62,29 +67,29 @@
     --color-text-nav:      light-dark(var(--color-slate-100), var(--color-slate-100));
     --color-text-nav-muted:light-dark(var(--color-slate-400), var(--color-slate-500));
 
-    --color-accent:        var(--color-blue-500);
-    --color-accent-hover:  var(--color-blue-600);
-    --color-accent-active: var(--color-blue-700);
+    --color-accent:        var(--color-blue-700);
+    --color-accent-hover:  var(--color-blue-800);
+    --color-accent-active: var(--color-blue-900);
 
     /* Column semantic colors */
     --col-todo-bg:        light-dark(var(--color-slate-50),   oklch(14% 0.010 240));
-    --col-todo-header:    light-dark(var(--color-slate-500),  var(--color-slate-400));
+    --col-todo-header:    light-dark(var(--color-slate-700),  var(--color-slate-400));
     --col-todo-accent:    light-dark(var(--color-slate-200),  var(--color-slate-700));
 
     --col-inprogress-bg:  light-dark(var(--color-blue-50),   oklch(14% 0.015 240));
-    --col-inprogress-header: var(--color-blue-600);
+    --col-inprogress-header: light-dark(var(--color-blue-700), var(--color-blue-500));
     --col-inprogress-accent: light-dark(var(--color-blue-100), var(--color-blue-700));
 
     --col-inreview-bg:    light-dark(var(--color-violet-100), oklch(14% 0.015 290));
-    --col-inreview-header:var(--color-violet-500);
+    --col-inreview-header:light-dark(var(--color-violet-700), var(--color-violet-500));
     --col-inreview-accent:light-dark(oklch(90% 0.030 290),   var(--color-violet-500));
 
     --col-blocked-bg:     light-dark(var(--color-red-100),   oklch(14% 0.015 25));
-    --col-blocked-header: var(--color-red-500);
+    --col-blocked-header: light-dark(var(--color-red-700),   var(--color-red-500));
     --col-blocked-accent: light-dark(oklch(90% 0.030 25),    var(--color-red-500));
 
     --col-done-bg:        light-dark(var(--color-green-100), oklch(14% 0.015 150));
-    --col-done-header:    var(--color-green-600);
+    --col-done-header:    light-dark(var(--color-green-700), var(--color-green-600));
     --col-done-accent:    light-dark(var(--color-green-100), var(--color-green-600));
 
     /* Type chip colors */
@@ -331,7 +336,7 @@
   .ticket-id {
     font-size: 11px;
     font-weight: 600;
-    color: var(--color-text-muted);
+    color: var(--color-text-secondary);
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.02em;
   }

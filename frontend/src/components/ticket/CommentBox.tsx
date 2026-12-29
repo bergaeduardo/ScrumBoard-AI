@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react"
 import type { Comment } from "@/src/lib/api-client"
 import { apiClient } from "@/src/lib/api-client"
+import { dict } from "@/src/lib/i18n"
 
 interface Props {
   ticketId: string
@@ -48,7 +49,7 @@ export function CommentBox({ ticketId }: Props) {
             >
               <div data-testid={`comment-body-${c.id}`}>{c.body}</div>
               <div style={{ color: "#94a3b8", fontSize: "11px", marginTop: "4px" }}>
-                {c.author_id != null ? `Agent ${c.author_id}` : "Unknown"} ·{" "}
+                {c.author_id != null ? `${dict.common.agentPrefix} ${c.author_id}` : dict.comments.unknownAuthor} ·{" "}
                 {new Date(c.created_at).toLocaleString()}
               </div>
             </li>
@@ -60,7 +61,7 @@ export function CommentBox({ ticketId }: Props) {
           data-testid="comment-input"
           value={text}
           onChange={e => setText(e.target.value)}
-          placeholder="Add a comment…"
+          placeholder={dict.comments.placeholder}
           rows={3}
           style={{
             width: "100%",
@@ -88,7 +89,7 @@ export function CommentBox({ ticketId }: Props) {
             fontWeight: 500,
           }}
         >
-          {submitting ? "Posting…" : "Post"}
+          {submitting ? dict.comments.posting : dict.comments.post}
         </button>
       </form>
     </div>

@@ -426,7 +426,9 @@ jobs:
       - name: Run Playwright E2E tests
         working-directory: frontend
         run: >-
-          npx playwright test tests/e2e/real_login_flow.spec.ts
+          npx playwright test
+          tests/e2e/real_login_flow.spec.ts
+          tests/e2e/ux_i18n.spec.ts
           --reporter=list,html
         env:
           PLAYWRIGHT_BASE_URL: http://localhost:3000

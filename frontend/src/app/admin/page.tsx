@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useState } from "react"
 import { apiClient, type Agent } from "@/src/lib/api-client"
+import { dict } from "@/src/lib/i18n"
 
 export default function AdminPage() {
   const [agents, setAgents] = useState<Agent[]>([])
@@ -10,7 +11,7 @@ export default function AdminPage() {
   useEffect(() => {
     apiClient.getAgents()
       .then(setAgents)
-      .catch(() => setError("Failed to load agents"))
+      .catch(() => setError(dict.admin.loadFailed))
       .finally(() => setLoading(false))
   }, [])
 
@@ -19,16 +20,16 @@ export default function AdminPage() {
       await apiClient.deleteAgent(id)
       setAgents((prev) => prev.filter((a) => a.id !== id))
     } catch {
-      setError("Failed to delete agent")
+      setError(dict.admin.deleteFailed)
     }
   }
 
-  if (loading) return <p>Loading…</p>
+  if (loading) return <p>{dict.common.loading}</p>
   if (error) return <p role="alert" style={{ color: "#ef4444" }}>{error}</p>
 
   return (
     <main style={{ padding: "24px" }}>
-      <h1 style={{ marginBottom: "24px", fontSize: "20px", fontWeight: 700 }}>Admin — Agents</h1>
+      <h1 style={{ marginBottom: "24px", fontSize: "20px", fontWeight: 700 }}>{dict.admin.pageTitle}</h1>
 
       <table
         data-testid="agent-table"
@@ -36,10 +37,10 @@ export default function AdminPage() {
       >
         <thead>
           <tr style={{ background: "#f1f5f9" }}>
-            <th style={th}>ID</th>
-            <th style={th}>Name</th>
-            <th style={th}>Role</th>
-            <th style={th}>Actions</th>
+            <th style={th}>{dict.admin.colId}</th>
+            <th style={th}>{dict.admin.colName}</th>
+            <th style={th}>{dict.admin.colRole}</th>
+            <th style={th}>{dict.admin.colActions}</th>
           </tr>
         </thead>
         <tbody>
@@ -62,7 +63,7 @@ export default function AdminPage() {
                     fontSize: "12px",
                   }}
                 >
-                  Delete
+                  {dict.admin.delete}
                 </button>
               </td>
             </tr>
@@ -71,7 +72,7 @@ export default function AdminPage() {
       </table>
 
       {agents.length === 0 && (
-        <p style={{ color: "#94a3b8", marginTop: "16px" }}>No agents registered.</p>
+        <p style={{ color: "#94a3b8", marginTop: "16px" }}>{dict.admin.noAgents}</p>
       )}
     </main>
   )

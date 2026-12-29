@@ -1,6 +1,7 @@
 "use client"
 import { useState, useEffect } from "react"
 import { apiClient, type Agent, type AgentStats } from "@/src/lib/api-client"
+import { dict } from "@/src/lib/i18n"
 
 interface AgentRow extends Agent {
   stats?: AgentStats
@@ -51,7 +52,7 @@ export default function AgentsPage() {
           // conflicts optional
         }
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Failed to load agents")
+        setError(e instanceof Error ? e.message : dict.agentsPage.loadFailed)
       } finally {
         setLoading(false)
       }
@@ -59,22 +60,22 @@ export default function AgentsPage() {
     load()
   }, [])
 
-  if (loading) return <main style={{ padding: "24px" }}><p>Loading…</p></main>
+  if (loading) return <main style={{ padding: "24px" }}><p>{dict.common.loading}</p></main>
   if (error) return <main style={{ padding: "24px" }}><p role="alert">{error}</p></main>
 
   return (
     <main style={{ padding: "24px", maxWidth: "900px", margin: "0 auto" }}>
-      <h1 style={{ fontSize: "20px", fontWeight: 700, marginBottom: "24px" }}>Agent Dashboard</h1>
+      <h1 style={{ fontSize: "20px", fontWeight: 700, marginBottom: "24px" }}>{dict.agentsPage.pageTitle}</h1>
 
       <table data-testid="agents-table" style={{ width: "100%", borderCollapse: "collapse" }}>
         <thead>
           <tr style={{ background: "#f8fafc", fontSize: "12px", textTransform: "uppercase", color: "#64748b" }}>
-            <th style={th}>Name</th>
-            <th style={th}>Role</th>
-            <th style={th}>Completed</th>
-            <th style={th}>Success Rate</th>
-            <th style={th}>Avg Time</th>
-            <th style={th}>Status</th>
+            <th style={th}>{dict.agentsPage.colName}</th>
+            <th style={th}>{dict.agentsPage.colRole}</th>
+            <th style={th}>{dict.agentsPage.colCompleted}</th>
+            <th style={th}>{dict.agentsPage.colSuccessRate}</th>
+            <th style={th}>{dict.agentsPage.colAvgTime}</th>
+            <th style={th}>{dict.agentsPage.colStatus}</th>
           </tr>
         </thead>
         <tbody>
@@ -98,7 +99,7 @@ export default function AgentsPage() {
                         padding: "1px 6px", borderRadius: "10px", fontSize: "11px", fontWeight: 700,
                       }}
                     >
-                      ⚡ Conflict
+                      ⚡ {dict.agentsPage.conflict}
                     </span>
                   )}
                 </td>
@@ -120,8 +121,8 @@ export default function AgentsPage() {
                 </td>
                 <td style={{ ...td, textAlign: "center" }}>
                   {hasConflict
-                    ? <span style={{ color: "#b45309", fontWeight: 600, fontSize: "13px" }}>Conflict</span>
-                    : <span style={{ color: "#16a34a", fontSize: "13px" }}>OK</span>}
+                    ? <span style={{ color: "#b45309", fontWeight: 600, fontSize: "13px" }}>{dict.agentsPage.conflict}</span>
+                    : <span style={{ color: "#16a34a", fontSize: "13px" }}>{dict.agentsPage.ok}</span>}
                 </td>
               </tr>
             )
@@ -130,7 +131,7 @@ export default function AgentsPage() {
       </table>
 
       {agents.length === 0 && (
-        <p style={{ color: "#64748b", marginTop: "16px" }}>No agents registered.</p>
+        <p style={{ color: "#64748b", marginTop: "16px" }}>{dict.agentsPage.noAgents}</p>
       )}
     </main>
   )

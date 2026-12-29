@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react"
 import { createAuthClient } from "better-auth/react"
+import { dict } from "@/src/lib/i18n"
 
 const authClient = createAuthClient()
 
@@ -15,7 +16,7 @@ export default function LoginPage() {
     setError("")
     const result = await authClient.signIn.email({ email, password })
     if (result.error) {
-      setError(result.error.message ?? "Sign in failed")
+      setError(result.error.message ?? dict.login.failed)
       return
     }
     window.location.href = "/board"
@@ -23,10 +24,10 @@ export default function LoginPage() {
 
   return (
     <main>
-      <h1>Sign in</h1>
+      <h1>{dict.login.heading}</h1>
       <form onSubmit={handleSubmit}>
         <div>
-          <label htmlFor="email">Email</label>
+          <label htmlFor="email">{dict.login.emailLabel}</label>
           <input
             id="email"
             name="email"
@@ -39,7 +40,7 @@ export default function LoginPage() {
           />
         </div>
         <div>
-          <label htmlFor="current-password">Password</label>
+          <label htmlFor="current-password">{dict.login.passwordLabel}</label>
           <input
             id="current-password"
             name="password"
@@ -51,7 +52,7 @@ export default function LoginPage() {
           />
         </div>
         {error && <p role="alert">{error}</p>}
-        <button type="submit">Sign in</button>
+        <button type="submit">{dict.login.submit}</button>
       </form>
     </main>
   )

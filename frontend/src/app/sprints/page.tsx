@@ -1,6 +1,7 @@
 "use client"
 import { useState, useEffect } from "react"
 import { apiClient, type Sprint } from "@/src/lib/api-client"
+import { dict } from "@/src/lib/i18n"
 
 const BOARD_ID = 1
 
@@ -20,9 +21,9 @@ type RetroReport = {
 }
 
 const STATUS_BADGE: Record<string, { label: string; color: string }> = {
-  planned: { label: "Planned", color: "#64748b" },
-  active: { label: "Active", color: "#16a34a" },
-  closed: { label: "Closed", color: "#9ca3af" },
+  planned: { label: dict.sprints.statusPlanned, color: "#64748b" },
+  active: { label: dict.sprints.statusActive, color: "#16a34a" },
+  closed: { label: dict.sprints.statusClosed, color: "#9ca3af" },
 }
 
 export default function SprintsPage() {
@@ -46,7 +47,7 @@ export default function SprintsPage() {
       setLoading(true)
       setSprints(await apiClient.getSprints(BOARD_ID))
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load sprints")
+      setError(e instanceof Error ? e.message : dict.sprints.loadFailed)
     } finally {
       setLoading(false)
     }
@@ -70,7 +71,7 @@ export default function SprintsPage() {
       setStartDate("")
       setEndDate("")
     } catch (e) {
-      setCreateError(e instanceof Error ? e.message : "Failed to create sprint")
+      setCreateError(e instanceof Error ? e.message : dict.sprints.createFailed)
     } finally {
       setCreating(false)
     }
@@ -81,7 +82,7 @@ export default function SprintsPage() {
       const updated = await apiClient.patchSprint(sprintId, status)
       setSprints(prev => prev.map(s => s.id === sprintId ? updated : s))
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : "Failed to update sprint status"
+      const msg = e instanceof Error ? e.message : dict.sprints.patchFailed
       alert(msg)
     }
   }
@@ -92,7 +93,7 @@ export default function SprintsPage() {
       const result = await apiClient.planSprint(BOARD_ID, Number(planCapacity))
       setPlanResult(result)
     } catch {
-      alert("Failed to plan sprint")
+      alert(dict.sprints.planFailed)
     } finally {
       setPlanning(false)
     }
@@ -104,31 +105,31 @@ export default function SprintsPage() {
       const report = await apiClient.getSprintReport(sprintId)
       setRetros(prev => ({ ...prev, [sprintId]: report }))
     } catch {
-      alert("Failed to generate retrospective")
+      alert(dict.sprints.retroFailed)
     } finally {
       setLoadingRetro(null)
     }
   }
 
-  if (loading) return <main className="page-main"><p>Loading…</p></main>
+  if (loading) return <main className="page-main"><p>{dict.common.loading}</p></main>
   if (error) return <main className="page-main"><p role="alert">{error}</p></main>
 
   return (
     <main className="page-main" style={{ maxWidth: "860px" }}>
-      <h1 className="page-title">Sprint Management</h1>
+      <h1 className="page-title">{dict.sprints.pageTitle}</h1>
 
       <section style={{ marginBottom: "var(--spacing-8)" }}>
-        <h2 style={{ fontSize: "15px", fontWeight: 700, marginBottom: "var(--spacing-3)", color: "var(--color-text-secondary)", textTransform: "uppercase", letterSpacing: "0.05em" }}>Sprints</h2>
-        {sprints.length === 0 && <p style={{ color: "var(--color-text-muted)" }}>No sprints yet.</p>}
+        <h2 style={{ fontSize: "15px", fontWeight: 700, marginBottom: "var(--spacing-3)", color: "var(--color-text-secondary)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{dict.sprints.sprintsHeading}</h2>
+        {sprints.length === 0 && <p style={{ color: "var(--color-text-muted)" }}>{dict.sprints.noSprints}</p>}
         <table data-testid="sprints-table" style={{ width: "100%", borderCollapse: "collapse" }}>
           <thead>
             <tr style={{ background: "var(--color-bg-subtle)", fontSize: "11.5px", textTransform: "uppercase", color: "var(--color-text-muted)", letterSpacing: "0.06em" }}>
-              <th style={th}>ID</th>
-              <th style={th}>Goal</th>
-              <th style={th}>Starts</th>
-              <th style={th}>Ends</th>
-              <th style={th}>Status</th>
-              <th style={th}>Actions</th>
+              <th style={th}>{dict.sprints.colId}</th>
+              <th style={th}>{dict.sprints.colGoal}</th>
+              <th style={th}>{dict.sprints.colStarts}</th>
+              <th style={th}>{dict.sprints.colEnds}</th>
+              <th style={th}>{dict.sprints.colStatus}</th>
+              <th style={th}>{dict.sprints.colActions}</th>
             </tr>
           </thead>
           <tbody>
@@ -152,7 +153,7 @@ export default function SprintsPage() {
                           className="btn btn-primary"
                           style={{ padding: "4px 10px", fontSize: "13px" }}
                         >
-                          Activate
+                          {dict.sprints.activate}
                         </button>
                       )}
                       {s.status === "active" && (
@@ -162,7 +163,7 @@ export default function SprintsPage() {
                           className="btn btn-secondary"
                           style={{ padding: "4px 10px", fontSize: "13px" }}
                         >
-                          Close
+                          {dict.sprints.close}
                         </button>
                       )}
                       {s.status === "closed" && (
@@ -173,7 +174,7 @@ export default function SprintsPage() {
                           className="btn btn-secondary"
                           style={{ padding: "4px 10px", fontSize: "13px" }}
                         >
-                          {loadingRetro === s.id ? "Generating…" : "Retrospective"}
+                          {loadingRetro === s.id ? dict.sprints.generating : dict.sprints.retrospective}
                         </button>
                       )}
                     </td>
@@ -182,12 +183,12 @@ export default function SprintsPage() {
                     <tr key={`retro-${s.id}`}>
                       <td colSpan={6} style={{ padding: "12px 16px", background: "var(--color-bg-subtle)", borderBottom: "1px solid var(--color-border)" }}>
                         <div data-testid={`retro-panel-${s.id}`} style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                          <strong style={{ fontSize: "13px" }}>Sprint Retrospective</strong>
+                          <strong style={{ fontSize: "13px" }}>{dict.sprints.retroHeading}</strong>
                           <div style={{ display: "flex", gap: "24px", fontSize: "13px" }}>
-                            <span>Velocity: <strong>{retros[s.id].velocity_points} pts</strong></span>
-                            <span>Rework rate: <strong>{(retros[s.id].rework_rate * 100).toFixed(0)}%</strong></span>
+                            <span>{dict.sprints.velocity}: <strong>{retros[s.id].velocity_points} pts</strong></span>
+                            <span>{dict.sprints.reworkRate}: <strong>{(retros[s.id].rework_rate * 100).toFixed(0)}%</strong></span>
                             {retros[s.id].top_blockers.length > 0 && (
-                              <span>Top blockers: <strong>{retros[s.id].top_blockers.join(", ")}</strong></span>
+                              <span>{dict.sprints.topBlockers}: <strong>{retros[s.id].top_blockers.join(", ")}</strong></span>
                             )}
                           </div>
                           <p style={{ fontSize: "13px", margin: 0 }}>{retros[s.id].ai_narrative}</p>
@@ -203,10 +204,10 @@ export default function SprintsPage() {
       </section>
 
       <section style={{ marginBottom: "var(--spacing-8)" }}>
-        <h2 style={{ fontSize: "15px", fontWeight: 700, marginBottom: "var(--spacing-3)", color: "var(--color-text-secondary)", textTransform: "uppercase", letterSpacing: "0.05em" }}>Plan Sprint</h2>
+        <h2 style={{ fontSize: "15px", fontWeight: 700, marginBottom: "var(--spacing-3)", color: "var(--color-text-secondary)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{dict.sprints.planHeading}</h2>
         <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "12px" }}>
           <label style={{ fontSize: "14px", fontWeight: 500 }}>
-            Capacity (points):
+            {dict.sprints.capacityLabel}
             <input
               type="number"
               min={1}
@@ -221,22 +222,22 @@ export default function SprintsPage() {
             disabled={planning}
             style={btnPrimary}
           >
-            {planning ? "Planning…" : "Plan Sprint"}
+            {planning ? dict.sprints.planning : dict.sprints.planSprint}
           </button>
         </div>
         {planResult && (
           <div data-testid="plan-sprint-result">
             <p style={{ fontSize: "13px", color: "#64748b", marginBottom: "8px" }}>
-              Proposed: {planResult.total_points}/{planResult.capacity_points} pts
-              {planResult.unscheduled.length > 0 && ` · ${planResult.unscheduled.length} unscheduled`}
+              {dict.sprints.proposedSummary}: {planResult.total_points}/{planResult.capacity_points} pts
+              {planResult.unscheduled.length > 0 && ` · ${planResult.unscheduled.length} ${dict.sprints.unscheduledSuffix}`}
             </p>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px" }}>
               <thead>
                 <tr style={{ background: "#f8fafc", color: "#64748b" }}>
-                  <th style={th}>Ticket</th>
-                  <th style={th}>Title</th>
-                  <th style={th}>Estimate</th>
-                  <th style={th}>Points</th>
+                  <th style={th}>{dict.sprints.colTicket}</th>
+                  <th style={th}>{dict.sprints.colTitle}</th>
+                  <th style={th}>{dict.sprints.colEstimate}</th>
+                  <th style={th}>{dict.sprints.colPoints}</th>
                 </tr>
               </thead>
               <tbody>
@@ -255,11 +256,11 @@ export default function SprintsPage() {
       </section>
 
       <section>
-        <h2 style={{ fontSize: "15px", fontWeight: 700, marginBottom: "var(--spacing-3)", color: "var(--color-text-secondary)", textTransform: "uppercase", letterSpacing: "0.05em" }}>Create Sprint</h2>
+        <h2 style={{ fontSize: "15px", fontWeight: 700, marginBottom: "var(--spacing-3)", color: "var(--color-text-secondary)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{dict.sprints.createHeading}</h2>
         <form data-testid="create-sprint-form" onSubmit={handleCreate} style={{ display: "flex", flexDirection: "column", gap: "var(--spacing-3)", maxWidth: "400px" }}>
           {createError && <p role="alert" style={{ color: "var(--color-red-500)" }}>{createError}</p>}
           <label style={labelStyle}>
-            <span>Goal / Name *</span>
+            <span>{dict.sprints.goalLabel}</span>
             <input
               data-testid="sprint-name-input"
               value={name}
@@ -269,15 +270,15 @@ export default function SprintsPage() {
             />
           </label>
           <label style={labelStyle}>
-            <span>Start Date</span>
+            <span>{dict.sprints.startDateLabel}</span>
             <input data-testid="sprint-start-input" type="date" value={startDate} onChange={e => setStartDate(e.target.value)} style={inputStyle} />
           </label>
           <label style={labelStyle}>
-            <span>End Date</span>
+            <span>{dict.sprints.endDateLabel}</span>
             <input data-testid="sprint-end-input" type="date" value={endDate} onChange={e => setEndDate(e.target.value)} style={inputStyle} />
           </label>
           <button type="submit" data-testid="create-sprint-btn" disabled={creating} style={{ ...btnPrimary, alignSelf: "flex-start" }}>
-            {creating ? "Creating…" : "Create Sprint"}
+            {creating ? dict.sprints.creating : dict.sprints.createSprint}
           </button>
         </form>
       </section>

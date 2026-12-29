@@ -1,15 +1,10 @@
 "use client"
 import { useDroppable } from "@dnd-kit/core"
 import type { Ticket } from "@/src/lib/api-client"
+import { dict } from "@/src/lib/i18n"
 import { TicketCard } from "./TicketCard"
 
-const COLUMN_LABELS: Record<string, string> = {
-  todo:        "Todo",
-  in_progress: "In Progress",
-  in_review:   "In Review",
-  blocked:     "Blocked",
-  done:        "Done",
-}
+const COLUMN_LABELS: Record<string, string> = dict.status
 
 interface Props {
   id: string
