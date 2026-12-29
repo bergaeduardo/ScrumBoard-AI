@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters import event_bus, github_api, workspace
-from app.domain.models import Event, Sprint, Ticket, TicketDependency
+from app.domain.models import AcceptanceCriterion, Agent, Event, Sprint, Ticket, TicketDependency
 from app.domain.rules import reject_rule, review_gate
 from app.domain.state_machine import DomainError, StateMachine, TicketStatus
 from app.usecases import agent_stats, audit, conflict_detector, webhook_dispatcher
@@ -104,6 +104,106 @@ async def transition_ticket(db: AsyncSession, ticket_id: str, new_status_str: st
     )
     await db.refresh(ticket)
     return ticket
+
+
+_TERMINAL_STATUSES = {"done", "cancelled"}
+_CRITERIA_EDITABLE_STATUSES = {"todo", "in_progress"}
+
+
+async def edit_ticket_fields(
+    db: AsyncSession,
+    ticket_id: str,
+    actor_id: int | None,
+    actor_sub: str | None,
+    changes: dict,
+    idempotency_key: str | None = None,
+) -> Ticket:
+    """SCRUM-104: Estimate/Assignee editables (humano o agente) en cualquier
+    estado no terminal. Escribe un Event real, igual que las acciones de agentes."""
+    ticket = await _get_ticket_or_404(db, ticket_id)
+    if ticket.status in _TERMINAL_STATUSES:
+        raise DomainError(f"Cannot edit a ticket in terminal state '{ticket.status}'")
+    if changes.get("assignee_id") is not None:
+        exists = await db.execute(select(Agent.id).where(Agent.id == changes["assignee_id"]))
+        if exists.scalar_one_or_none() is None:
+            raise DomainError(f"Agent {changes['assignee_id']} does not exist")
+    for field in ("estimate", "assignee_id"):
+        if field in changes:
+            setattr(ticket, field, changes[field])
+    await _write_event(db, "ticket.human_edited", actor_id, ticket_id, changes, actor_sub=actor_sub, idempotency_key=idempotency_key)
+    # db.refresh() no autoflushea en este setup async — sin este flush explícito,
+    # el SELECT de refresh pisa los setattr de arriba con los valores viejos (BUG
+    # real encontrado al testear SCRUM-104: transition_ticket "funcionaba" solo
+    # porque webhook_dispatcher.dispatch() corre una query de por medio que
+    # flushea como efecto secundario).
+    await db.flush()
+    await db.refresh(ticket)
+    return ticket
+
+
+async def create_criterion(
+    db: AsyncSession,
+    ticket_id: str,
+    actor_id: int | None,
+    actor_sub: str | None,
+    description: str,
+    runner: str,
+    target: str,
+    idempotency_key: str | None = None,
+) -> AcceptanceCriterion:
+    """SCRUM-104: agregar un criterio de aceptación — solo en todo/in_progress,
+    para no mover el objetivo a mitad de revisión."""
+    ticket = await _get_ticket_or_404(db, ticket_id)
+    if ticket.status not in _CRITERIA_EDITABLE_STATUSES:
+        raise DomainError(
+            f"Acceptance criteria are frozen once a ticket leaves todo/in_progress (current: '{ticket.status}')"
+        )
+    criterion = AcceptanceCriterion(ticket_id=ticket_id, description=description, runner=runner, target=target)
+    db.add(criterion)
+    await db.flush()
+    await _write_event(
+        db, "ticket.criteria_edited", actor_id, ticket_id,
+        {"action": "created", "criterion_id": criterion.id, "description": description},
+        actor_sub=actor_sub, idempotency_key=idempotency_key,
+    )
+    await db.refresh(criterion)
+    return criterion
+
+
+async def edit_criterion(
+    db: AsyncSession,
+    ticket_id: str,
+    criterion_id: int,
+    actor_id: int | None,
+    actor_sub: str | None,
+    changes: dict,
+    idempotency_key: str | None = None,
+) -> AcceptanceCriterion:
+    """SCRUM-104: editar un criterio existente — solo en todo/in_progress."""
+    ticket = await _get_ticket_or_404(db, ticket_id)
+    if ticket.status not in _CRITERIA_EDITABLE_STATUSES:
+        raise DomainError(
+            f"Acceptance criteria are frozen once a ticket leaves todo/in_progress (current: '{ticket.status}')"
+        )
+    result = await db.execute(
+        select(AcceptanceCriterion).where(
+            AcceptanceCriterion.id == criterion_id, AcceptanceCriterion.ticket_id == ticket_id,
+        )
+    )
+    criterion = result.scalar_one_or_none()
+    if criterion is None:
+        raise DomainError(f"Criterion {criterion_id} not found on ticket {ticket_id}")
+    for field in ("description", "runner", "target"):
+        if field in changes:
+            setattr(criterion, field, changes[field])
+    await _write_event(
+        db, "ticket.criteria_edited", actor_id, ticket_id,
+        {"action": "edited", "criterion_id": criterion_id, **changes},
+        actor_sub=actor_sub, idempotency_key=idempotency_key,
+    )
+    await db.flush()
+    await db.refresh(criterion)
+    return criterion
 
 
 async def get_ticket(db: AsyncSession, ticket_id: str) -> Ticket | None:

@@ -1,4 +1,5 @@
 import type { TicketEvent } from "@/src/lib/api-client"
+import { dict } from "@/src/lib/i18n"
 
 interface Props {
   events: TicketEvent[]
@@ -6,7 +7,7 @@ interface Props {
 
 export function EventTimeline({ events }: Props) {
   if (events.length === 0) {
-    return <p style={{ color: "#94a3b8", fontSize: "13px" }}>No events</p>
+    return <p style={{ color: "#64748b", fontSize: "13px" }}>{dict.ticketDetail.noEvents}</p>
   }
 
   const sorted = [...events].sort(

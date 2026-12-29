@@ -151,7 +151,7 @@ export const apiClient = {
     return res.json()
   },
 
-  async transitionTicket(ticketId: string, status: string): Promise<Ticket> {
+  async transitionTicket(ticketId: string, status: string): Promise<TicketDetail> {
     const idempotencyKey = _newIdempotencyKey()
     const res = await fetch(`/api/tickets/${ticketId}/transition`, {
       method: "POST",
@@ -174,6 +174,48 @@ export const apiClient = {
   async getCriteria(ticketId: string): Promise<Criterion[]> {
     const res = await fetch(`/api/tickets/${ticketId}/criteria`, { headers: await _authHeaders() })
     if (!res.ok) throw new Error(`Failed to fetch criteria for ${ticketId}`)
+    return res.json()
+  },
+
+  async editTicket(ticketId: string, changes: { estimate?: string | null; assignee_id?: number | null }): Promise<TicketDetail> {
+    const idempotencyKey = _newIdempotencyKey()
+    const res = await fetch(`/api/tickets/${ticketId}`, {
+      method: "PATCH",
+      headers: await _authHeaders({
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
+      }),
+      body: JSON.stringify(changes),
+    })
+    if (!res.ok) throw new Error(`Failed to edit ticket ${ticketId}`)
+    return res.json()
+  },
+
+  async createCriterion(ticketId: string, payload: { description: string; runner: string; target: string }): Promise<Criterion> {
+    const idempotencyKey = _newIdempotencyKey()
+    const res = await fetch(`/api/tickets/${ticketId}/criteria`, {
+      method: "POST",
+      headers: await _authHeaders({
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
+      }),
+      body: JSON.stringify(payload),
+    })
+    if (!res.ok) throw new Error(`Failed to create criterion for ${ticketId}`)
+    return res.json()
+  },
+
+  async editCriterion(ticketId: string, criterionId: number, changes: { description?: string; runner?: string; target?: string }): Promise<Criterion> {
+    const idempotencyKey = _newIdempotencyKey()
+    const res = await fetch(`/api/tickets/${ticketId}/criteria/${criterionId}`, {
+      method: "PATCH",
+      headers: await _authHeaders({
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
+      }),
+      body: JSON.stringify(changes),
+    })
+    if (!res.ok) throw new Error(`Failed to edit criterion ${criterionId}`)
     return res.json()
   },
 

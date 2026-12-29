@@ -16,3 +16,23 @@ export async function GET(
   const data = await res.json()
   return Response.json(data, { status: res.status })
 }
+
+export async function PATCH(
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> },
+) {
+  const { id } = await context.params
+  const body = await req.json()
+  const res = await fetch(`${API}/tickets/${id}`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: req.headers.get("authorization") ?? "",
+      Cookie: req.headers.get("cookie") ?? "",
+      "Idempotency-Key": req.headers.get("idempotency-key") ?? "",
+    },
+    body: JSON.stringify(body),
+  })
+  const data = await res.json()
+  return Response.json(data, { status: res.status })
+}

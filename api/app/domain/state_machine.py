@@ -20,12 +20,14 @@ class TicketStatus(str, Enum):
 
 
 VALID_TRANSITIONS: dict[TicketStatus, list[TicketStatus]] = {
-    TicketStatus.todo: [TicketStatus.in_progress],
-    TicketStatus.in_progress: [TicketStatus.in_review, TicketStatus.todo],
+    # SCRUM-104: un humano puede desbloquear (blocked->todo) y cancelar un ticket
+    # desde todo/in_progress/blocked, no solo desde in_review.
+    TicketStatus.todo: [TicketStatus.in_progress, TicketStatus.cancelled],
+    TicketStatus.in_progress: [TicketStatus.in_review, TicketStatus.todo, TicketStatus.cancelled],
     TicketStatus.in_review: [TicketStatus.approved, TicketStatus.done, TicketStatus.blocked, TicketStatus.in_progress, TicketStatus.cancelled],
     TicketStatus.approved: [TicketStatus.done],
     TicketStatus.done: [],
-    TicketStatus.blocked: [TicketStatus.in_progress],
+    TicketStatus.blocked: [TicketStatus.in_progress, TicketStatus.todo, TicketStatus.cancelled],
     TicketStatus.cancelled: [],
 }
 

@@ -1,4 +1,5 @@
 import type { Criterion } from "@/src/lib/api-client"
+import { dict } from "@/src/lib/i18n"
 
 interface Props {
   criteria: Criterion[]
@@ -6,7 +7,7 @@ interface Props {
 
 export function CriteriaList({ criteria }: Props) {
   if (criteria.length === 0) {
-    return <p style={{ color: "#94a3b8", fontSize: "13px" }}>No criteria</p>
+    return <p style={{ color: "#64748b", fontSize: "13px" }}>{dict.ticketDetail.noCriteria}</p>
   }
 
   return (

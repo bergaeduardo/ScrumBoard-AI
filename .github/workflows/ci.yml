@@ -433,12 +433,14 @@ jobs:
           tests/e2e/ux_user_menu.spec.ts
           tests/e2e/ux_theme.spec.ts
           tests/e2e/ux_new_ticket_fields.spec.ts
+          tests/e2e/ux_ticket_editing.spec.ts
           --reporter=list,html
         env:
           PLAYWRIGHT_BASE_URL: http://localhost:3000
           API_BASE_URL: http://localhost:8000
           E2E_TEST_EMAIL: e2e@test.local
           E2E_TEST_PASSWORD: E2eTest-secure-pass-123!
+          E2E_DB_URL: postgresql://scrumboard:scrumboard_pass@localhost:5433/scrumboard
 
       - name: Dump container logs on failure
         if: failure()

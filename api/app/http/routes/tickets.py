@@ -55,6 +55,30 @@ class CreateCommentRequest(BaseModel):
     body: str
 
 
+class EditTicketRequest(BaseModel):
+    estimate: str | None = None
+    assignee_id: int | None = None
+
+
+class CreateCriterionRequest(BaseModel):
+    description: str
+    runner: str
+    target: str
+
+
+class EditCriterionRequest(BaseModel):
+    description: str | None = None
+    runner: str | None = None
+    target: str | None = None
+
+
+def _resolve_actor(agent) -> tuple[int | None, str | None]:
+    """Agentes llevan actor_id entero; humanos (JWT) llevan actor_sub string."""
+    if isinstance(agent.id, int):
+        return agent.id, None
+    return None, agent.id if isinstance(agent.id, str) else None
+
+
 def _ticket_dict(t) -> dict:
     return {
         "id": t.id,
@@ -90,6 +114,33 @@ async def create_ticket(
     result = jsonable_encoder(_ticket_dict(ticket))
     await idem.put(201, result)
     return JSONResponse(content=result, status_code=201)
+
+
+@router.patch("/tickets/{ticket_id}")
+async def edit_ticket(
+    ticket_id: str,
+    body: EditTicketRequest,
+    db: AsyncSession = Depends(get_db),
+    agent=Depends(require_auth),
+    idem: IdempotencyScope = Depends(idempotency_scope),
+):
+    """SCRUM-104: Estimate/Assignee editables por un humano (o un agente) en
+    cualquier ticket no terminal. No toca status — eso sigue siendo /transition."""
+    cached = await idem.get()
+    if cached is not None:
+        status_code, body_data = cached
+        return JSONResponse(content=body_data, status_code=status_code)
+    changes = body.model_dump(exclude_unset=True)
+    if not changes:
+        raise HTTPException(status_code=422, detail="No fields to update")
+    actor_id, actor_sub = _resolve_actor(agent)
+    try:
+        ticket = await svc.edit_ticket_fields(db, ticket_id, actor_id, actor_sub, changes, idempotency_key=idem.key)
+    except DomainError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    result = jsonable_encoder(_ticket_dict(ticket))
+    await idem.put(200, result)
+    return JSONResponse(content=result, status_code=200)
 
 
 @router.get("/tickets")
@@ -295,13 +346,7 @@ async def transition_ticket(
             status_code=422,
             detail="Transition in_review→in_progress is not allowed via /transition. Use /reject.",
         )
-    # Human JWT users carry a string sub; preserve it in actor_sub, leave actor_id=None.
-    if isinstance(agent.id, int):
-        actor_id: int | None = agent.id
-        actor_sub: str | None = None
-    else:
-        actor_id = None
-        actor_sub = agent.id if isinstance(agent.id, str) else None
+    actor_id, actor_sub = _resolve_actor(agent)
     try:
         ticket = await svc.transition_ticket(db, ticket_id, body.status, actor_id, actor_sub=actor_sub, idempotency_key=idem.key)
     except (DomainError, ValueError) as e:
@@ -332,6 +377,19 @@ async def reject_ticket(
     return JSONResponse(content=result, status_code=200)
 
 
+def _criterion_dict(c) -> dict:
+    return {
+        "id": c.id,
+        "ticket_id": c.ticket_id,
+        "description": c.description,
+        "runner": c.runner,
+        "target": c.target,
+        "passed": c.passed,
+        "output_digest": c.output_digest,
+        "last_run_at": c.last_run_at,
+    }
+
+
 @router.get("/tickets/{ticket_id}/criteria")
 async def get_ticket_criteria(
     ticket_id: str,
@@ -341,19 +399,60 @@ async def get_ticket_criteria(
     result = await db.execute(
         select(AcceptanceCriterion).where(AcceptanceCriterion.ticket_id == ticket_id)
     )
-    return [
-        {
-            "id": c.id,
-            "ticket_id": c.ticket_id,
-            "description": c.description,
-            "runner": c.runner,
-            "target": c.target,
-            "passed": c.passed,
-            "output_digest": c.output_digest,
-            "last_run_at": c.last_run_at,
-        }
-        for c in result.scalars().all()
-    ]
+    return [_criterion_dict(c) for c in result.scalars().all()]
+
+
+@router.post("/tickets/{ticket_id}/criteria", status_code=201)
+async def create_ticket_criterion(
+    ticket_id: str,
+    body: CreateCriterionRequest,
+    db: AsyncSession = Depends(get_db),
+    agent=Depends(require_auth),
+    idem: IdempotencyScope = Depends(idempotency_scope),
+):
+    """SCRUM-104: agregar un criterio — solo en todo/in_progress."""
+    cached = await idem.get()
+    if cached is not None:
+        status_code, body_data = cached
+        return JSONResponse(content=body_data, status_code=status_code)
+    actor_id, actor_sub = _resolve_actor(agent)
+    try:
+        criterion = await svc.create_criterion(
+            db, ticket_id, actor_id, actor_sub, body.description, body.runner, body.target,
+            idempotency_key=idem.key,
+        )
+    except DomainError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    result = jsonable_encoder(_criterion_dict(criterion))
+    await idem.put(201, result)
+    return JSONResponse(content=result, status_code=201)
+
+
+@router.patch("/tickets/{ticket_id}/criteria/{criterion_id}")
+async def edit_ticket_criterion(
+    ticket_id: str,
+    criterion_id: int,
+    body: EditCriterionRequest,
+    db: AsyncSession = Depends(get_db),
+    agent=Depends(require_auth),
+    idem: IdempotencyScope = Depends(idempotency_scope),
+):
+    """SCRUM-104: editar un criterio existente — solo en todo/in_progress."""
+    cached = await idem.get()
+    if cached is not None:
+        status_code, body_data = cached
+        return JSONResponse(content=body_data, status_code=status_code)
+    changes = body.model_dump(exclude_unset=True)
+    if not changes:
+        raise HTTPException(status_code=422, detail="No fields to update")
+    actor_id, actor_sub = _resolve_actor(agent)
+    try:
+        criterion = await svc.edit_criterion(db, ticket_id, criterion_id, actor_id, actor_sub, changes, idempotency_key=idem.key)
+    except DomainError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    result = jsonable_encoder(_criterion_dict(criterion))
+    await idem.put(200, result)
+    return JSONResponse(content=result, status_code=200)
 
 
 @router.get("/tickets/{ticket_id}/events")
