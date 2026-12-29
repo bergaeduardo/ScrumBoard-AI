@@ -19,7 +19,7 @@
 2. **SCRUM-097** — i18n es/en, `lang="es"` (toca todas las pantallas) — **done** (2026-12-29)
 3. **SCRUM-098** — Responsive: navbar breakpoint CSS, detalle como `<dialog>`, scroll-snap, estados vacíos — **done** (2026-12-29)
 4. **SCRUM-099** — Cerrar sesión (menú de usuario) — **done** (2026-12-29)
-5. **SCRUM-100** — Tema Claro/Oscuro/Sistema (en el menú de usuario de 099)
+5. **SCRUM-100** — Tema Claro/Oscuro/Sistema (en el menú de usuario de 099) — **done** (2026-12-29)
 6. **SCRUM-101** — Campo Descripción al crear ticket
 7. **SCRUM-102** — Prioridad al crear ticket (+ migración `priority`)
 8. **SCRUM-103** — Crear sprint inline desde el modal de ticket nuevo
@@ -149,3 +149,12 @@ Las de siempre + esta vez: **capturas del antes y el después por ticket**, guar
   sincronizado manualmente (`ticket.manual_override`, mismo motivo que 097/098).
   Capturas en `docs/ux/SCRUM-099-despues/` (sin "antes" propio — línea base implícita
   es el "después" de SCRUM-098).
+- 2026-12-29: **SCRUM-100 done**, intento 1/3, commit `83bd21c`. `frontend/src/lib/
+  theme.ts` (`useTheme()`: localStorage + `data-theme` en `<html>` + `<meta
+  name="color-scheme">`), script inline síncrono en `layout.tsx` (antes del primer
+  paint, `suppressHydrationWarning` en `<html>`). `globals.css`: `:root` sigue
+  declarando `color-scheme: light dark` sin tocar; `html[data-theme="light"/"dark"]`
+  la pisa con mayor especificidad. `UserMenu.tsx`: 3 opciones explícitas
+  (`role="menuitemradio"`), no un toggle de 2 estados (decisión de Eduardo). QA local:
+  14 e2e passed en conjunto (incluye las 5 specs anteriores). `ci.yml` actualizado.
+  mgmt sincronizado manualmente. Capturas en `docs/ux/SCRUM-100-despues/`.

@@ -6,6 +6,7 @@ estimate: M
 sprint: '19'
 priority: '5'
 assignee: '@dev'
+status: done
 depends_on:
 - SCRUM-099
 files_touched:
@@ -23,6 +24,13 @@ description: >-
   modern-web-guidance). Aplicar el valor guardado con un script inline (no type=module,
   no defer) inmediatamente después del <meta>, para que no haya flash del tema
   incorrecto al cargar.
+
+  Cerrado 2026-12-29 (Sprint 19, intento 1/3), commit 83bd21c. QA local (14 e2e en
+  conjunto con real_login_flow+ux_i18n+ux_responsive+ux_user_menu+ux_theme, todos
+  passed). El menú de usuario vive en el layout raíz (visible incluso en /login), así
+  que ux_theme.spec.ts no necesita login real — evita el balde de rate limit de Better
+  Auth. mgmt sincronizado manualmente (mismo motivo que tickets anteriores). Capturas
+  en docs/ux/SCRUM-100-despues/.
 acceptance_criteria:
 - desc: Elegir cada una de las 3 opciones (Claro/Oscuro/Sistema) cambia el color de fondo real de la página (no solo un atributo) — verificado leyendo getComputedStyle del body en cada caso
   runner: playwright
