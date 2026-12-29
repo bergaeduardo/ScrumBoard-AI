@@ -22,7 +22,7 @@
 5. **SCRUM-100** — Tema Claro/Oscuro/Sistema (en el menú de usuario de 099) — **done** (2026-12-29)
 6. **SCRUM-101** — Campo Descripción al crear ticket — **done** (2026-12-29)
 7. **SCRUM-102** — Prioridad al crear ticket (+ migración `priority`) — **done** (2026-12-29)
-8. **SCRUM-103** — Crear sprint inline desde el modal de ticket nuevo
+8. **SCRUM-103** — Crear sprint inline desde el modal de ticket nuevo — **done** (2026-12-29)
 9. **SCRUM-104** — Panel de ticket editable (Estimate/Assignee, desbloquear, cancelar, criterios solo en todo/in_progress)
 
 **SCRUM-105** (adjuntos) registrado para Sprint 20, sin empezar.
@@ -188,3 +188,14 @@ Las de siempre + esta vez: **capturas del antes y el después por ticket**, guar
   `/verify` de verdad — ni para criterios playwright (sin node) ni, en general, para
   pytest que toquen el esquema de la base. Sincronizado manualmente (mismo patrón que
   tickets anteriores). Capturas en `docs/ux/SCRUM-102-despues/`.
+- 2026-12-29: **SCRUM-103 done**, intento 1/3, commit `9e563b1`. Opción
+  "+ Crear sprint nuevo…" al final del `<select>` de Sprint en `NewTicketModal`;
+  despliega nombre/fecha inicio/fecha fin inline; al enviar hace `POST
+  /boards/{id}/sprints` primero y usa el id devuelto para el ticket. QA local: 17 e2e
+  passed en conjunto. mgmt sincronizado manualmente. Capturas en
+  `docs/ux/SCRUM-103-despues/`.
+- 2026-12-29: **8 de 9 tickets de la Fase B cerrados.** Queda SCRUM-104 (panel de
+  ticket editable), el más complejo del sprint — extiende el state machine
+  (`blocked→todo`, `cancelled` desde más estados), permite edición humana de
+  Estimate/Assignee/Acceptance Criteria, y debe garantizar (con test explícito) que
+  ningún humano puede llevar un ticket a `done` sin pasar por `/verify`.

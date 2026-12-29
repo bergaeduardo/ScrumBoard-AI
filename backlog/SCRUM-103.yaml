@@ -6,6 +6,7 @@ estimate: M
 sprint: '19'
 priority: '8'
 assignee: '@dev'
+status: done
 depends_on:
 - SCRUM-097
 files_touched:
@@ -18,6 +19,11 @@ description: >-
   (nombre, fecha inicio, fecha fin) dentro del mismo diálogo; al enviar, primero
   POST /boards/{id}/sprints (ya existe) y usar el id devuelto para el ticket — una sola
   acción, sin salir del modal.
+
+  Cerrado 2026-12-29 (Sprint 19, intento 1/3), commit 9e563b1. QA local: 17 e2e passed
+  en conjunto (real_login_flow+ux_i18n+ux_responsive+ux_user_menu+ux_theme+
+  ux_new_ticket_fields con 101/102/103). mgmt sincronizado manualmente (mismo motivo
+  que tickets anteriores). Capturas en docs/ux/SCRUM-103-despues/.
 acceptance_criteria:
 - desc: Elegir "+ Crear sprint nuevo..." en el select muestra los campos nombre/fecha inicio/fecha fin dentro del mismo diálogo, sin navegar a otra página
   runner: playwright
