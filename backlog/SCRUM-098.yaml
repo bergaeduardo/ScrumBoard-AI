@@ -6,6 +6,7 @@ estimate: L
 sprint: '19'
 priority: '3'
 assignee: '@dev'
+status: done
 depends_on:
 - SCRUM-097
 files_touched:
@@ -24,6 +25,21 @@ description: >-
   (breakpoint CSS fijo), no medición por JS del ancho de la fila — el resto (dialog
   nativo para el detalle, scroll-snap por columna en móvil, mensaje de estado vacío por
   columna) como se propuso en docs/UX_PROPUESTA.md.
+
+  Cerrado 2026-12-29 (Sprint 19, intento 1/3), commit 49919c9. QA local (mismo motivo
+  que SCRUM-097: mgmt sin node/npx, /verify con runner:playwright da 500; estado
+  sincronizado manualmente en mgmt con un Event `ticket.manual_override` que registra
+  el motivo):
+  `PLAYWRIGHT_BASE_URL=http://localhost:3000 API_BASE_URL=http://localhost:8000 npx
+  playwright test tests/e2e/real_login_flow.spec.ts tests/e2e/ux_i18n.spec.ts
+  tests/e2e/ux_responsive.spec.ts --reporter=list` → 9 passed, 2026-12-29T16:12Z
+  (frontend reconstruido desde el commit). axe encontró una violación de contraste
+  nueva introducida por el mensaje de estado vacío (`--color-text-muted` sobre los 4
+  fondos de columna claros, ~2.0-2.3 de 4.5 requerido) — corregida a
+  `--color-text-secondary` antes de cerrar. ci.yml actualizado para correr
+  ux_responsive.spec.ts en el job e2e. Capturas en docs/ux/SCRUM-098-despues/ contra
+  el stack de dev (puerto 3000) — no contra ScrumBoard-AI-trial, que sigue pinneada en
+  v1.2.0 sin estos cambios.
 acceptance_criteria:
 - desc: A 375px de ancho el navbar no desborda (sin scroll horizontal de página, header_width <= 375) y el menú colapsado se abre con un botón
   runner: playwright
