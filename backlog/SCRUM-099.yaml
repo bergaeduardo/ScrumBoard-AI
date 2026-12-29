@@ -1,0 +1,29 @@
+id: SCRUM-099
+title: 'Agregar cierre de sesión (menú de usuario en el navbar)'
+type: feature
+phase: 5
+estimate: S
+sprint: '19'
+priority: '4'
+assignee: '@dev'
+depends_on:
+- SCRUM-098
+files_touched:
+- frontend/src/app/Navbar.tsx
+- frontend/src/components/nav/UserMenu.tsx
+- frontend/tests/e2e/ux_user_menu.spec.ts
+description: >-
+  signOut existe en src/lib/auth.ts pero ningún componente lo usa — no hay forma de
+  cerrar sesión desde la UI. Agregar un menú de usuario (popover, guía navbar/dialog de
+  modern-web-guidance) a la derecha del navbar con el nombre del humano logueado y la
+  opción "Cerrar sesión". Al elegirla: authClient.signOut() y luego
+  window.location.href = "/login" (navegación dura — router.push cacheado fue
+  exactamente el bug de SCRUM-089). Este menú es también donde va el selector de tema
+  de SCRUM-100.
+acceptance_criteria:
+- desc: El navbar muestra un botón de usuario que abre un popover con "Cerrar sesión"; al elegirlo, el usuario termina en /login y una visita directa a /board redirige a /login (sesión realmente cerrada, no solo visualmente)
+  runner: playwright
+  target: frontend/tests/e2e/ux_user_menu.spec.ts::test_logout_ends_session
+- desc: axe-core no reporta violaciones serias ni críticas en el navbar con el menú de usuario abierto
+  runner: playwright
+  target: frontend/tests/e2e/ux_user_menu.spec.ts::test_user_menu_no_serious_axe_violations

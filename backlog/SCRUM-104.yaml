@@ -1,0 +1,54 @@
+id: SCRUM-104
+title: 'Panel de ticket editable para el humano: Estimate/Assignee, desbloquear, cancelar, criterios solo en todo/in_progress'
+type: feature
+phase: 5
+estimate: L
+sprint: '19'
+priority: '9'
+assignee: '@dev'
+depends_on:
+- SCRUM-098
+- SCRUM-097
+files_touched:
+- api/app/domain/state_machine.py
+- api/app/http/routes/tickets.py
+- api/app/usecases/tickets.py
+- api/alembic/versions/
+- frontend/src/components/ticket/TicketDetail.tsx
+- frontend/src/lib/api-client.ts
+- api/tests/test_human_ticket_edits.py
+- frontend/tests/e2e/ux_ticket_editing.spec.ts
+description: >-
+  TicketDetail.tsx es 100% de solo lectura hoy. Decisión de producto de Eduardo
+  (término medio sobre la propuesta de docs/UX_PROPUESTA.md punto 8), reglas exactas:
+  - El humano puede desbloquear (blocked -> todo) y cancelar tickets. El state machine
+    actual (api/app/domain/state_machine.py) NO tiene blocked->todo (solo
+    blocked->in_progress) ni cancelled alcanzable desde todo/in_progress/blocked (solo
+    desde in_review) — hace falta ampliarlo.
+  - Estimate y Assignee son editables por el humano en cualquier estado no terminal
+    (no en done/cancelled).
+  - Acceptance Criteria (agregar/editar) solo si el ticket está en todo o in_progress —
+    congelado desde in_review en adelante, para no mover el objetivo a mitad de
+    revisión.
+  - Status queda de solo lectura en la UI humana, pero el panel muestra el motivo
+    (ej. "En revisión — esperando que @qa verifique").
+  - Todo cambio humano (estimate, assignee, desbloqueo, cancelación, edición de
+    criterios) escribe un Event real, igual que las acciones de agentes.
+  - Ninguna acción humana puede llevar un ticket a done sin pasar por /verify. Esto ya
+    está garantizado por el código actual: /verify exige agent.id entero y
+    role_scrum == "reviewer" (un humano tiene id de tipo string), y /complete exige
+    agent.id entero — un humano no puede llamar a ninguno de los dos. Agregar un test
+    que lo confirme explícitamente en vez de asumirlo.
+acceptance_criteria:
+- desc: El state machine permite blocked->todo y cancelled desde todo/in_progress/blocked; un humano puede desbloquear y cancelar un ticket desde la UI, y cada acción escribe un Event
+  runner: pytest
+  target: api/tests/test_human_ticket_edits.py::test_human_can_unblock_and_cancel_with_events
+- desc: Un humano puede editar Estimate y Assignee desde la UI en un ticket no terminal, y el cambio persiste y escribe un Event
+  runner: playwright
+  target: frontend/tests/e2e/ux_ticket_editing.spec.ts::test_human_edits_estimate_and_assignee
+- desc: El editor de Acceptance Criteria está visible y habilitado en todo/in_progress, y deshabilitado (solo lectura) desde in_review en adelante
+  runner: playwright
+  target: frontend/tests/e2e/ux_ticket_editing.spec.ts::test_criteria_editable_only_in_todo_and_in_progress
+- desc: Ningún endpoint accesible para un actor humano (id tipo string) puede dejar un ticket en done sin pasar por /verify — intentarlo vía /complete o /transition da 403/422, nunca 200
+  runner: pytest
+  target: api/tests/test_human_ticket_edits.py::test_human_cannot_reach_done_bypassing_verify

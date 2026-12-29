@@ -1,0 +1,27 @@
+id: SCRUM-103
+title: 'Crear sprint nuevo desde el mismo formulario de ticket nuevo'
+type: feature
+phase: 5
+estimate: M
+sprint: '19'
+priority: '8'
+assignee: '@dev'
+depends_on:
+- SCRUM-097
+files_touched:
+- frontend/src/components/kanban/KanbanBoard.tsx
+- frontend/tests/e2e/ux_new_ticket_fields.spec.ts
+description: >-
+  El <select> de Sprint en el modal de ticket nuevo solo lista sprints existentes —
+  crear uno nuevo obliga a cancelar, ir a /sprints, crear, y volver. Agregar una
+  última opción "+ Crear sprint nuevo…" que despliega un mini-formulario inline
+  (nombre, fecha inicio, fecha fin) dentro del mismo diálogo; al enviar, primero
+  POST /boards/{id}/sprints (ya existe) y usar el id devuelto para el ticket — una sola
+  acción, sin salir del modal.
+acceptance_criteria:
+- desc: Elegir "+ Crear sprint nuevo..." en el select muestra los campos nombre/fecha inicio/fecha fin dentro del mismo diálogo, sin navegar a otra página
+  runner: playwright
+  target: frontend/tests/e2e/ux_new_ticket_fields.spec.ts::test_inline_sprint_creation_shows_fields
+- desc: Crear un ticket con un sprint nuevo inline crea de verdad el sprint (GET /boards/{id}/sprints lo lista después) y el ticket queda asociado a ese sprint_id
+  runner: playwright
+  target: frontend/tests/e2e/ux_new_ticket_fields.spec.ts::test_inline_sprint_creation_persists_and_links_ticket

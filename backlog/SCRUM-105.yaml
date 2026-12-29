@@ -1,0 +1,26 @@
+id: SCRUM-105
+title: 'Adjuntar archivos e imágenes a un ticket (fuera del Sprint 19, para Sprint 20)'
+type: feature
+phase: 5
+estimate: L
+sprint: '20'
+status: todo
+assignee: '@dev'
+depends_on: []
+files_touched:
+- api/alembic/versions/
+- api/app/domain/models.py
+- api/app/http/routes/tickets.py
+- frontend/src/components/ticket/TicketDetail.tsx
+description: >-
+  docs/UX_PROPUESTA.md punto 9: CommentBox.tsx no tiene forma de adjuntar archivos ni
+  capturas, y no existe tabla de adjuntos en el modelo de datos. Decisión de Eduardo:
+  fuera de alcance del Sprint 19, queda para el Sprint 20. Necesita: tabla
+  `attachments` (ticket_id, filename, mime, size, uploaded_by, storage_path, created_at),
+  endpoint de subida, almacenamiento en un volumen montado para empezar (no S3
+  todavía), y la UI para listar/descargar adjuntos en TicketDetail. Evaluar límite de
+  tamaño y tipos de archivo permitidos antes de implementar.
+acceptance_criteria:
+- desc: Un humano puede subir un archivo a un ticket desde la UI y descargarlo de nuevo, con el archivo intacto (mismo hash)
+  runner: playwright
+  target: frontend/tests/e2e/ux_attachments.spec.ts::test_upload_and_download_attachment

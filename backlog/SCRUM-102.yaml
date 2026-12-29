@@ -1,0 +1,36 @@
+id: SCRUM-102
+title: 'Agregar prioridad al crear un ticket (columna priority nueva + migración Alembic)'
+type: feature
+phase: 5
+estimate: M
+sprint: '19'
+priority: '7'
+assignee: '@dev'
+depends_on:
+- SCRUM-097
+files_touched:
+- api/alembic/versions/0016_add_ticket_priority.py
+- api/app/domain/models.py
+- api/app/http/routes/tickets.py
+- frontend/src/lib/api-client.ts
+- frontend/src/components/kanban/KanbanBoard.tsx
+- frontend/tests/e2e/ux_new_ticket_fields.spec.ts
+- api/tests/test_ticket_priority.py
+description: >-
+  El modelo Ticket no tiene columna priority (confirmado por grep en
+  api/app/domain/models.py) — hace falta agregarla, no solo exponerla en el frontend.
+  Migración Alembic 0016 (nullable, default "medium"), columna en el modelo,
+  CreateTicketRequest y _ticket_dict actualizados. Frontend: 4 opciones excluyentes
+  (Baja/Media/Alta/Urgente) como radio buttons, no <select> — matriz de decisión de la
+  guía forms de modern-web-guidance (2-5 opciones excluyentes -> radio, visibles de un
+  vistazo).
+acceptance_criteria:
+- desc: La migración 0016 agrega la columna priority a tickets (nullable, default medium) y alembic upgrade head corre limpio sobre la base de datos existente
+  runner: pytest
+  target: api/tests/test_ticket_priority.py::test_migration_adds_priority_column
+- desc: POST /tickets acepta priority y GET /tickets/{id} lo devuelve
+  runner: pytest
+  target: api/tests/test_ticket_priority.py::test_create_ticket_with_priority
+- desc: El modal de ticket nuevo muestra Prioridad como 4 radio buttons (no un select) y el valor elegido se envía en el payload
+  runner: playwright
+  target: frontend/tests/e2e/ux_new_ticket_fields.spec.ts::test_priority_radio_buttons_send_value

@@ -1,0 +1,39 @@
+id: SCRUM-098
+title: 'Responsive: navbar con breakpoint CSS, detalle de ticket como <dialog>, columnas Kanban con scroll-snap en móvil, estados vacíos'
+type: feature
+phase: 5
+estimate: L
+sprint: '19'
+priority: '3'
+assignee: '@dev'
+depends_on:
+- SCRUM-097
+files_touched:
+- frontend/src/app/Navbar.tsx
+- frontend/src/app/globals.css
+- frontend/src/components/ticket/TicketDetail.tsx
+- frontend/src/components/kanban/KanbanBoard.tsx
+- frontend/src/components/kanban/KanbanColumn.tsx
+- frontend/tests/e2e/ux_responsive.spec.ts
+description: >-
+  Sin ningún breakpoint responsive salvo prefers-reduced-motion. A 375px el navbar
+  desborda (ScrumBoard-AI pasa a 2 líneas, se superpone con Admin); las 5 columnas del
+  Kanban siguen en fila sin scroll-snap ni señal de que hay más; TicketDetail.tsx es un
+  div de 440px fijos que se corta a 375px y tapa las columnas blocked/done incluso a
+  1280px. Decisión de Eduardo (ajuste a la propuesta): navbar colapsa con @media
+  (breakpoint CSS fijo), no medición por JS del ancho de la fila — el resto (dialog
+  nativo para el detalle, scroll-snap por columna en móvil, mensaje de estado vacío por
+  columna) como se propuso en docs/UX_PROPUESTA.md.
+acceptance_criteria:
+- desc: A 375px de ancho el navbar no desborda (sin scroll horizontal de página, header_width <= 375) y el menú colapsado se abre con un botón
+  runner: playwright
+  target: frontend/tests/e2e/ux_responsive.spec.ts::test_navbar_no_overflow_375px
+- desc: El panel de detalle es un <dialog> abierto con showModal(); a 375px no se corta ningún texto (su ancho real es <= 375px) y Esc lo cierra
+  runner: playwright
+  target: frontend/tests/e2e/ux_responsive.spec.ts::test_ticket_detail_is_dialog_and_fits_375px
+- desc: A 1280px, con el detalle abierto, las 5 columnas del Kanban siguen accesibles (ninguna queda fuera del viewport sin poder llegar a ella)
+  runner: playwright
+  target: frontend/tests/e2e/ux_responsive.spec.ts::test_board_columns_reachable_1280px_with_dialog_open
+- desc: Una columna sin tickets muestra un mensaje de estado vacío visible en vez de espacio en blanco
+  runner: playwright
+  target: frontend/tests/e2e/ux_responsive.spec.ts::test_empty_column_shows_message

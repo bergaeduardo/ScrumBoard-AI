@@ -1,0 +1,22 @@
+id: SCRUM-101
+title: 'Agregar campo Descripción al crear un ticket nuevo'
+type: feature
+phase: 5
+estimate: S
+sprint: '19'
+priority: '6'
+assignee: '@dev'
+depends_on:
+- SCRUM-097
+files_touched:
+- frontend/src/components/kanban/KanbanBoard.tsx
+- frontend/tests/e2e/ux_new_ticket_fields.spec.ts
+description: >-
+  CreateTicketPayload (api-client.ts) y CreateTicketRequest (backend) ya tienen un
+  campo body opcional — el formulario de ticket nuevo nunca lo expone. Agregar un
+  <textarea> "Descripción" al modal, mapeado directo a body. No requiere cambios de
+  backend.
+acceptance_criteria:
+- desc: El modal de ticket nuevo tiene un campo Descripción (textarea); al crear un ticket con texto en ese campo, el ticket creado tiene ese mismo valor en body (verificado contra la API real, GET /tickets/{id})
+  runner: playwright
+  target: frontend/tests/e2e/ux_new_ticket_fields.spec.ts::test_description_field_persists_to_body

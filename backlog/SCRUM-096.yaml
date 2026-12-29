@@ -1,0 +1,35 @@
+id: SCRUM-096
+title: 'Corregir README según docs/HALLAZGOS_PRUEBA.md (5 pasos documentados que no funcionan)'
+type: chore
+phase: 5
+estimate: S
+sprint: '19'
+priority: '1'
+assignee: '@dev'
+depends_on: []
+files_touched:
+- README.md
+- .gitattributes
+- api/tests/test_readme_onboarding.py
+description: >-
+  Los 5 hallazgos de docs/HALLAZGOS_PRUEBA.md (prueba humana de v1.2.0, 2026-12-28):
+  (1) no hay .gitattributes, un clon en Windows rompe api/entrypoint.sh con CRLF;
+  (2) la migración alternativa frontend/drizzle/0001_better_auth_jwks.sql está
+  incompleta (falta user/session/account/verification, columnas en snake_case en vez
+  de camelCase) — sacarla del README o corregirla, y documentar scripts/migrate-better-auth.sql
+  como el camino real; (3) el README nunca explica cómo crear el primer agente admin
+  (bootstrap eliminado en Sprint 15.1) — documentar api/scripts/create_admin.py como
+  paso 0 obligatorio; (4) el ejemplo de POST /agents en el README no tiene
+  Authorization ni max_budget_usd (ambos requeridos) — corregir el ejemplo; (5) agregar
+  una nota sobre usar el mismo host (localhost vs 127.0.0.1) que BETTER_AUTH_URL/
+  BETTER_AUTH_TRUSTED_ORIGINS, o el login da "Invalid origin".
+acceptance_criteria:
+- desc: Existe .gitattributes forzando LF en *.sh, *.py y *.sql
+  runner: pytest
+  target: api/tests/test_readme_onboarding.py::test_gitattributes_forces_lf_for_scripts
+- desc: README documenta api/scripts/create_admin.py como paso 0 y el ejemplo de POST /agents incluye Authorization y max_budget_usd
+  runner: pytest
+  target: api/tests/test_readme_onboarding.py::test_readme_documents_admin_bootstrap
+- desc: README ya no referencia frontend/drizzle/0001_better_auth_jwks.sql como alternativa de migración (solo scripts/migrate-better-auth.sql)
+  runner: pytest
+  target: api/tests/test_readme_onboarding.py::test_readme_migration_instructions_correct

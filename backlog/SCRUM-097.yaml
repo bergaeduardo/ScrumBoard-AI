@@ -1,0 +1,40 @@
+id: SCRUM-097
+title: 'i18n: diccionario es/en, español por defecto, lang="es" (toca Kanban, detalle, formularios, sprints, admin, agentes, login)'
+type: feature
+phase: 5
+estimate: M
+sprint: '19'
+priority: '2'
+assignee: '@dev'
+depends_on: []
+files_touched:
+- frontend/src/lib/i18n.ts
+- frontend/src/app/layout.tsx
+- frontend/src/components/kanban/KanbanBoard.tsx
+- frontend/src/components/kanban/KanbanColumn.tsx
+- frontend/src/components/ticket/TicketDetail.tsx
+- frontend/src/components/ticket/CommentBox.tsx
+- frontend/src/app/login/page.tsx
+- frontend/src/app/sprints/page.tsx
+- frontend/src/app/admin/page.tsx
+- frontend/src/app/agents/page.tsx
+- frontend/tests/e2e/ux_i18n.spec.ts
+description: >-
+  Toda la UI está en inglés fijo (Status/Assignee/Estimate/Acceptance Criteria/Event
+  Timeline/Comments en TicketDetail.tsx; TODO/IN PROGRESS/IN REVIEW/BLOCKED/DONE en
+  KanbanColumn.tsx; y lo mismo en sprints/admin/agents/login). Diccionario con claves
+  (no strings sueltos), es por defecto, en conservado como fallback — sin librería de
+  i18n completa, la superficie no lo justifica. Incluye el mapeo de valores de estado
+  (todo/in_progress/in_review/blocked/done) a etiquetas en español. <html lang="es">.
+  Este ticket va primero en la Fase B (después del README) porque toca todas las
+  pantallas; los tickets siguientes ya asumen las claves en español.
+acceptance_criteria:
+- desc: html tiene lang="es" y las 5 columnas del Kanban muestran las etiquetas en español del diccionario (Por hacer/En progreso/En revisión/Bloqueado/Hecho)
+  runner: playwright
+  target: frontend/tests/e2e/ux_i18n.spec.ts::test_kanban_labels_in_spanish
+- desc: El panel de detalle del ticket muestra sus etiquetas en español (Estado/Responsable/Estimación/Criterios de aceptación/Línea de tiempo/Comentarios)
+  runner: playwright
+  target: frontend/tests/e2e/ux_i18n.spec.ts::test_ticket_detail_labels_in_spanish
+- desc: axe-core no reporta violaciones serias ni críticas en /board y /login con el nuevo lang="es"
+  runner: playwright
+  target: frontend/tests/e2e/ux_i18n.spec.ts::test_no_serious_axe_violations

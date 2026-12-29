@@ -1,0 +1,35 @@
+id: SCRUM-100
+title: 'Selector de tema Claro/Oscuro/Sistema en el menú de usuario, sin parpadeo al recargar'
+type: feature
+phase: 5
+estimate: M
+sprint: '19'
+priority: '5'
+assignee: '@dev'
+depends_on:
+- SCRUM-099
+files_touched:
+- frontend/src/app/layout.tsx
+- frontend/src/components/nav/UserMenu.tsx
+- frontend/src/app/globals.css
+- frontend/tests/e2e/ux_theme.spec.ts
+description: >-
+  globals.css ya declara color-scheme: light dark (sigue el sistema) pero no hay forma
+  de fijarlo a mano. Decisión de Eduardo (ajuste a la propuesta original de 2 estados):
+  3 opciones explícitas, Claro / Oscuro / Sistema, en el menú de usuario de SCRUM-099 —
+  no un toggle de 2 estados. Guardar en localStorage; reflejar actualizando
+  <meta name="color-scheme">, nunca hardcodear color-scheme: light u oscuro en :root
+  (debe seguir siendo "light dark" como base, según la guía dark-mode-toggle de
+  modern-web-guidance). Aplicar el valor guardado con un script inline (no type=module,
+  no defer) inmediatamente después del <meta>, para que no haya flash del tema
+  incorrecto al cargar.
+acceptance_criteria:
+- desc: Elegir cada una de las 3 opciones (Claro/Oscuro/Sistema) cambia el color de fondo real de la página (no solo un atributo) — verificado leyendo getComputedStyle del body en cada caso
+  runner: playwright
+  target: frontend/tests/e2e/ux_theme.spec.ts::test_all_three_theme_options_change_background_color
+- desc: Con el tema fijado en Oscuro y recargando la página, no hay un frame intermedio con el fondo claro (capturado con screenshots consecutivos apenas después de la navegación, antes y después del primer paint)
+  runner: playwright
+  target: frontend/tests/e2e/ux_theme.spec.ts::test_no_flash_of_wrong_theme_on_reload
+- desc: La base de color-scheme en :root sigue siendo "light dark" (nunca hardcodeada a un solo valor) incluso con un tema fijado
+  runner: playwright
+  target: frontend/tests/e2e/ux_theme.spec.ts::test_root_color_scheme_stays_light_dark_base
