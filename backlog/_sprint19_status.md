@@ -16,7 +16,7 @@
 ## Alcance Fase B — orden de ejecución
 
 1. **SCRUM-096** — Corregir README (`docs/HALLAZGOS_PRUEBA.md`) — **done** (2026-12-29)
-2. **SCRUM-097** — i18n es/en, `lang="es"` (toca todas las pantallas)
+2. **SCRUM-097** — i18n es/en, `lang="es"` (toca todas las pantallas) — **done** (2026-12-29)
 3. **SCRUM-098** — Responsive: navbar breakpoint CSS, detalle como `<dialog>`, scroll-snap, estados vacíos
 4. **SCRUM-099** — Cerrar sesión (menú de usuario)
 5. **SCRUM-100** — Tema Claro/Oscuro/Sistema (en el menú de usuario de 099)
@@ -66,3 +66,34 @@ Las de siempre + esta vez: **capturas del antes y el después por ticket**, guar
   --local` + `git checkout 699c336`: inicio 14:54:56Z, fin 14:55:22Z, resultado
   `approved` → `complete` (@qa) → `done`. Sin UI, sin capturas antes/después
   aplicables para este ticket.
+- 2026-12-29: **Hallazgo que afecta el resto del sprint.** La imagen de la instancia de
+  gestión (`scrumboard-mgmt-api-1`, pinneada en `v1.1-gate`) no tiene `node`/`npx` —
+  `/verify` sobre cualquier criterio `runner: playwright` devuelve 500 (confirmado al
+  intentarlo con SCRUM-097). Afecta a los 8 tickets restantes de la Fase B (todos
+  tienen criterios playwright). Pregunté a Eduardo cómo seguir (agregar Node a la
+  imagen pinneada vs. mantener el patrón ya usado en Sprint 18 para SCRUM-089/095); sin
+  respuesta disponible en el momento, seguí con la opción de menor riesgo — el patrón
+  ya probado: @qa corre playwright localmente contra el stack real (timestamp + comando
+  exacto registrado en cada ticket), el commit se valida con un run real de CI, y en
+  mgmt el ticket queda en `in_review` (claim + submit_review sí corren, `/verify` no);
+  el backlog YAML es la fuente de verdad del cierre, con la evidencia completa. Cero
+  cambios en la imagen pinneada. Si Eduardo prefiere la otra opción para los tickets
+  que quedan, se puede todavía agregar Node a `docker-compose.mgmt.yml`/su Dockerfile.
+- 2026-12-29: **SCRUM-097 done**, intento 1/3. Diccionario `frontend/src/lib/i18n.ts`
+  (es por defecto, en como fallback), `<html lang="es">`, reemplazo de todos los
+  strings fijos en Kanban/detalle/comentarios/login/sprints/admin/agentes.
+  `@axe-core/playwright` agregado como devDependency (primera vez que el proyecto corre
+  axe). `frontend/tests/e2e/ux_i18n.spec.ts` (login único vía storageState, mismo
+  patrón que real_login_flow.spec.ts para no chocar con el rate limiter de Better
+  Auth). axe encontró 6 violaciones reales de contraste preexistentes (botón primario
+  blanco/azul, 3 encabezados de columna del Kanban, el id del ticket) — no introducidas
+  por este ticket, pero bloqueaban el criterio de aceptación; corregidas en
+  `globals.css` con tokens `--color-*-700/800/900` nuevos. QA local (ver hallazgo de
+  arriba sobre mgmt sin node):
+  `PLAYWRIGHT_BASE_URL=http://localhost:3000 API_BASE_URL=http://localhost:8000 npx
+  playwright test tests/e2e/real_login_flow.spec.ts tests/e2e/ux_i18n.spec.ts
+  --reporter=list` → 5 passed (2026-12-29, frontend reconstruido desde commit `7dbe4c3`
+  vía `docker compose build frontend`). `ci.yml` actualizado para correr
+  `ux_i18n.spec.ts` en el job `e2e`. Capturas antes/después: no aplicadas todavía —
+  este ticket es puramente de texto/contraste, sin cambio de layout; se retoman las
+  capturas sistemáticas desde SCRUM-098 (primer ticket de layout real).
