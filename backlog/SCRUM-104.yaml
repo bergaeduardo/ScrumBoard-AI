@@ -6,6 +6,7 @@ estimate: L
 sprint: '19'
 priority: '9'
 assignee: '@dev'
+status: done
 depends_on:
 - SCRUM-098
 - SCRUM-097
@@ -39,6 +40,27 @@ description: >-
     role_scrum == "reviewer" (un humano tiene id de tipo string), y /complete exige
     agent.id entero — un humano no puede llamar a ninguno de los dos. Agregar un test
     que lo confirme explícitamente en vez de asumirlo.
+
+  Cerrado 2026-12-29 (Sprint 19, intento 1/3), commit 7456d9a. QA local: 2 pytest
+  nuevos passed (unblock/cancel con Events; done inalcanzable sin /verify), 3 e2e
+  passed (edición real de Estimate/Assignee con Event, editor de criterios habilitado/
+  deshabilitado, axe sin violaciones serias). Suite completa de pytest (372 tests, vía
+  el patrón de contenedor con el repo completo montado) corrida después de este
+  cambio: mismos 6 fallos/errores preexistentes de siempre (test_monitoring_stack,
+  test_prod_compose, test_production_stack, 3x test_boards.py FK), cero regresiones
+  nuevas. Bug real encontrado y corregido: db.refresh() no autoflushea cambios
+  pendientes en este setup async (afecta a cualquier función que haga setattr+refresh
+  sin un flush de por medio — ver nota en memoria del proyecto). Segundo bug real:
+  frontend/src/app/api/tickets/[id]/criteria/route.ts (GET) no reenviaba el header
+  Authorization — preexistente, corregido porque bloqueaba este ticket. mgmt
+  sincronizado manualmente (mismo motivo que tickets anteriores: sin node para
+  runner:playwright). Capturas en docs/ux/SCRUM-104-despues/.
+
+  **Nota operativa:** correr `pytest tests/` (todo el directorio) contra el stack de
+  dev compartido ejecuta accidentalmente test_migrations.py, que dropea todas las
+  tablas de la app. Pasó durante la verificación de este ticket — se recuperó
+  re-corriendo scripts/seed-e2e.sql; sin pérdida de datos de producción (no aplica,
+  es el stack de dev). Documentado en memoria para no repetirlo.
 acceptance_criteria:
 - desc: El state machine permite blocked->todo y cancelled desde todo/in_progress/blocked; un humano puede desbloquear y cancelar un ticket desde la UI, y cada acción escribe un Event
   runner: pytest

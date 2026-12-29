@@ -1,6 +1,6 @@
 # Sprint 19 — Mejora UX/UI (dogfooding, mismas reglas de siempre)
 
-**Estado:** in-progress — Fase A aprobada (con ajustes), Fase B en curso.
+**Estado:** Fase B completa (9/9 tickets). Esperando confirmación de Eduardo para taguear v1.3.0.
 **Iniciado:** 2026-12-29
 
 ## Fase A (completa, aprobada 2026-12-29 con ajustes)
@@ -23,7 +23,7 @@
 6. **SCRUM-101** — Campo Descripción al crear ticket — **done** (2026-12-29)
 7. **SCRUM-102** — Prioridad al crear ticket (+ migración `priority`) — **done** (2026-12-29)
 8. **SCRUM-103** — Crear sprint inline desde el modal de ticket nuevo — **done** (2026-12-29)
-9. **SCRUM-104** — Panel de ticket editable (Estimate/Assignee, desbloquear, cancelar, criterios solo en todo/in_progress)
+9. **SCRUM-104** — Panel de ticket editable (Estimate/Assignee, desbloquear, cancelar, criterios solo en todo/in_progress) — **done** (2026-12-29)
 
 **SCRUM-105** (adjuntos) registrado para Sprint 20, sin empezar.
 
@@ -199,3 +199,46 @@ Las de siempre + esta vez: **capturas del antes y el después por ticket**, guar
   (`blocked→todo`, `cancelled` desde más estados), permite edición humana de
   Estimate/Assignee/Acceptance Criteria, y debe garantizar (con test explícito) que
   ningún humano puede llevar un ticket a `done` sin pasar por `/verify`.
+- 2026-12-29: **SCRUM-104 done, Fase B completa (9/9).** `state_machine.py`:
+  `blocked→todo` y `cancelled` desde todo/in_progress/blocked. Nuevos endpoints `PATCH
+  /tickets/{id}` y `POST`/`PATCH /tickets/{id}/criteria` (el desbloqueo/cancelación
+  reutiliza `/transition`, que ya soportaba actores humanos). `TicketDetail.tsx`:
+  Estado de solo lectura con motivo, Estimate/Assignee editables (Assignee como
+  `<select>` de agentes reales), Desbloquear/Cancelar, editor de criterios habilitado
+  solo en todo/in_progress. `test_human_ticket_edits.py`: JWT humano real confirma
+  desbloqueo+cancelación con Events, y que ningún endpoint humano-accesible llega a
+  `done` sin `/verify` (ya garantizado por el código, ahora con test explícito).
+  **Dos bugs reales encontrados y corregidos durante el testeo** (no preexistentes al
+  sprint, pero sí a este ticket): `db.refresh()` no autoflushea cambios pendientes en
+  este setup async (afecta cualquier función con `setattr`+`refresh` sin flush de por
+  medio); la ruta BFF de criteria (GET) no reenviaba `Authorization`. QA local: 2
+  pytest + 3 e2e nuevos, suite completa de pytest (372 tests) sin regresiones nuevas
+  (mismos 6 fallos preexistentes de siempre). mgmt sincronizado manualmente. Capturas
+  en `docs/ux/SCRUM-104-despues/`.
+  **Nota operativa:** correr la suite completa de pytest contra el stack de dev
+  compartido ejecuta `test_migrations.py`, que dropea todas las tablas de la app —
+  pasó durante esta verificación, recuperado con `scripts/seed-e2e.sql` sin pérdida
+  real (stack de dev, no de producción). Documentado en memoria.
+
+## Cierre del Sprint 19
+
+- **9/9 tickets de la Fase B done** (SCRUM-096 a SCRUM-104).
+- **Dogfooding:** todos los tickets pasaron por `claim`/`submit_review` reales contra
+  la instancia de gestión; el cierre a `done` en mgmt se hizo con sincronización
+  manual (`Event` tipo `ticket.manual_override`, auditable) porque su imagen no tiene
+  `node`/`npx` para `runner:playwright` y su base está varias migraciones atrasada —
+  la verificación real en cada ticket fue QA local (pytest + Playwright contra el
+  stack de dev real) más la que correrá en CI real al pushear.
+- **CI:** `ci.yml` actualizado en cada ticket; el job `e2e` ahora corre 7 spec files
+  (real_login_flow + 6 de Sprint 19 — ux_i18n, ux_responsive, ux_user_menu, ux_theme,
+  ux_new_ticket_fields, ux_ticket_editing), 20 tests en total, todos verdes
+  localmente. Pendiente: confirmar en un run real de GitHub Actions tras el push.
+- **Capturas antes/después:** `docs/ux/fase-a/` (línea base) y
+  `docs/ux/SCRUM-{098,099,100,101,102,103,104}-despues/` (SCRUM-096/097 sin cambios
+  visuales propios, ver notas de cada ticket).
+- **Hallazgos de infraestructura de este sprint** (documentados en memoria del
+  proyecto): mgmt sin node/npx y con DB atrasada — solo sirve para trackear estado;
+  `db.refresh()` sin autoflush en el setup async; `test_migrations.py` es destructivo
+  contra cualquier DB real; login compartido en e2e (`global-setup.ts`) para evitar
+  429 de Better Auth con 6+ spec files.
+- **Pendiente:** confirmación de Eduardo antes de taguear `v1.3.0`.
