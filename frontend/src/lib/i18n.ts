@@ -105,9 +105,13 @@ const es = {
   },
   login: {
     heading: "Iniciar sesión",
+    subtitle: "Accedé a tu panel de gestión ágil",
     emailLabel: "Correo electrónico",
     passwordLabel: "Contraseña",
+    showPassword: "Mostrar contraseña",
+    hidePassword: "Ocultar contraseña",
     submit: "Iniciar sesión",
+    submitting: "Iniciando sesión…",
     failed: "No se pudo iniciar sesión",
   },
   sprints: {
@@ -281,9 +285,13 @@ const en: typeof es = {
   },
   login: {
     heading: "Sign in",
+    subtitle: "Access your agile management board",
     emailLabel: "Email",
     passwordLabel: "Password",
+    showPassword: "Show password",
+    hidePassword: "Hide password",
     submit: "Sign in",
+    submitting: "Signing in…",
     failed: "Sign in failed",
   },
   sprints: {

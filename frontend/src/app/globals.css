@@ -142,6 +142,8 @@
   }
 
   body {
+    display: flex;
+    flex-direction: column;
     background: var(--color-bg);
     color: var(--color-text-primary);
     min-height: 100dvh;
@@ -898,5 +900,130 @@
     cursor: pointer;
     box-shadow: 0 4px 16px oklch(63% 0.17 150 / 0.4);
     animation: slideUp var(--transition-normal) both;
+  }
+
+  /* Login page */
+  .login-page {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    padding: var(--spacing-6);
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse 60% 50% at 50% 0%, oklch(42% 0.19 240 / 0.35), transparent 70%),
+      var(--color-bg-nav);
+  }
+
+  .login-page::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(oklch(100% 0 0 / 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, oklch(100% 0 0 / 0.05) 1px, transparent 1px);
+    background-size: 40px 40px;
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 20%, black, transparent 75%);
+    pointer-events: none;
+  }
+
+  .login-card {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 400px;
+    background: var(--color-bg-elevated);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-pop);
+    padding: var(--spacing-8);
+    animation: slideUp var(--transition-normal) both;
+  }
+
+  .login-brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-2);
+    margin-bottom: var(--spacing-5);
+    color: var(--color-text-primary);
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: -0.01em;
+  }
+
+  .login-brand-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-sm);
+    background: linear-gradient(135deg, var(--color-blue-500), var(--color-violet-500));
+    color: white;
+    display: grid;
+    place-items: center;
+    font-size: 13px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+
+  .login-heading {
+    font-size: 22px;
+    font-weight: 700;
+    text-align: center;
+    color: var(--color-text-primary);
+    margin-bottom: var(--spacing-1);
+  }
+
+  .login-subtitle {
+    font-size: 13.5px;
+    color: var(--color-text-secondary);
+    text-align: center;
+    margin-bottom: var(--spacing-6);
+  }
+
+  .login-password-wrap {
+    position: relative;
+  }
+
+  .login-password-wrap .form-input {
+    padding-right: calc(var(--spacing-8) + var(--spacing-2));
+  }
+
+  .login-password-toggle {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: var(--spacing-1);
+    padding: 0 var(--spacing-2);
+    background: none;
+    border: none;
+    color: var(--color-text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .login-password-toggle:hover {
+    color: var(--color-text-primary);
+  }
+
+  .login-error {
+    background: light-dark(var(--color-red-100), oklch(28% 0.07 25));
+    color: var(--color-red-700);
+    border-radius: var(--radius-sm);
+    padding: var(--spacing-2) var(--spacing-3);
+    font-size: 13px;
+    margin-bottom: var(--spacing-4);
+  }
+
+  .login-submit {
+    width: 100%;
+    min-height: 44px;
+    font-size: 14px;
+    margin-top: var(--spacing-2);
+  }
+
+  @media (max-width: 480px) {
+    .login-card {
+      padding: var(--spacing-6) var(--spacing-5);
+    }
   }
 }
