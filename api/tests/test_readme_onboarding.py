@@ -9,7 +9,7 @@ def test_gitattributes_forces_lf_for_scripts():
     assert GITATTRIBUTES.exists(), ".gitattributes no existe en la raíz del repo"
     content = GITATTRIBUTES.read_text()
     for pattern in ("*.sh", "*.py", "*.sql"):
-        line = next((l for l in content.splitlines() if l.strip().startswith(pattern)), None)
+        line = next((row for row in content.splitlines() if row.strip().startswith(pattern)), None)
         assert line is not None, f".gitattributes debe forzar LF para {pattern}"
         assert "eol=lf" in line, f"la regla para {pattern} debe incluir eol=lf: {line!r}"
 
